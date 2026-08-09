@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="Contacto y cotizaciones de SG GROUP.">
+        <title>Contacto | SG GROUP</title>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+        <link rel="stylesheet" href="css/estilos.css">
+    </head>
+
+    <body>
+    <header class="site-header">
+        <a class="brand" href="index.html" aria-label="Ir al inicio">
+            <img src="img/logo.jpg" alt="Logotipo de SG GROUP">
+            <span>
+                <strong>SG GROUP</strong>
+                <small>Ingeniería y Manufactura</small>
+            </span>
+        </a>
+
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <nav class="main-nav" id="main-nav">
+            <a href="index.html">Inicio</a>
+
+            <div class="nav-dropdown">
+                <button class="dropdown-toggle" type="button" aria-expanded="false">
+                    Servicios <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+    <a href="servicios.html">Todos los servicios</a>
+    <a href="ingenieria-diseno.html">Ingeniería y diseño</a>
+    <a href="manufactura.html">Manufactura</a>
+    <a href="impresion-3d.html">Impresión 3D</a>
+    <a href="capacitacion.html">Capacitación y asesoría normativa STPS</a>
+    <div class="dropdown-separator"></div>
+    <a href="materiales.html">Materiales que trabajamos</a>
+</div>
+            </div>
+
+            <a href="index.html#proceso">Proceso</a>
+            <a href="proyectos.html">Proyectos</a>
+            <a href="nosotros.html">Nosotros</a>
+            <a class="active" href="contacto.html">Contacto</a>
+        </nav>
+
+        <a class="header-cta" href="contacto.html">Solicitar cotización</a>
+    </header>
+
+    <main>
+    <section class="internal-hero hero-contact">
+    <div>
+        <p class="eyebrow">Contacto y cotizaciones</p>
+        <h1>Cuéntanos qué necesitas <span>resolver</span></h1>
+        <p>Selecciona un servicio y el formulario mostrará opciones relacionadas.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="contact-layout">
+        <div class="contact-info reveal">
+            <p class="eyebrow">SG GROUP</p>
+            <h2>Información de contacto</h2>
+
+            <div class="contact-item">
+                <i class="fa-brands fa-whatsapp"></i>
+                <div><strong>WhatsApp</strong><a href="https://wa.me/525549719619" target="_blank" rel="noopener">+52 55 4971 9619</a></div>
+            </div>
+
+            <div class="contact-item">
+                <i class="fa-solid fa-envelope"></i>
+                <div><strong>Correo</strong><a href="mailto:fsanchezg@sggroupsolutions.com">fsanchezg@sggroupsolutions.com</a></div>
+            </div>
+
+            <div class="contact-item">
+                <i class="fa-solid fa-location-dot"></i>
+                <div><strong>Ubicación</strong><span>Toluca, Estado de México</span></div>
+            </div>
+        </div>
+
+        <form class="quote-form" data-quote-form data-general-form>
+            <div class="field-grid">
+                <label>Nombre<input type="text" name="nombre" required></label>
+                <label>Empresa<input type="text" name="empresa"></label>
+                <label>Teléfono<input type="tel" name="telefono" required></label>
+                <label>Correo<input type="email" name="correo"></label>
+            </div>
+
+            <label>
+                Servicio
+                <select name="servicio" data-service-select required>
+                    <option value="">Selecciona un servicio</option>
+                    <option value="Ingeniería y diseño">Ingeniería y diseño</option>
+<option value="Manufactura">Manufactura</option>
+<option value="Impresión 3D">Impresión 3D</option>
+<option value="Capacitación y asesoría normativa STPS">Capacitación y asesoría normativa STPS</option>
+<option value="No estoy seguro / Otro">No estoy seguro / Otro</option>
+                </select>
+            </label>
+
+            <label class="dynamic-need" hidden>
+                ¿Qué necesitas?
+                <select name="necesidad" data-need-select>
+                    <option value="">Selecciona una opción</option>
+                </select>
+            </label>
+
+            <div class="conditional-stps" hidden>
+                <label>
+                    Curso o tema de interés
+                    <select name="curso">
+                        <option value="">Selecciona un curso o tema</option>
+                        <option value="Prevención de incendios y manejo de extintores">Prevención de incendios y manejo de extintores</option>
+<option value="Plan de respuesta a emergencia">Plan de respuesta a emergencia</option>
+<option value="Primeros auxilios">Primeros auxilios</option>
+<option value="Curso multibrigadas">Curso multibrigadas</option>
+<option value="NOM-001-STPS-2008">NOM-001-STPS-2008</option>
+<option value="NOM-002-STPS">NOM-002-STPS</option>
+<option value="NOM-004-STPS-1999">NOM-004-STPS-1999</option>
+<option value="NOM-006-STPS-2023">NOM-006-STPS-2023</option>
+<option value="Trabajos en altura">Trabajos en altura</option>
+<option value="NOM-011-STPS-2001">NOM-011-STPS-2001</option>
+<option value="NOM-015-STPS-2001">NOM-015-STPS-2001</option>
+<option value="NOM-017-STPS-2008 Equipo de protección personal">NOM-017-STPS-2008 Equipo de protección personal</option>
+<option value="NOM-018-STPS-2015">NOM-018-STPS-2015</option>
+<option value="NOM-019-STPS-2011">NOM-019-STPS-2011</option>
+<option value="NOM-020-STPS-2011">NOM-020-STPS-2011</option>
+<option value="NOM-022-STPS-2015">NOM-022-STPS-2015</option>
+<option value="NOM-023-STPS-2012">NOM-023-STPS-2012</option>
+<option value="NOM-024-STPS-2001">NOM-024-STPS-2001</option>
+<option value="NOM-025-STPS-2008">NOM-025-STPS-2008</option>
+<option value="NOM-026-STPS-2008">NOM-026-STPS-2008</option>
+<option value="NOM-027-STPS-2008">NOM-027-STPS-2008</option>
+<option value="NOM-029-STPS">NOM-029-STPS</option>
+<option value="Riesgo eléctrico">Riesgo eléctrico</option>
+<option value="LOTO (Lock Out - Tag Out)">LOTO (Lock Out - Tag Out)</option>
+<option value="Equipos eléctricos de medición">Equipos eléctricos de medición</option>
+<option value="NOM-031-STPS">NOM-031-STPS</option>
+<option value="Espacios confinados">Espacios confinados</option>
+<option value="Factores de riesgo psicosocial">Factores de riesgo psicosocial</option>
+<option value="Ergonomía">Ergonomía</option>
+<option value="Prevención de riesgos laborales">Prevención de riesgos laborales</option>
+<option value="Trabajos de alto riesgo">Trabajos de alto riesgo</option>
+<option value="Análisis de riesgo">Análisis de riesgo</option>
+<option value="Investigación de accidentes">Investigación de accidentes</option>
+<option value="Seguridad en maniobras con grúas e izajes">Seguridad en maniobras con grúas e izajes</option>
+<option value="Manejo seguro de herramientas">Manejo seguro de herramientas</option>
+<option value="Manejo y uso seguro de montacargas">Manejo y uso seguro de montacargas</option>
+<option value="Normatividad ambiental">Normatividad ambiental</option>
+<option value="ISO 45001">ISO 45001</option>
+<option value="ISO 14001:2015">ISO 14001:2015</option>
+<option value="ISO 9001:2015">ISO 9001:2015</option>
+<option value="PASST y VELAVO">PASST y VELAVO</option>
+                    </select>
+                </label>
+
+                <label>
+                    Número de participantes
+                    <input type="number" name="participantes" min="1" step="1" placeholder="Ej. 25">
+                </label>
+            </div>
+
+            <label>
+                Material, proceso o aplicación
+                <input type="text" name="material" placeholder="Ej. Inox 304, Nylamid, CNC, exterior, impacto...">
+            </label>
+
+            <label>
+                Descripción
+                <textarea name="descripcion" rows="6" required placeholder="Describe tu pieza, proyecto o necesidad."></textarea>
+            </label>
+
+            <button class="btn btn-solid" type="submit">Continuar en WhatsApp</button>
+
+            <small>
+                Se abrirá WhatsApp con la información capturada.
+                Los planos, diseños o archivos pueden adjuntarse directamente en la conversación.
+            </small>
+        </form>
+    </div>
+</section>
+    </main>
+
+    <footer class="site-footer">
+    <div>
+        <strong>SG GROUP</strong>
+        <span>Ingeniería que mantiene tu operación en movimiento.</span>
+    </div>
+
+    <div class="footer-links">
+        <a href="mailto:fsanchezg@sggroupsolutions.com">fsanchezg@sggroupsolutions.com</a>
+        <a href="https://wa.me/525549719619" target="_blank" rel="noopener">+52 55 4971 9619</a>
+    </div>
+
+    <p>© <span data-year></span> SG GROUP.</p>
+</footer>
+
+<a
+    class="whatsapp-float"
+    href="https://wa.me/525549719619?text=Hola%20SG%20GROUP,%20quiero%20solicitar%20una%20cotización."
+    target="_blank"
+    rel="noopener"
+    aria-label="Contactar por WhatsApp"
+>
+    <i class="fa-brands fa-whatsapp"></i>
+</a>
+
+    <script src="js/script.js"></script>
+    </body>
+    </html>

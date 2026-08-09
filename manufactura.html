@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="Manufactura y maquinado mediante torno, CNC, fresadora, electroerosión y acabados como pavonado o galvanizado.">
+        <title>Manufactura | SG GROUP</title>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+        <link rel="stylesheet" href="css/estilos.css">
+    </head>
+
+    <body>
+    <header class="site-header">
+        <a class="brand" href="index.html" aria-label="Ir al inicio">
+            <img src="img/logo.jpg" alt="Logotipo de SG GROUP">
+            <span>
+                <strong>SG GROUP</strong>
+                <small>Ingeniería y Manufactura</small>
+            </span>
+        </a>
+
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <nav class="main-nav" id="main-nav">
+            <a href="index.html">Inicio</a>
+
+            <div class="nav-dropdown">
+                <button class="dropdown-toggle" type="button" aria-expanded="false">
+                    Servicios <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+    <a href="servicios.html">Todos los servicios</a>
+    <a href="ingenieria-diseno.html">Ingeniería y diseño</a>
+    <a href="manufactura.html">Manufactura</a>
+    <a href="impresion-3d.html">Impresión 3D</a>
+    <a href="capacitacion.html">Capacitación y asesoría normativa STPS</a>
+    <div class="dropdown-separator"></div>
+    <a href="materiales.html">Materiales que trabajamos</a>
+</div>
+            </div>
+
+            <a href="index.html#proceso">Proceso</a>
+            <a href="proyectos.html">Proyectos</a>
+            <a href="nosotros.html">Nosotros</a>
+            <a href="contacto.html">Contacto</a>
+        </nav>
+
+        <a class="header-cta" href="contacto.html">Solicitar cotización</a>
+    </header>
+
+    <main>
+    <section class="service-hero hero-manufacturing">
+    <div>
+        <p class="eyebrow">Servicio principal</p>
+        <i class="fa-solid fa-industry hero-service-icon"></i>
+        <h1>Manufactura <span>de precisión</span></h1>
+        <p>
+            Fabricación y procesamiento de componentes mediante torno, CNC, fresadora,
+            electroerosión y acabados o recubrimientos coordinados según el proyecto.
+        </p>
+        <a class="btn btn-solid" href="#cotizar">Cotizar manufactura</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="service-split">
+        <div class="service-visual reveal">
+            <img src="img/rodaja.jpg" alt="Componente metálico maquinado">
+        </div>
+
+        <div class="reveal">
+            <p class="eyebrow">Procesos disponibles</p>
+            <h2>Seleccionamos el proceso de acuerdo con geometría, material y acabado</h2>
+
+            <ul class="check-list">
+                <li><i class="fa-solid fa-check"></i> Torneado convencional</li>
+                <li><i class="fa-solid fa-check"></i> Torneado CNC</li>
+                <li><i class="fa-solid fa-check"></i> Fresado convencional</li>
+                <li><i class="fa-solid fa-check"></i> Fresado CNC / centro de maquinado</li>
+                <li><i class="fa-solid fa-check"></i> Electroerosión</li>
+                <li><i class="fa-solid fa-check"></i> Pavonado, galvanizado y otros acabados según proyecto</li>
+            </ul>
+
+            <p class="service-note">
+                La disponibilidad del proceso, recubrimiento y proveedor se confirma para cada proyecto.
+            </p>
+        </div>
+    </div>
+</section>
+
+<section class="section section-ink" id="cotizar">
+    <div class="form-layout">
+        <div class="reveal">
+            <p class="eyebrow">Solicitud de manufactura</p>
+            <h2>¿Qué proceso necesitas?</h2>
+            <p>Si no conoces el proceso exacto, selecciona “Fabricación de una pieza completa” y cuéntanos la aplicación.</p>
+        </div>
+
+        <form class="quote-form" data-quote-form data-fixed-service="Manufactura">
+        <div class="field-grid">
+            <label>Nombre<input type="text" name="nombre" required></label>
+            <label>Empresa<input type="text" name="empresa"></label>
+            <label>Teléfono<input type="tel" name="telefono" required></label>
+            <label>Correo<input type="email" name="correo"></label>
+        </div>
+
+        <input type="hidden" name="servicio" value="Manufactura">
+
+        <label>
+            ¿Qué necesitas?
+            <select name="necesidad" required>
+                <option value="">Selecciona una opción</option>
+                <option value="Fabricación de una pieza completa">Fabricación de una pieza completa</option>
+<option value="Torneado convencional">Torneado convencional</option>
+<option value="Torneado CNC">Torneado CNC</option>
+<option value="Fresado convencional">Fresado convencional</option>
+<option value="Fresado CNC / centro de maquinado">Fresado CNC / centro de maquinado</option>
+<option value="Electroerosión">Electroerosión</option>
+<option value="Recubrimiento o acabado: pavonado">Recubrimiento o acabado: pavonado</option>
+<option value="Recubrimiento o acabado: galvanizado">Recubrimiento o acabado: galvanizado</option>
+<option value="Otro recubrimiento o acabado">Otro recubrimiento o acabado</option>
+<option value="Revisión del proceso de fabricación">Revisión del proceso de fabricación</option>
+<option value="Otro">Otro</option>
+            </select>
+        </label>
+
+        <label>
+            Material, proceso o aplicación
+            <input type="text" name="material" placeholder="Ej. Inox 304, acero, aluminio, cobre, latón, Nylamid...">
+        </label>
+
+        <label>
+            Descripción
+            <textarea name="descripcion" rows="6" required placeholder="Describe la pieza, dimensiones aproximadas, cantidad, tolerancias o acabado requerido."></textarea>
+        </label>
+
+        <button class="btn btn-solid" type="submit">Continuar en WhatsApp</button>
+
+        <small>
+            Se abrirá WhatsApp con la información capturada.
+            Los planos, modelos 3D o fotografías pueden adjuntarse directamente en la conversación.
+        </small>
+    </form>
+    </div>
+</section>
+    </main>
+
+    <footer class="site-footer">
+    <div>
+        <strong>SG GROUP</strong>
+        <span>Ingeniería que mantiene tu operación en movimiento.</span>
+    </div>
+
+    <div class="footer-links">
+        <a href="mailto:fsanchezg@sggroupsolutions.com">fsanchezg@sggroupsolutions.com</a>
+        <a href="https://wa.me/525549719619" target="_blank" rel="noopener">+52 55 4971 9619</a>
+    </div>
+
+    <p>© <span data-year></span> SG GROUP.</p>
+</footer>
+
+<a
+    class="whatsapp-float"
+    href="https://wa.me/525549719619?text=Hola%20SG%20GROUP,%20quiero%20solicitar%20una%20cotización."
+    target="_blank"
+    rel="noopener"
+    aria-label="Contactar por WhatsApp"
+>
+    <i class="fa-brands fa-whatsapp"></i>
+</a>
+
+    <script src="js/script.js"></script>
+    </body>
+    </html>

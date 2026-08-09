@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Capacitación y asesoría normativa STPS coordinada por SG GROUP en colaboración con especialistas.">
+    <title>Capacitación y Asesoría Normativa STPS | SG GROUP</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="css/estilos.css">
+
+    <style>
+        /* Página STPS - compatible con SG GROUP V4 */
+        .stps-hero {
+            min-height: 590px;
+            padding: 145px 7% 80px;
+            display: flex;
+            align-items: center;
+            color: #fff;
+            background:
+                linear-gradient(90deg, rgba(0,0,0,.97), rgba(0,0,0,.63)),
+                url("img/hero.jpg") center / cover no-repeat;
+        }
+
+        .stps-hero > div {
+            width: min(880px, 100%);
+        }
+
+        .stps-hero h1 {
+            font-size: clamp(44px, 6vw, 82px);
+            line-height: .98;
+            letter-spacing: -3px;
+            text-transform: uppercase;
+        }
+
+        .stps-hero h1 span {
+            display: block;
+            color: #fff;
+        }
+
+        .stps-hero p:not(.eyebrow) {
+            max-width: 760px;
+            margin: 24px 0 32px;
+            color: #d1d1d1;
+            font-size: 17px;
+        }
+
+        .stps-toolbar {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 16px;
+            margin-bottom: 48px;
+        }
+
+        .stps-toolbar input,
+        .stps-toolbar select {
+            width: 100%;
+            padding: 14px 15px;
+            border: 1px solid #d4d4d4;
+            border-radius: 9px;
+            background: #f5f5f3;
+            color: #050505;
+            outline: none;
+        }
+
+        .stps-toolbar input:focus,
+        .stps-toolbar select:focus {
+            border-color: #050505;
+        }
+
+        .stps-note {
+            margin-bottom: 44px;
+            padding: 20px 22px;
+            border-left: 4px solid #050505;
+            background: #f5f5f3;
+            color: #555;
+            border-radius: 0 10px 10px 0;
+        }
+
+        .stps-note strong {
+            color: #050505;
+        }
+
+        .stps-category {
+            margin-bottom: 68px;
+        }
+
+        .stps-category-heading {
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .stps-category-heading > span {
+            color: #aaa;
+            font-size: 42px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .stps-category-heading p {
+            color: #777;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.7px;
+            text-transform: uppercase;
+        }
+
+        .stps-category-heading h2 {
+            font-size: clamp(28px, 3vw, 42px);
+            line-height: 1.1;
+        }
+
+        .stps-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .stps-card {
+            min-height: 270px;
+            padding: 26px;
+            display: flex;
+            flex-direction: column;
+            background: #f5f5f3;
+            border: 1px solid #d9d9d6;
+            border-radius: 16px;
+            box-shadow: 0 12px 30px rgba(0,0,0,.05);
+            transition:
+                transform .28s ease,
+                box-shadow .28s ease,
+                background .28s ease,
+                color .28s ease;
+        }
+
+        .stps-card:hover {
+            transform: translateY(-8px);
+            background: #050505;
+            color: #fff;
+            box-shadow: 0 24px 55px rgba(0,0,0,.18);
+        }
+
+        .stps-card-tag {
+            margin-bottom: 24px;
+            color: #737373;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        .stps-card:hover .stps-card-tag {
+            color: #bdbdbd;
+        }
+
+        .stps-card h3 {
+            margin-bottom: 12px;
+            font-size: 18px;
+            line-height: 1.35;
+        }
+
+        .stps-card p {
+            color: #666;
+            font-size: 12px;
+        }
+
+        .stps-card:hover p {
+            color: #c8c8c8;
+        }
+
+        .stps-card-btn {
+            margin-top: auto;
+            padding-top: 22px;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            text-align: left;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .stps-empty {
+            display: none;
+            padding: 25px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            background: #f5f5f3;
+        }
+
+        .stps-empty.show {
+            display: block;
+        }
+
+        @media (max-width: 1000px) {
+            .stps-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .stps-toolbar,
+            .stps-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stps-hero {
+                min-height: 540px;
+                padding: 120px 7% 70px;
+            }
+
+            .stps-hero h1 {
+                font-size: clamp(38px, 12vw, 58px);
+                letter-spacing: -2px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="site-header">
+    <a class="brand" href="index.html" aria-label="Ir al inicio">
+        <img src="img/logo.jpg" alt="Logotipo de SG GROUP">
+        <span>
+            <strong>SG GROUP</strong>
+            <small>Ingeniería y Manufactura</small>
+        </span>
+    </a>
+
+    <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <nav class="main-nav" id="main-nav">
+        <a href="index.html">Inicio</a>
+
+        <div class="nav-dropdown">
+            <button class="dropdown-toggle" type="button" aria-expanded="false">
+                Servicios <i class="fa-solid fa-chevron-down"></i>
+            </button>
+
+            <div class="dropdown-menu">
+                <a href="servicios.html">Todos los servicios</a>
+                <a href="ingenieria-diseno.html">Ingeniería y diseño</a>
+                <a href="manufactura.html">Manufactura</a>
+                <a href="impresion-3d.html">Impresión 3D</a>
+                <a href="capacitacion.html">Capacitación y asesoría normativa STPS</a>
+                <div class="dropdown-separator"></div>
+                <a href="materiales.html">Materiales que trabajamos</a>
+            </div>
+        </div>
+
+        <a href="index.html#proceso">Proceso</a>
+        <a href="proyectos.html">Proyectos</a>
+        <a href="nosotros.html">Nosotros</a>
+        <a href="contacto.html">Contacto</a>
+    </nav>
+
+    <a class="header-cta" href="contacto.html">Solicitar cotización</a>
+</header>
+
+<main>
+
+    <section class="stps-hero">
+        <div>
+            <p class="eyebrow">Servicio complementario</p>
+            <i class="fa-solid fa-graduation-cap hero-service-icon"></i>
+
+            <h1>
+                Capacitación y asesoría
+                <span>normativa STPS</span>
+            </h1>
+
+            <p>
+                Coordinamos cursos, capacitación empresarial y orientación normativa
+                en colaboración con especialistas. Alcance, modalidad, constancias
+                y disponibilidad se confirman según cada solicitud.
+            </p>
+
+            <a class="btn btn-solid" href="#catalogo">Ver catálogo</a>
+        </div>
+    </section>
+
+
+    <section class="section" id="catalogo">
+
+        <div class="section-heading centered reveal">
+            <p class="eyebrow">Catálogo de capacitación</p>
+            <h2>Cursos organizados por área temática</h2>
+            <p>
+                Selecciona un curso para llevarlo automáticamente al formulario
+                de solicitud.
+            </p>
+        </div>
+
+        <div class="stps-note reveal">
+            <strong>Nota:</strong>
+            Los cursos y servicios de asesoría se coordinan en colaboración
+            con especialistas. La duración, modalidad, constancias y alcance
+            se validan para cada solicitud.
+        </div>
+
+        <div class="stps-toolbar reveal">
+            <input
+                id="stps-search"
+                type="search"
+                placeholder="Buscar curso, NOM, ISO, LOTO..."
+                aria-label="Buscar curso"
+            >
+
+            <select id="stps-category">
+                <option value="all">Todas las áreas</option>
+                <option value="emergencias y brigadas">Emergencias y brigadas</option><option value="normatividad stps">Normatividad STPS</option><option value="seguridad eléctrica y control de energías">Seguridad eléctrica y control de energías</option><option value="trabajos de alto riesgo">Trabajos de alto riesgo</option><option value="sistemas de gestión y cumplimiento">Sistemas de gestión y cumplimiento</option><option value="maquinaria, herramientas y operación">Maquinaria, herramientas y operación</option><option value="minería y riesgos críticos">Minería y riesgos críticos</option>
+            </select>
+        </div>
+
+
+    <section class="stps-category" data-category="emergencias y brigadas">
+        <div class="stps-category-heading">
+            <span>01</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Emergencias y brigadas</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="Prevención de incendios y manejo de extintores">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Prevención de incendios y manejo de extintores</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Plan de respuesta a emergencia">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Plan de respuesta a emergencia</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Primeros auxilios">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Primeros auxilios</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Curso multibrigadas (primeros auxilios, prevención y combate de incendios, evacuación, búsqueda y rescate)">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Curso multibrigadas (primeros auxilios, prevención y combate de incendios, evacuación, búsqueda y rescate)</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+    <section class="stps-category" data-category="normatividad stps">
+        <div class="stps-category-heading">
+            <span>02</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Normatividad STPS</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="NOM-001-STPS-2008 Edificios, locales, instalaciones y áreas en los centros de trabajo - Condiciones de seguridad">
+            <div class="stps-card-tag">NOM-001-STPS-2008</div>
+            <h3>NOM-001-STPS-2008 Edificios, locales, instalaciones y áreas en los centros de trabajo - Condiciones de seguridad</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-002-STPS-2018 Condiciones de seguridad, prevención y protección contra incendios en los centros de trabajo">
+            <div class="stps-card-tag">NOM-002-STPS-2018</div>
+            <h3>NOM-002-STPS-2018 Condiciones de seguridad, prevención y protección contra incendios en los centros de trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-004-STPS-1999 Sistemas de protección y dispositivos de seguridad que se utilicen en los CT">
+            <div class="stps-card-tag">NOM-004-STPS-1999</div>
+            <h3>NOM-004-STPS-1999 Sistemas de protección y dispositivos de seguridad que se utilicen en los CT</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Manejo, transporte y almacenamiento de sustancias químicas peligrosas">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Manejo, transporte y almacenamiento de sustancias químicas peligrosas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-006-STPS-2023 Almacenamiento y manejo de materiales mediante el uso de maquinaria - Condiciones de seguridad en el trabajo">
+            <div class="stps-card-tag">NOM-006-STPS-2023</div>
+            <h3>NOM-006-STPS-2023 Almacenamiento y manejo de materiales mediante el uso de maquinaria - Condiciones de seguridad en el trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Condiciones de seguridad para trabajos en altura">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Condiciones de seguridad para trabajos en altura</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Trabajos en alturas">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Trabajos en alturas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-011-STPS-2001 Condiciones de seguridad e higiene en los centros de trabajo donde se genere ruido">
+            <div class="stps-card-tag">NOM-011-STPS-2001</div>
+            <h3>NOM-011-STPS-2001 Condiciones de seguridad e higiene en los centros de trabajo donde se genere ruido</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-015-STPS-2001 Condiciones térmicas elevadas o abatidas - Condiciones de seguridad e higiene">
+            <div class="stps-card-tag">NOM-015-STPS-2001</div>
+            <h3>NOM-015-STPS-2001 Condiciones térmicas elevadas o abatidas - Condiciones de seguridad e higiene</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-017-STPS-2008 Equipo de protección personal DC3 16 horas">
+            <div class="stps-card-tag">NOM-017-STPS-2008</div>
+            <h3>NOM-017-STPS-2008 Equipo de protección personal DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-018-STPS-2015 Sistema armonizado para la identificación y comunicación de peligros y riesgos por sustancias químicas peligrosas en los centros de trabajo">
+            <div class="stps-card-tag">NOM-018-STPS-2015</div>
+            <h3>NOM-018-STPS-2015 Sistema armonizado para la identificación y comunicación de peligros y riesgos por sustancias químicas peligrosas en los centros de trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-019-STPS-2011 Comisiones de seguridad e higiene DC3 16 horas">
+            <div class="stps-card-tag">NOM-019-STPS-2011</div>
+            <h3>NOM-019-STPS-2011 Comisiones de seguridad e higiene DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-020-STPS-2011 Recipientes sujetos a presión, recipientes criogénicos y generadores de vapor o calderas - Funcionamiento - Condiciones de seguridad">
+            <div class="stps-card-tag">NOM-020-STPS-2011</div>
+            <h3>NOM-020-STPS-2011 Recipientes sujetos a presión, recipientes criogénicos y generadores de vapor o calderas - Funcionamiento - Condiciones de seguridad</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-022-STPS-2015 Electricidad estática en los centros de trabajo - Condiciones de seguridad">
+            <div class="stps-card-tag">NOM-022-STPS-2015</div>
+            <h3>NOM-022-STPS-2015 Electricidad estática en los centros de trabajo - Condiciones de seguridad</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Norma Oficial Mexicana NOM-023-STPS-2012, Minas subterráneas y minas a cielo abierto - Condiciones de seguridad y salud en el trabajo">
+            <div class="stps-card-tag">NOM-023-STPS-2012</div>
+            <h3>Norma Oficial Mexicana NOM-023-STPS-2012, Minas subterráneas y minas a cielo abierto - Condiciones de seguridad y salud en el trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-024-STPS-2001 Vibraciones - Condiciones de seguridad e higiene en los centros de trabajo">
+            <div class="stps-card-tag">NOM-024-STPS-2001</div>
+            <h3>NOM-024-STPS-2001 Vibraciones - Condiciones de seguridad e higiene en los centros de trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-025-STPS-2008 Condiciones de iluminación en los centros de trabajo">
+            <div class="stps-card-tag">NOM-025-STPS-2008</div>
+            <h3>NOM-025-STPS-2008 Condiciones de iluminación en los centros de trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-026-STPS-2008 Colores y señales de seguridad e higiene e identificación de riesgos por fluidos conducidos en tuberías">
+            <div class="stps-card-tag">NOM-026-STPS-2008</div>
+            <h3>NOM-026-STPS-2008 Colores y señales de seguridad e higiene e identificación de riesgos por fluidos conducidos en tuberías</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Actividades de corte y soldadura (trabajo en caliente) NOM-027-STPS-2008">
+            <div class="stps-card-tag">NOM-027-STPS-2008</div>
+            <h3>Actividades de corte y soldadura (trabajo en caliente) NOM-027-STPS-2008</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-029-STPS Mantenimiento de instalaciones eléctricas en los centros de trabajo">
+            <div class="stps-card-tag">NOM-029-STPS</div>
+            <h3>NOM-029-STPS Mantenimiento de instalaciones eléctricas en los centros de trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Servicios preventivos de seguridad y salud en el trabajo">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Servicios preventivos de seguridad y salud en el trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="NOM-031-STPS Seguridad e higiene en la construcción">
+            <div class="stps-card-tag">NOM-031-STPS</div>
+            <h3>NOM-031-STPS Seguridad e higiene en la construcción</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+    <section class="stps-category" data-category="seguridad eléctrica y control de energías">
+        <div class="stps-category-heading">
+            <span>03</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Seguridad eléctrica y control de energías</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="Condiciones de seguridad para trabajos con energía eléctrica">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Condiciones de seguridad para trabajos con energía eléctrica</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Riesgo eléctrico">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Riesgo eléctrico</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Bloqueo y etiquetado de energías LOTO (Lock Out-Tag Out)">
+            <div class="stps-card-tag">LOTO</div>
+            <h3>Bloqueo y etiquetado de energías LOTO (Lock Out-Tag Out)</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Equipos eléctricos de medición">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Equipos eléctricos de medición</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+    <section class="stps-category" data-category="trabajos de alto riesgo">
+        <div class="stps-category-heading">
+            <span>04</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Trabajos de alto riesgo</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="Espacios confinados">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Espacios confinados</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Prevención de riesgos laborales DC3 16 horas">
+            <div class="stps-card-tag">DC3 16 horas</div>
+            <h3>Prevención de riesgos laborales DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Trabajos de alto riesgo DC3 16 horas">
+            <div class="stps-card-tag">DC3 16 horas</div>
+            <h3>Trabajos de alto riesgo DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Análisis de riesgo">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Análisis de riesgo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Investigación de accidentes DC3 16 horas">
+            <div class="stps-card-tag">DC3 16 horas</div>
+            <h3>Investigación de accidentes DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Seguridad en maniobras con grúas e izajes">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Seguridad en maniobras con grúas e izajes</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+    <section class="stps-category" data-category="sistemas de gestión y cumplimiento">
+        <div class="stps-category-heading">
+            <span>05</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Sistemas de gestión y cumplimiento</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="Factores de riesgo psicosocial en las empresas DC3 16 horas">
+            <div class="stps-card-tag">DC3 16 horas</div>
+            <h3>Factores de riesgo psicosocial en las empresas DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Ergonomía 1">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Ergonomía 1</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Normatividad ambiental">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Normatividad ambiental</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Norma ISO 45001 Sistema de gestión de seguridad y salud en el trabajo">
+            <div class="stps-card-tag">ISO 45001</div>
+            <h3>Norma ISO 45001 Sistema de gestión de seguridad y salud en el trabajo</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Norma ISO 14001:2015 Sistema de gestión ambiental DC3 16 horas">
+            <div class="stps-card-tag">ISO 14001:2015</div>
+            <h3>Norma ISO 14001:2015 Sistema de gestión ambiental DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Interpretación de la norma ISO 9001:2015 DC3 16 horas">
+            <div class="stps-card-tag">ISO 9001:2015</div>
+            <h3>Interpretación de la norma ISO 9001:2015 DC3 16 horas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Asesoría PASST y VELAVO">
+            <div class="stps-card-tag">Asesoría</div>
+            <h3>Asesoría PASST y VELAVO</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+    <section class="stps-category" data-category="maquinaria, herramientas y operación">
+        <div class="stps-category-heading">
+            <span>06</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Maquinaria, herramientas y operación</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="Manejo seguro de herramientas manuales, eléctricas (de poder), hidráulicas y neumáticas">
+            <div class="stps-card-tag">Curso</div>
+            <h3>Manejo seguro de herramientas manuales, eléctricas (de poder), hidráulicas y neumáticas</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Manejo y uso seguro de montacargas (NOM-006-STPS-2023)">
+            <div class="stps-card-tag">Montacargas</div>
+            <h3>Manejo y uso seguro de montacargas (NOM-006-STPS-2023)</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Operación de camión de volteo para acarreo en mina">
+            <div class="stps-card-tag">Operación</div>
+            <h3>Operación de camión de volteo para acarreo en mina</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Operación de máquinas para lanzado de concreto">
+            <div class="stps-card-tag">Operación</div>
+            <h3>Operación de máquinas para lanzado de concreto</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+    <section class="stps-category" data-category="minería y riesgos críticos">
+        <div class="stps-category-heading">
+            <span>07</span>
+            <div>
+                <p>Área temática</p>
+                <h2>Minería y riesgos críticos</h2>
+            </div>
+        </div>
+        <div class="stps-grid">
+
+        <article class="stps-card" data-course="Amacice manual y mecanizado">
+            <div class="stps-card-tag">Minería</div>
+            <h3>Amacice manual y mecanizado</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Prevención a la exposición de gases en mina">
+            <div class="stps-card-tag">Minería</div>
+            <h3>Prevención a la exposición de gases en mina</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        <article class="stps-card" data-course="Gestión de alto potencial: riesgos críticos">
+            <div class="stps-card-tag">Riesgos críticos</div>
+            <h3>Gestión de alto potencial: riesgos críticos</h3>
+            <p>Solicita información sobre alcance, modalidad, duración y disponibilidad.</p>
+            <button type="button" class="stps-card-btn">Solicitar información →</button>
+        </article>
+
+        </div>
+    </section>
+
+
+        <div class="stps-empty" id="stps-empty">
+            No encontramos cursos que coincidan con tu búsqueda.
+        </div>
+
+    </section>
+
+
+    <section class="section section-ink" id="cotizar">
+
+        <div class="form-layout">
+
+            <div class="reveal">
+                <p class="eyebrow">Solicitud de capacitación</p>
+                <h2>Solicita información del curso</h2>
+                <p>
+                    Indica el curso, número de participantes y cualquier
+                    información adicional.
+                </p>
+            </div>
+
+
+            <form
+                class="quote-form"
+                id="stps-form"
+            >
+
+                <div class="field-grid">
+                    <label>
+                        Nombre
+                        <input type="text" name="nombre" required>
+                    </label>
+
+                    <label>
+                        Empresa
+                        <input type="text" name="empresa">
+                    </label>
+
+                    <label>
+                        Teléfono
+                        <input type="tel" name="telefono" required>
+                    </label>
+
+                    <label>
+                        Correo
+                        <input type="email" name="correo">
+                    </label>
+                </div>
+
+
+                <label>
+                    ¿Qué necesitas?
+
+                    <select name="necesidad" required>
+                        <option value="">Selecciona una opción</option>
+                        <option>Cotización de un curso</option>
+                        <option>Capacitación para grupo empresarial</option>
+                        <option>Capacitación en las instalaciones del cliente</option>
+                        <option>Curso con constancia DC-3, cuando aplique</option>
+                        <option>Asesoría normativa STPS</option>
+                        <option>Asesoría PASST / VELAVO</option>
+                        <option>Información sobre una NOM específica</option>
+                        <option>Otro</option>
+                    </select>
+                </label>
+
+
+                <label>
+                    Curso o tema de interés
+
+                    <select name="curso" id="stps-course" required>
+                        <option value="">Selecciona un curso o tema</option>
+                        <option value="Prevención de incendios y manejo de extintores">Prevención de incendios y manejo de extintores</option><option value="Plan de respuesta a emergencia">Plan de respuesta a emergencia</option><option value="Primeros auxilios">Primeros auxilios</option><option value="Curso multibrigadas (primeros auxilios, prevención y combate de incendios, evacuación, búsqueda y rescate)">Curso multibrigadas (primeros auxilios, prevención y combate de incendios, evacuación, búsqueda y rescate)</option><option value="NOM-001-STPS-2008 Edificios, locales, instalaciones y áreas en los centros de trabajo - Condiciones de seguridad">NOM-001-STPS-2008 Edificios, locales, instalaciones y áreas en los centros de trabajo - Condiciones de seguridad</option><option value="NOM-002-STPS-2018 Condiciones de seguridad, prevención y protección contra incendios en los centros de trabajo">NOM-002-STPS-2018 Condiciones de seguridad, prevención y protección contra incendios en los centros de trabajo</option><option value="NOM-004-STPS-1999 Sistemas de protección y dispositivos de seguridad que se utilicen en los CT">NOM-004-STPS-1999 Sistemas de protección y dispositivos de seguridad que se utilicen en los CT</option><option value="Manejo, transporte y almacenamiento de sustancias químicas peligrosas">Manejo, transporte y almacenamiento de sustancias químicas peligrosas</option><option value="NOM-006-STPS-2023 Almacenamiento y manejo de materiales mediante el uso de maquinaria - Condiciones de seguridad en el trabajo">NOM-006-STPS-2023 Almacenamiento y manejo de materiales mediante el uso de maquinaria - Condiciones de seguridad en el trabajo</option><option value="Condiciones de seguridad para trabajos en altura">Condiciones de seguridad para trabajos en altura</option><option value="Trabajos en alturas">Trabajos en alturas</option><option value="NOM-011-STPS-2001 Condiciones de seguridad e higiene en los centros de trabajo donde se genere ruido">NOM-011-STPS-2001 Condiciones de seguridad e higiene en los centros de trabajo donde se genere ruido</option><option value="NOM-015-STPS-2001 Condiciones térmicas elevadas o abatidas - Condiciones de seguridad e higiene">NOM-015-STPS-2001 Condiciones térmicas elevadas o abatidas - Condiciones de seguridad e higiene</option><option value="NOM-017-STPS-2008 Equipo de protección personal DC3 16 horas">NOM-017-STPS-2008 Equipo de protección personal DC3 16 horas</option><option value="NOM-018-STPS-2015 Sistema armonizado para la identificación y comunicación de peligros y riesgos por sustancias químicas peligrosas en los centros de trabajo">NOM-018-STPS-2015 Sistema armonizado para la identificación y comunicación de peligros y riesgos por sustancias químicas peligrosas en los centros de trabajo</option><option value="NOM-019-STPS-2011 Comisiones de seguridad e higiene DC3 16 horas">NOM-019-STPS-2011 Comisiones de seguridad e higiene DC3 16 horas</option><option value="NOM-020-STPS-2011 Recipientes sujetos a presión, recipientes criogénicos y generadores de vapor o calderas - Funcionamiento - Condiciones de seguridad">NOM-020-STPS-2011 Recipientes sujetos a presión, recipientes criogénicos y generadores de vapor o calderas - Funcionamiento - Condiciones de seguridad</option><option value="NOM-022-STPS-2015 Electricidad estática en los centros de trabajo - Condiciones de seguridad">NOM-022-STPS-2015 Electricidad estática en los centros de trabajo - Condiciones de seguridad</option><option value="Norma Oficial Mexicana NOM-023-STPS-2012, Minas subterráneas y minas a cielo abierto - Condiciones de seguridad y salud en el trabajo">Norma Oficial Mexicana NOM-023-STPS-2012, Minas subterráneas y minas a cielo abierto - Condiciones de seguridad y salud en el trabajo</option><option value="NOM-024-STPS-2001 Vibraciones - Condiciones de seguridad e higiene en los centros de trabajo">NOM-024-STPS-2001 Vibraciones - Condiciones de seguridad e higiene en los centros de trabajo</option><option value="NOM-025-STPS-2008 Condiciones de iluminación en los centros de trabajo">NOM-025-STPS-2008 Condiciones de iluminación en los centros de trabajo</option><option value="NOM-026-STPS-2008 Colores y señales de seguridad e higiene e identificación de riesgos por fluidos conducidos en tuberías">NOM-026-STPS-2008 Colores y señales de seguridad e higiene e identificación de riesgos por fluidos conducidos en tuberías</option><option value="Actividades de corte y soldadura (trabajo en caliente) NOM-027-STPS-2008">Actividades de corte y soldadura (trabajo en caliente) NOM-027-STPS-2008</option><option value="NOM-029-STPS Mantenimiento de instalaciones eléctricas en los centros de trabajo">NOM-029-STPS Mantenimiento de instalaciones eléctricas en los centros de trabajo</option><option value="Servicios preventivos de seguridad y salud en el trabajo">Servicios preventivos de seguridad y salud en el trabajo</option><option value="NOM-031-STPS Seguridad e higiene en la construcción">NOM-031-STPS Seguridad e higiene en la construcción</option><option value="Condiciones de seguridad para trabajos con energía eléctrica">Condiciones de seguridad para trabajos con energía eléctrica</option><option value="Riesgo eléctrico">Riesgo eléctrico</option><option value="Bloqueo y etiquetado de energías LOTO (Lock Out-Tag Out)">Bloqueo y etiquetado de energías LOTO (Lock Out-Tag Out)</option><option value="Equipos eléctricos de medición">Equipos eléctricos de medición</option><option value="Espacios confinados">Espacios confinados</option><option value="Prevención de riesgos laborales DC3 16 horas">Prevención de riesgos laborales DC3 16 horas</option><option value="Trabajos de alto riesgo DC3 16 horas">Trabajos de alto riesgo DC3 16 horas</option><option value="Análisis de riesgo">Análisis de riesgo</option><option value="Investigación de accidentes DC3 16 horas">Investigación de accidentes DC3 16 horas</option><option value="Seguridad en maniobras con grúas e izajes">Seguridad en maniobras con grúas e izajes</option><option value="Factores de riesgo psicosocial en las empresas DC3 16 horas">Factores de riesgo psicosocial en las empresas DC3 16 horas</option><option value="Ergonomía 1">Ergonomía 1</option><option value="Normatividad ambiental">Normatividad ambiental</option><option value="Norma ISO 45001 Sistema de gestión de seguridad y salud en el trabajo">Norma ISO 45001 Sistema de gestión de seguridad y salud en el trabajo</option><option value="Norma ISO 14001:2015 Sistema de gestión ambiental DC3 16 horas">Norma ISO 14001:2015 Sistema de gestión ambiental DC3 16 horas</option><option value="Interpretación de la norma ISO 9001:2015 DC3 16 horas">Interpretación de la norma ISO 9001:2015 DC3 16 horas</option><option value="Asesoría PASST y VELAVO">Asesoría PASST y VELAVO</option><option value="Manejo seguro de herramientas manuales, eléctricas (de poder), hidráulicas y neumáticas">Manejo seguro de herramientas manuales, eléctricas (de poder), hidráulicas y neumáticas</option><option value="Manejo y uso seguro de montacargas (NOM-006-STPS-2023)">Manejo y uso seguro de montacargas (NOM-006-STPS-2023)</option><option value="Operación de camión de volteo para acarreo en mina">Operación de camión de volteo para acarreo en mina</option><option value="Operación de máquinas para lanzado de concreto">Operación de máquinas para lanzado de concreto</option><option value="Amacice manual y mecanizado">Amacice manual y mecanizado</option><option value="Prevención a la exposición de gases en mina">Prevención a la exposición de gases en mina</option><option value="Gestión de alto potencial: riesgos críticos">Gestión de alto potencial: riesgos críticos</option>
+                    </select>
+                </label>
+
+
+                <label>
+                    Número de participantes
+
+                    <input
+                        type="number"
+                        name="participantes"
+                        min="1"
+                        step="1"
+                        placeholder="Ej. 25"
+                        required
+                    >
+                </label>
+
+
+                <label>
+                    Descripción
+
+                    <textarea
+                        name="descripcion"
+                        id="stps-description"
+                        rows="6"
+                        required
+                        placeholder="Agrega modalidad, fechas, ubicación o información adicional."
+                    ></textarea>
+                </label>
+
+
+                <button class="btn btn-solid" type="submit">
+                    Continuar en WhatsApp
+                </button>
+
+                <small>
+                    Se abrirá WhatsApp con la información capturada.
+                </small>
+
+            </form>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+    <div>
+        <strong>SG GROUP</strong>
+        <span>Ingeniería que mantiene tu operación en movimiento.</span>
+    </div>
+
+    <div class="footer-links">
+        <a href="mailto:fsanchezg@sggroupsolutions.com">
+            fsanchezg@sggroupsolutions.com
+        </a>
+
+        <a
+            href="https://wa.me/525549719619"
+            target="_blank"
+            rel="noopener"
+        >
+            +52 55 4971 9619
+        </a>
+    </div>
+
+    <p>© <span data-year></span> SG GROUP.</p>
+</footer>
+
+
+<a
+    class="whatsapp-float"
+    href="https://wa.me/525549719619?text=Hola%20SG%20GROUP,%20quiero%20información%20sobre%20capacitación."
+    target="_blank"
+    rel="noopener"
+    aria-label="Contactar por WhatsApp"
+>
+    <i class="fa-brands fa-whatsapp"></i>
+</a>
+
+
+<script src="js/script.js"></script>
+
+<script>
+    const cards = Array.from(document.querySelectorAll(".stps-card"));
+    const categories = Array.from(document.querySelectorAll(".stps-category"));
+    const searchInput = document.getElementById("stps-search");
+    const categorySelect = document.getElementById("stps-category");
+    const empty = document.getElementById("stps-empty");
+
+    function filterSTPS() {
+        const term = searchInput.value.trim().toLowerCase();
+        const selectedCategory = categorySelect.value;
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const text = card.textContent.toLowerCase();
+            const category = card.closest(".stps-category")?.dataset.category || "";
+
+            const matchesText = !term || text.includes(term);
+            const matchesCategory =
+                selectedCategory === "all" ||
+                category === selectedCategory;
+
+            const show = matchesText && matchesCategory;
+            card.style.display = show ? "" : "none";
+
+            if (show) visibleCount++;
+        });
+
+        categories.forEach(section => {
+            const hasVisible = Array.from(
+                section.querySelectorAll(".stps-card")
+            ).some(card => card.style.display !== "none");
+
+            section.style.display = hasVisible ? "" : "none";
+        });
+
+        empty.classList.toggle("show", visibleCount === 0);
+    }
+
+    searchInput.addEventListener("input", filterSTPS);
+    categorySelect.addEventListener("change", filterSTPS);
+
+
+    document.querySelectorAll(".stps-card-btn").forEach(button => {
+        button.addEventListener("click", () => {
+            const card = button.closest(".stps-card");
+            const course = card.dataset.course;
+
+            const courseSelect = document.getElementById("stps-course");
+            const description = document.getElementById("stps-description");
+
+            courseSelect.value = course;
+
+            description.value =
+                `Me interesa recibir información y cotización sobre la capacitación: "${course}".`;
+
+            document.getElementById("cotizar").scrollIntoView({
+                behavior: "smooth"
+            });
+        });
+    });
+
+
+    document.getElementById("stps-course").addEventListener("change", function() {
+        if (!this.value) return;
+
+        document.getElementById("stps-description").value =
+            `Me interesa recibir información y cotización sobre la capacitación: "${this.value}".`;
+    });
+
+
+    document.getElementById("stps-form").addEventListener("submit", event => {
+        event.preventDefault();
+
+        const data = new FormData(event.currentTarget);
+
+        const message = [
+            "Hola SG GROUP, quiero solicitar información sobre capacitación.",
+            "",
+            `Nombre: ${data.get("nombre") || "No indicado"}`,
+            `Empresa: ${data.get("empresa") || "No indicado"}`,
+            `Teléfono: ${data.get("telefono") || "No indicado"}`,
+            `Correo: ${data.get("correo") || "No indicado"}`,
+            `Qué necesito: ${data.get("necesidad") || "No indicado"}`,
+            `Curso o tema: ${data.get("curso") || "No indicado"}`,
+            `Número de participantes: ${data.get("participantes") || "No indicado"}`,
+            `Descripción: ${data.get("descripcion") || "No indicado"}`
+        ].join("\n");
+
+        window.open(
+            `https://wa.me/525549719619?text=${encodeURIComponent(message)}`,
+            "_blank",
+            "noopener"
+        );
+    });
+</script>
+
+</body>
+</html>

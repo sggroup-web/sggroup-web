@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+    <html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="Impresión 3D de prototipos, piezas funcionales, refacciones y plantillas.">
+        <title>Impresión 3D | SG GROUP</title>
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+        <link rel="stylesheet" href="css/estilos.css">
+    </head>
+
+    <body>
+    <header class="site-header">
+        <a class="brand" href="index.html" aria-label="Ir al inicio">
+            <img src="img/logo.jpg" alt="Logotipo de SG GROUP">
+            <span>
+                <strong>SG GROUP</strong>
+                <small>Ingeniería y Manufactura</small>
+            </span>
+        </a>
+
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menú" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <nav class="main-nav" id="main-nav">
+            <a href="index.html">Inicio</a>
+
+            <div class="nav-dropdown">
+                <button class="dropdown-toggle" type="button" aria-expanded="false">
+                    Servicios <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+    <a href="servicios.html">Todos los servicios</a>
+    <a href="ingenieria-diseno.html">Ingeniería y diseño</a>
+    <a href="manufactura.html">Manufactura</a>
+    <a href="impresion-3d.html">Impresión 3D</a>
+    <a href="capacitacion.html">Capacitación y asesoría normativa STPS</a>
+    <div class="dropdown-separator"></div>
+    <a href="materiales.html">Materiales que trabajamos</a>
+</div>
+            </div>
+
+            <a href="index.html#proceso">Proceso</a>
+            <a href="proyectos.html">Proyectos</a>
+            <a href="nosotros.html">Nosotros</a>
+            <a href="contacto.html">Contacto</a>
+        </nav>
+
+        <a class="header-cta" href="contacto.html">Solicitar cotización</a>
+    </header>
+
+    <main>
+    <section class="service-hero hero-printing">
+    <div>
+        <p class="eyebrow">Servicio principal</p>
+        <i class="fa-solid fa-cube hero-service-icon"></i>
+        <h1>Impresión <span>3D</span></h1>
+        <p>
+            Prototipos, refacciones, plantillas y piezas funcionales para validar,
+            sustituir o desarrollar componentes.
+        </p>
+        <a class="btn btn-solid" href="#cotizar">Cotizar impresión</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="service-split">
+        <div class="service-visual reveal">
+            <img src="img/impresion3d.jpg" alt="Pieza funcional fabricada mediante impresión 3D">
+        </div>
+
+        <div class="reveal">
+            <p class="eyebrow">Aplicaciones</p>
+            <h2>De una idea o archivo 3D a una pieza física</h2>
+
+            <ul class="check-list">
+                <li><i class="fa-solid fa-check"></i> Prototipos funcionales</li>
+                <li><i class="fa-solid fa-check"></i> Refacciones y piezas de reemplazo</li>
+                <li><i class="fa-solid fa-check"></i> Plantillas, guías y fixtures</li>
+                <li><i class="fa-solid fa-check"></i> Modelos visuales</li>
+                <li><i class="fa-solid fa-check"></i> Reproducción de geometrías</li>
+                <li><i class="fa-solid fa-check"></i> PLA, PETG, TPU, ABS y ASA según aplicación</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="section section-ink" id="cotizar">
+    <div class="form-layout">
+        <div class="reveal">
+            <p class="eyebrow">Solicitud de impresión 3D</p>
+            <h2>¿Qué quieres fabricar?</h2>
+            <p>Puedes enviarnos el STL, STEP, fotografía, medidas o muestra física posteriormente por WhatsApp.</p>
+        </div>
+
+        <form class="quote-form" data-quote-form data-fixed-service="Impresión 3D">
+        <div class="field-grid">
+            <label>Nombre<input type="text" name="nombre" required></label>
+            <label>Empresa<input type="text" name="empresa"></label>
+            <label>Teléfono<input type="tel" name="telefono" required></label>
+            <label>Correo<input type="email" name="correo"></label>
+        </div>
+
+        <input type="hidden" name="servicio" value="Impresión 3D">
+
+        <label>
+            ¿Qué necesitas?
+            <select name="necesidad" required>
+                <option value="">Selecciona una opción</option>
+                <option value="Prototipo funcional">Prototipo funcional</option>
+<option value="Pieza final o funcional">Pieza final o funcional</option>
+<option value="Refacción">Refacción</option>
+<option value="Plantilla, guía o fixture">Plantilla, guía o fixture</option>
+<option value="Modelo visual">Modelo visual</option>
+<option value="Reproducción de una pieza">Reproducción de una pieza</option>
+<option value="Impresión de un archivo 3D existente">Impresión de un archivo 3D existente</option>
+<option value="Diseño + impresión 3D">Diseño + impresión 3D</option>
+<option value="Otro">Otro</option>
+            </select>
+        </label>
+
+        <label>
+            Material, proceso o aplicación
+            <input type="text" name="material" placeholder="Ej. PLA, PETG, TPU, ABS, ASA o no definido...">
+        </label>
+
+        <label>
+            Descripción
+            <textarea name="descripcion" rows="6" required placeholder="Describe la pieza, tamaño aproximado, cantidad, uso y cualquier requisito importante."></textarea>
+        </label>
+
+        <button class="btn btn-solid" type="submit">Continuar en WhatsApp</button>
+
+        <small>
+            Se abrirá WhatsApp con la información capturada.
+            Los planos, modelos 3D o fotografías pueden adjuntarse directamente en la conversación.
+        </small>
+    </form>
+    </div>
+</section>
+    </main>
+
+    <footer class="site-footer">
+    <div>
+        <strong>SG GROUP</strong>
+        <span>Ingeniería que mantiene tu operación en movimiento.</span>
+    </div>
+
+    <div class="footer-links">
+        <a href="mailto:fsanchezg@sggroupsolutions.com">fsanchezg@sggroupsolutions.com</a>
+        <a href="https://wa.me/525549719619" target="_blank" rel="noopener">+52 55 4971 9619</a>
+    </div>
+
+    <p>© <span data-year></span> SG GROUP.</p>
+</footer>
+
+<a
+    class="whatsapp-float"
+    href="https://wa.me/525549719619?text=Hola%20SG%20GROUP,%20quiero%20solicitar%20una%20cotización."
+    target="_blank"
+    rel="noopener"
+    aria-label="Contactar por WhatsApp"
+>
+    <i class="fa-brands fa-whatsapp"></i>
+</a>
+
+    <script src="js/script.js"></script>
+    </body>
+    </html>
