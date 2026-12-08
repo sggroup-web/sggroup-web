@@ -1,0 +1,117 @@
+'use client';
+
+import { useId, useState } from 'react';
+import { CODE_PATTERN, normalizeDestination, slugifyCode, type LinkRow } from '@/lib/links';
+
+export type LinkFormValues = {
+  title: string;
+  client: string | null;
+  destination: string;
+  notes: string | null;
+  code?: string;
+};
+
+type Props = {
+  initial?: Partial<LinkRow>;
+  submitLabel: string;
+  /** Devuelve un mensaje de error o null si todo salió bien. */
+  onSubmit: (values: LinkFormValues) => Promise<string | null>;
+  onCancel?: () => void;
+  /** Solo al crear: permite elegir el código. Después ya no se cambia, porque está impreso. */
+  allowCode?: boolean;
+};
+
+export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode }: Props) {
+  const id = useId();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const handle = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const text = (k: string) => String(fd.get(k) ?? '').trim();
+
+    const destination = normalizeDestination(text('destination'));
+    if (!destination) return setError('El destino debe ser un enlace válido, por ejemplo instagram.com/tu.negocio');
+
+    const values: LinkFormValues = {
+      title: text('title'),
+      client: text('client') || null,
+      destination,
+      notes: text('notes') || null,
+    };
+    if (!values.title) return setError('Ponle un nombre al enlace.');
+
+    if (allowCode && text('code')) {
+      const code = slugifyCode(text('code'));
+      if (!CODE_PATTERN.test(code)) return setError('El código debe tener de 3 a 32 letras, números o guiones.');
+      values.code = code;
+    }
+
+    setBusy(true);
+    setError('');
+    const err = await onSubmit(values);
+    setBusy(false);
+    if (err) setError(err);
+  };
+
+  return (
+    <form className="link-form" onSubmit={handle} noValidate>
+      <div className="field">
+        <label htmlFor={`${id}-title`}>Nombre del enlace</label>
+        <input id={`${id}-title`} name="title" defaultValue={initial?.title ?? ''} placeholder="Ej. Exhibidor mostrador" required maxLength={120} />
+      </div>
+      <div className="field">
+        <label htmlFor={`${id}-client`}>
+          Cliente <span className="opt">(opcional)</span>
+        </label>
+        <input id={`${id}-client`} name="client" defaultValue={initial?.client ?? ''} placeholder="Ej. Barber 1930" maxLength={120} />
+      </div>
+      <div className="field field--wide">
+        <label htmlFor={`${id}-dest`}>¿A dónde debe llevar?</label>
+        <input
+          id={`${id}-dest`}
+          name="destination"
+          defaultValue={initial?.destination ?? ''}
+          placeholder="instagram.com/tu.negocio, wa.me/52…, tu menú o tus reseñas de Google"
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
+          required
+        />
+      </div>
+      {allowCode && (
+        <div className="field">
+          <label htmlFor={`${id}-code`}>
+            Código personalizado <span className="opt">(opcional)</span>
+          </label>
+          <input id={`${id}-code`} name="code" placeholder="Se genera solo, ej. k7m2qa" autoCapitalize="off" maxLength={32} />
+          <span className="field__hint">Quedará como paquitolife3d.com/t/código. Ya no se podrá cambiar.</span>
+        </div>
+      )}
+      <div className="field">
+        <label htmlFor={`${id}-notes`}>
+          Notas internas <span className="opt">(opcional)</span>
+        </label>
+        <input id={`${id}-notes`} name="notes" defaultValue={initial?.notes ?? ''} placeholder="Ej. Pedido 12 de diciembre" maxLength={1000} />
+      </div>
+
+      {error && (
+        <p className="admin-error field--wide" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="link-form__actions field--wide">
+        <button type="submit" className="btn btn--primary" disabled={busy}>
+          {busy ? 'Guardando…' : submitLabel}
+        </button>
+        {onCancel && (
+          <button type="button" className="btn btn--ghost" onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,185 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { getBrowserSupabase } from '@/lib/supabase';
+import { shortUrl } from '@/lib/links';
+import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
+import type { LinkWithStats } from './Dashboard';
+import { friendlyError } from './Dashboard';
+import { LinkForm, type LinkFormValues } from './LinkForm';
+
+const dateFmt = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+
+export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; onChanged: () => Promise<void>; highlight?: boolean }) {
+  const supabase = getBrowserSupabase()!;
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [copied, setCopied] = useState<'qr' | 'nfc' | null>(null);
+  const ref = useRef<HTMLElement>(null);
+
+  const qrUrl = shortUrl(link.code, 'qr');
+  const nfcUrl = shortUrl(link.code, 'nfc');
+  const previewSvg = useMemo(() => buildQrSvg(qrUrl), [qrUrl]);
+
+  useEffect(() => {
+    if (highlight) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [highlight]);
+
+  const copy = async (which: 'qr' | 'nfc') => {
+    await navigator.clipboard.writeText(which === 'qr' ? qrUrl : nfcUrl);
+    setCopied(which);
+    setTimeout(() => setCopied(null), 1800);
+  };
+
+  const save = async (values: LinkFormValues) => {
+    const { error } = await supabase.from('links').update(values).eq('id', link.id);
+    if (error) return friendlyError(error);
+    setEditing(false);
+    await onChanged();
+    return null;
+  };
+
+  const toggle = async () => {
+    setBusy(true);
+    const { error } = await supabase.from('links').update({ active: !link.active }).eq('id', link.id);
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    await onChanged();
+  };
+
+  const remove = async () => {
+    const ok = window.confirm(
+      `¿Eliminar “${link.title}”?\n\nLas piezas que ya tienen este QR o NFC dejarán de funcionar. Si solo quieres detenerlo un tiempo, usa “Pausar”.`,
+    );
+    if (!ok) return;
+    setBusy(true);
+    const { error } = await supabase.from('links').delete().eq('id', link.id);
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    await onChanged();
+  };
+
+  const file = `paquito-${link.code}`;
+  const downloadSvg3d = () =>
+    downloadBlob(new Blob([buildQrSvg(qrUrl, { background: false })], { type: 'image/svg+xml' }), `${file}-qr-impresion-3d.svg`);
+  const downloadSvg = () => downloadBlob(new Blob([previewSvg], { type: 'image/svg+xml' }), `${file}-qr.svg`);
+  const downloadPng = async () => downloadBlob(await qrPngDataUrl(qrUrl), `${file}-qr.png`);
+
+  const s = link.stats;
+
+  return (
+    <article ref={ref} className={`link-card${link.active ? '' : ' is-paused'}${highlight ? ' is-new' : ''}`}>
+      <div className="link-card__qr" aria-label={`Código QR de ${link.title}`} role="img">
+        <div dangerouslySetInnerHTML={{ __html: previewSvg }} />
+      </div>
+
+      <div className="link-card__body">
+        <header className="link-card__head">
+          <div>
+            <h3>{link.title}</h3>
+            {link.client && <p className="link-card__client">{link.client}</p>}
+          </div>
+          <span className={`status ${link.active ? 'status--ok' : 'status--dev'}`}>{link.active ? 'Activo' : 'En pausa'}</span>
+        </header>
+
+        {editing ? (
+          <LinkForm initial={link} submitLabel="Guardar cambios" onSubmit={save} onCancel={() => setEditing(false)} />
+        ) : (
+          <>
+            <dl className="link-card__data">
+              <div>
+                <dt>Lleva a</dt>
+                <dd>
+                  <a href={link.destination} target="_blank" rel="noopener noreferrer" className="link-card__dest">
+                    {link.destination}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>Enlace del QR</dt>
+                <dd className="link-card__copy">
+                  <code>{qrUrl.replace('https://', '')}</code>
+                  <button type="button" className="chip" onClick={() => copy('qr')}>
+                    {copied === 'qr' ? '¡Copiado!' : 'Copiar'}
+                  </button>
+                </dd>
+              </div>
+              <div>
+                <dt>Enlace para NFC</dt>
+                <dd className="link-card__copy">
+                  <code>{nfcUrl.replace('https://', '')}</code>
+                  <button type="button" className="chip" onClick={() => copy('nfc')}>
+                    {copied === 'nfc' ? '¡Copiado!' : 'Copiar'}
+                  </button>
+                </dd>
+              </div>
+              {link.notes && (
+                <div>
+                  <dt>Notas</dt>
+                  <dd>{link.notes}</dd>
+                </div>
+              )}
+            </dl>
+
+            <ul className="link-card__stats" aria-label="Escaneos">
+              <li>
+                <strong>{s?.total ?? 0}</strong> escaneos
+              </li>
+              <li>
+                <strong>{s?.qr ?? 0}</strong> por QR
+              </li>
+              <li>
+                <strong>{s?.nfc ?? 0}</strong> por NFC
+              </li>
+              <li className="link-card__last">{s?.last_scan ? `Último: ${dateFmt.format(new Date(s.last_scan))}` : 'Sin escaneos todavía'}</li>
+            </ul>
+
+            <div className="link-card__downloads">
+              <button type="button" className="btn btn--primary btn--sm" onClick={downloadSvg3d}>
+                SVG para impresión 3D
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={downloadPng}>
+                PNG
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={downloadSvg}>
+                SVG con fondo
+              </button>
+            </div>
+
+            <details className="link-card__help">
+              <summary>Cómo grabar la etiqueta NFC</summary>
+              <ol>
+                <li>Instala la app gratuita “NFC Tools” en tu celular.</li>
+                <li>Toca “Escribir” → “Añadir un registro” → “URL / URI”.</li>
+                <li>Pega el enlace para NFC (botón “Copiar” de arriba) y acepta.</li>
+                <li>Toca “Escribir” y acerca la etiqueta al celular.</li>
+              </ol>
+              <p>
+                No bloquees la etiqueta: así puedes regrabarla si algún día hace falta. El destino lo cambias aquí sin tocarla.
+              </p>
+            </details>
+
+            {error && (
+              <p className="admin-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="link-card__actions">
+              <button type="button" className="chip" onClick={() => setEditing(true)}>
+                Editar
+              </button>
+              <button type="button" className="chip" onClick={toggle} disabled={busy}>
+                {link.active ? 'Pausar' : 'Activar'}
+              </button>
+              <button type="button" className="chip chip--danger" onClick={remove} disabled={busy}>
+                Eliminar
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </article>
+  );
+}

@@ -47,8 +47,8 @@ y agrégala en `lib/work.ts`.
 | Demostración visual NFC | ✅ Funciona (es una animación explicativa, no lee etiquetas) |
 | Biblioteca STL | 🟡 Solo anuncio "Próximamente" |
 | Visor 3D de archivos STL | 🟡 Pendiente (three.js, gratis); necesita archivos STL reales |
-| Usuarios, perfiles y panel de administración | 🔴 Requiere Supabase (plan gratuito) |
-| Enlaces NFC/QR dinámicos (`paquitolife3d.com/t/…`) | 🔴 Requiere Supabase |
+| Perfiles de clientes y panel de productos | 🔴 Pendiente (usará el mismo Supabase) |
+| Enlaces NFC/QR dinámicos (`/t/<código>`) y panel `/admin` | ✅ Programado y probado · falta conectar tu Supabase (ver `docs/CONFIGURAR-QR.md`) |
 | Pagos y pedidos | 🔴 Requiere cuenta de Mercado Pago |
 
 ## Publicación (recomendado: Vercel)
@@ -57,5 +57,14 @@ y agrégala en `lib/work.ts`.
 2. En **Root Directory** poner `paquito`.
 3. Agregar el dominio `paquitolife3d.com` en Vercel y apuntar el DNS como indique Vercel.
 
-No hay claves ni variables de entorno todavía. Cuando se integren Supabase y Mercado Pago,
-las claves irán en variables de entorno de Vercel, nunca en el código.
+Variables de entorno (en `.env.local` y en Vercel → Settings → Environment Variables):
+`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (ver `.env.example`).
+Son claves públicas; la seguridad la dan las reglas de `supabase/schema.sql`.
+Nunca pongas la *secret key* / *service_role* en el código.
+
+## QR y NFC dinámicos
+
+- `supabase/schema.sql`: tablas, reglas de seguridad (RLS) y la función `resolve_link`. Se puede ejecutar varias veces.
+- `app/t/[code]/route.ts`: redirección 302 sin caché y registro del escaneo (QR, o NFC con `?n`).
+- `app/admin`: panel privado para crear, editar, pausar y descargar QR (SVG para impresión 3D, PNG).
+- Guía paso a paso: `docs/CONFIGURAR-QR.md`.

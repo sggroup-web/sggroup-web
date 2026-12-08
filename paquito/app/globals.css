@@ -1756,3 +1756,16 @@ p {
     transform: none;
   }
 }
+
+/* Página "enlace no disponible" (reutiliza .not-found) */
+.not-found__text {
+  max-width: 34rem;
+  color: var(--muted);
+}
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}

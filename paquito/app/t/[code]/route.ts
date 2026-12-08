@@ -1,0 +1,48 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { getServerSupabase } from '@/lib/supabase';
+import { CODE_PATTERN } from '@/lib/links';
+
+// Redirección dinámica: paquitolife3d.com/t/<código> → destino guardado en Supabase.
+// Siempre se resuelve en el momento (nada de caché) para que cambiar el destino surta efecto al instante.
+export const dynamic = 'force-dynamic';
+
+function deviceFrom(userAgent: string): 'ios' | 'android' | 'otro' {
+  if (/iphone|ipad|ipod/i.test(userAgent)) return 'ios';
+  if (/android/i.test(userAgent)) return 'android';
+  return 'otro';
+}
+
+function unavailable(request: NextRequest) {
+  const res = NextResponse.redirect(new URL('/enlace-no-disponible', request.url), 302);
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
+
+export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) {
+  const code = (await ctx.params).code.toLowerCase();
+  if (!CODE_PATTERN.test(code)) return unavailable(request);
+
+  const supabase = getServerSupabase();
+  if (!supabase) return unavailable(request);
+
+  const source = request.nextUrl.searchParams.has('n') ? 'nfc' : 'qr';
+  const { data, error } = await supabase.rpc('resolve_link', {
+    p_code: code,
+    p_source: source,
+    p_device: deviceFrom(request.headers.get('user-agent') ?? ''),
+  });
+
+  if (error) {
+    console.error('resolve_link', error.message);
+    return unavailable(request);
+  }
+
+  const row = Array.isArray(data) ? data[0] : null;
+  const destination: unknown = row?.destination;
+  if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return unavailable(request);
+
+  // 302 (temporal): el navegador no lo memoriza, así el destino se puede cambiar cuando quieras.
+  const res = NextResponse.redirect(destination, 302);
+  res.headers.set('Cache-Control', 'no-store');
+  return res;
+}
