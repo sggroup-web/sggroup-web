@@ -79,7 +79,11 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
           <div>
             <h3>{link.title}</h3>
             {link.client && <p className="link-card__client">{link.client}</p>}
-            {link.self_service && <p className="link-card__client">Llavero de cliente · lote “{link.batch}”</p>}
+            {link.self_service && (
+              <p className="link-card__client">
+                Lote “{link.batch}” · {link.copies} {link.copies === 1 ? 'llavero' : 'llaveros con este mismo QR'}
+              </p>
+            )}
           </div>
           <span className={`status ${link.active ? (link.destination ? 'status--ok' : 'status--ext') : 'status--dev'}`}>
             {!link.active ? 'En pausa' : link.destination ? 'Activo' : 'Sin configurar'}

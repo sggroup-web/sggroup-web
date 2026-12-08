@@ -113,12 +113,18 @@ Ideal para hacer, por ejemplo, 100 llaveros iguales y que cada comprador elija a
 
 **Tú (una sola vez por lote):**
 
-1. En **/admin** → **+ Lote de llaveros** → ponle un nombre (ej. "Llaveros diciembre") y la cantidad → **Crear lote**.
+1. En **/admin** → **+ Lote de llaveros** → ponle un nombre (ej. "Llaveros diciembre" o el nombre del negocio),
+   **cuántos llaveros en total** y **cuántos comparten el mismo código y PIN** → **Crear lote**.
+   - **1** = cada llavero con su propio código (para vender sueltos).
+   - **5** = grupos de 5 llaveros con el mismo QR: si el dueño cambia uno, **cambian los 5**.
+     Ej. un negocio pide 20 y quieres 4 grupos: total 20, de 5 en 5 → 4 códigos.
+   - Si no da exacto (20 de 6 en 6), el último código lleva los que sobran (6, 6, 6 y 2).
+   - Después puedes cambiar cuántos llaveros tiene cada código: **Ver → Editar → Llaveros con este QR**.
 2. En la pestaña del lote:
-   - **Descargar QR del lote (.zip)**: trae un SVG por llavero para Bambu Studio (con su número) y una hoja
+   - **Descargar QR del lote (.zip)**: trae un SVG por código para Bambu Studio (si dice **x5**, imprímelo en 5 llaveros) y una hoja
      `codigos-y-pin.csv` con el código, el PIN y el enlace NFC de cada uno.
-   - **Imprimir tarjetitas**: una tarjeta por llavero con su código, su PIN y las instrucciones.
-     Imprime al 100 %, recorta y pon cada tarjetita con el llavero del **mismo número**.
+   - **Imprimir tarjetitas**: una tarjeta por código con su código, su PIN y las instrucciones.
+     Imprime al 100 %, recorta y entrega cada tarjetita con los llaveros de su **mismo número**.
 3. Si llevan NFC, graba en cada etiqueta su enlace NFC (está en la hoja y en el botón **Ver** de cada llavero).
 
 **El comprador:**

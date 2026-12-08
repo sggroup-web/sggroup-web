@@ -10,6 +10,7 @@ export type LinkFormValues = {
   destination: string | null;
   notes: string | null;
   code?: string;
+  copies?: number;
 };
 
 type Props = {
@@ -46,6 +47,11 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
       notes: text('notes') || null,
     };
     if (!values.title) return setError('Ponle un nombre al enlace.');
+    if (destinationOptional) {
+      const copies = Number(text('copies'));
+      if (!Number.isInteger(copies) || copies < 1 || copies > 1000) return setError('Los llaveros con este QR deben ser de 1 a 1000.');
+      values.copies = copies;
+    }
 
     if (allowCode && text('code')) {
       const code = slugifyCode(text('code'));
@@ -94,6 +100,21 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
           </label>
           <input id={`${id}-code`} name="code" placeholder="Se genera solo, ej. k7m2qa" autoCapitalize="off" maxLength={32} />
           <span className="field__hint">Quedará como {SITE.domain}/t/código. Ya no se podrá cambiar.</span>
+        </div>
+      )}
+      {destinationOptional && (
+        <div className="field">
+          <label htmlFor={`${id}-copies`}>Llaveros con este QR</label>
+          <input
+            id={`${id}-copies`}
+            name="copies"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={1000}
+            defaultValue={initial?.copies ?? 1}
+          />
+          <span className="field__hint">Todos comparten código y PIN, y cambian juntos.</span>
         </div>
       )}
       <div className="field">

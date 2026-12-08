@@ -32,6 +32,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
   const stats = useMemo(
     () => ({
       configured: links.filter((l) => l.destination).length,
+      keychains: links.reduce((n, l) => n + l.copies, 0),
       scans: links.reduce((n, l) => n + (l.stats?.total ?? 0), 0),
     }),
     [links],
@@ -40,15 +41,17 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
   /** Un .zip con un SVG por llavero (para Bambu Studio) y una hoja con códigos, PIN y enlaces NFC. */
   const downloadZip = () => {
     const files: Record<string, Uint8Array> = {};
-    const rows = [['numero', 'codigo', 'pin', 'enlace_qr', 'enlace_nfc', 'estado', 'destino'].join(',')];
+    const rows = [['numero', 'codigo', 'pin', 'llaveros', 'enlace_qr', 'enlace_nfc', 'estado', 'destino'].join(',')];
     for (const l of links) {
       const n = itemNumber(l.title) || l.code;
-      files[`qr-impresion-3d/${n}-${l.code}.svg`] = strToU8(buildQrSvg(shortUrl(l.code, 'qr'), { background: false }));
+      // "x5" en el nombre = imprime este QR en 5 llaveros.
+      files[`qr-impresion-3d/${n}-${l.code}${l.copies > 1 ? `-x${l.copies}` : ''}.svg`] = strToU8(buildQrSvg(shortUrl(l.code, 'qr'), { background: false }));
       rows.push(
         [
           n,
           l.code,
           formatPin(l.pin ?? ''),
+          String(l.copies),
           shortUrl(l.code, 'qr'),
           shortUrl(l.code, 'nfc'),
           !l.active ? 'en pausa' : l.destination ? 'configurado' : 'sin configurar',
@@ -69,7 +72,8 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
         <div>
           <h2>{batch}</h2>
           <p className="admin__muted">
-            {links.length} llaveros · {stats.configured} configurados por sus dueños · {stats.scans} escaneos
+            {stats.keychains} llaveros en {links.length} {links.length === 1 ? 'código' : 'códigos'} · {stats.configured}{' '}
+            configurados · {stats.scans} escaneos
           </p>
         </div>
         <div className="batch__actions">
@@ -86,12 +90,12 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
         <summary>¿Cómo los preparo?</summary>
         <ol>
           <li>
-            Descarga el <strong>.zip</strong>: trae un QR en SVG por llavero (para importar en Bambu Studio) y una hoja con
-            código, PIN y enlace NFC de cada uno.
+            Descarga el <strong>.zip</strong>: trae un QR en SVG por código (para importar en Bambu Studio) y una hoja con
+            código, PIN y enlace NFC de cada uno. Si el archivo dice <strong>x5</strong>, imprime ese QR en 5 llaveros.
           </li>
           <li>
-            Imprime las <strong>tarjetitas</strong> en hoja carta o A4, recórtalas y pon cada una con <strong>su</strong> llavero
-            (mismo número).
+            Imprime las <strong>tarjetitas</strong> (una por código) en hoja carta o A4, recórtalas y entrégala con los llaveros
+            de ese número.
           </li>
           <li>Si llevan NFC, graba en cada etiqueta su “enlace NFC” (está en la hoja y en “Ver”).</li>
           <li>
@@ -108,6 +112,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
               <th scope="col">#</th>
               <th scope="col">Código</th>
               <th scope="col">PIN</th>
+              <th scope="col">Llaveros</th>
               <th scope="col">Estado</th>
               <th scope="col">Lleva a</th>
               <th scope="col">Escaneos</th>
@@ -127,6 +132,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
                   <td>
                     <code>{formatPin(l.pin ?? '')}</code>
                   </td>
+                  <td>{l.copies}</td>
                   <td>
                     <span className={`status ${!l.active ? 'status--dev' : l.destination ? 'status--ok' : 'status--ext'}`}>
                       {!l.active ? 'En pausa' : l.destination ? 'Configurado' : 'Sin configurar'}
@@ -147,7 +153,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
                 </tr>
                 {open === l.id && (
                   <tr className="batch__detail">
-                    <td colSpan={7}>
+                    <td colSpan={8}>
                       <LinkCard link={l} onChanged={onChanged} />
                     </td>
                   </tr>

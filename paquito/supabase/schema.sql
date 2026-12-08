@@ -88,6 +88,10 @@ alter table public.links add constraint links_self_service_pin check (not self_s
 alter table public.links drop constraint if exists links_batch_length;
 alter table public.links add constraint links_batch_length check (batch is null or char_length(batch) between 1 and 60);
 create index if not exists links_batch_idx on public.links (batch) where batch is not null;
+-- copies: cuántos llaveros físicos llevan este mismo QR (mismo código y PIN). Al cambiar el destino, cambian todos.
+alter table public.links add column if not exists copies int not null default 1;
+alter table public.links drop constraint if exists links_copies_range;
+alter table public.links add constraint links_copies_range check (copies between 1 and 1000);
 
 create or replace function public.touch_updated_at()
 returns trigger
@@ -315,20 +319,32 @@ begin
 end;
 $$;
 
--- Para el panel: crea un lote de llaveros (cada uno con su código y PIN).
-create or replace function public.create_link_batch(p_batch text, p_count int)
+-- Para el panel: crea un lote de llaveros.
+-- p_total = cuántos llaveros en total; p_per_code = cuántos comparten el mismo código y PIN.
+-- Ej. 20 y 5 → 4 códigos de 5 llaveros. Si no es exacto, el último código lleva los que sobran.
+drop function if exists public.create_link_batch(text, int);
+drop function if exists public.create_link_batch(text, int, int);
+create function public.create_link_batch(p_batch text, p_total int, p_per_code int default 1)
 returns int
 language plpgsql volatile security definer
 set search_path = ''
 as $$
 declare
   v_batch text := trim(coalesce(p_batch, ''));
+  v_codes int;
 begin
   if not public.is_admin() then
     raise exception 'Sin permiso' using errcode = '42501';
   end if;
-  if p_count is null or p_count < 1 or p_count > 300 then
-    raise exception 'La cantidad debe ser de 1 a 300' using errcode = '23514';
+  if p_total is null or p_total < 1 or p_total > 3000 then
+    raise exception 'El total de llaveros debe ser de 1 a 3000' using errcode = '23514';
+  end if;
+  if p_per_code is null or p_per_code < 1 or p_per_code > 1000 then
+    raise exception 'Los llaveros por código deben ser de 1 a 1000' using errcode = '23514';
+  end if;
+  v_codes := ceil(p_total::numeric / p_per_code)::int;
+  if v_codes > 300 then
+    raise exception 'Máximo 300 códigos por lote (agrupa más llaveros por código o haz otro lote)' using errcode = '23514';
   end if;
   if v_batch = '' or char_length(v_batch) > 60 then
     raise exception 'Ponle un nombre al lote (máximo 60 letras)' using errcode = '23514';
@@ -337,11 +353,12 @@ begin
     raise exception 'Ya existe un lote con ese nombre' using errcode = '23505';
   end if;
 
-  insert into public.links (title, batch, self_service, pin, destination)
-  select v_batch || ' #' || lpad(i::text, greatest(2, length(p_count::text)), '0'),
-         v_batch, true, public.random_pin(), null
-  from generate_series(1, p_count) as i;
-  return p_count;
+  insert into public.links (title, batch, self_service, pin, destination, copies)
+  select v_batch || ' #' || lpad(i::text, greatest(2, length(v_codes::text)), '0'),
+         v_batch, true, public.random_pin(), null,
+         case when i < v_codes then p_per_code else p_total - p_per_code * (v_codes - 1) end
+  from generate_series(1, v_codes) as i;
+  return v_codes;
 end;
 $$;
 
@@ -352,5 +369,5 @@ revoke all on function public.self_link_get(text, text) from public;
 revoke all on function public.self_link_set(text, text, text) from public;
 grant execute on function public.self_link_get(text, text) to anon, authenticated;
 grant execute on function public.self_link_set(text, text, text) to anon, authenticated;
-revoke all on function public.create_link_batch(text, int) from public, anon;
-grant execute on function public.create_link_batch(text, int) to authenticated;
+revoke all on function public.create_link_batch(text, int, int) from public, anon;
+grant execute on function public.create_link_batch(text, int, int) to authenticated;

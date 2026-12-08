@@ -16,6 +16,8 @@ export type LinkRow = {
   pin: string | null;
   batch: string | null;
   claimed_at: string | null;
+  /** Cuántos llaveros físicos llevan este mismo QR (mismo código y PIN). */
+  copies: number;
 };
 
 export type LinkStats = {
