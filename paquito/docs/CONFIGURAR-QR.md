@@ -1,7 +1,7 @@
 # Cómo activar los QR y NFC dinámicos
 
-Con esto cada pieza lleva un enlace tuyo, por ejemplo `paquitolife3d.com/t/barber1930`.
-Tú decides a dónde lleva desde tu panel (`paquitolife3d.com/admin`) y lo puedes cambiar cuando quieras,
+Con esto cada pieza lleva un enlace tuyo, por ejemplo `paquitolife3d.com.mx/t/barber1930`.
+Tú decides a dónde lleva desde tu panel (`paquitolife3d.com.mx/admin`) y lo puedes cambiar cuando quieras,
 **sin reimprimir la pieza ni reprogramar la etiqueta NFC**. También ves cuántas veces la escanean.
 
 Se hace **una sola vez** y tarda unos 15 minutos.
@@ -81,9 +81,9 @@ El archivo `.env.local` **no se sube a GitHub** (está protegido), así que tus 
 1. En Vercel abre tu proyecto → **Settings → Environment Variables**.
 2. Agrega las dos variables del paso 7 (mismo nombre, mismo valor).
 3. Ve a **Deployments**, en el último clic en **⋯ → Redeploy**.
-4. Tu panel queda en **paquitolife3d.com/admin**.
+4. Tu panel queda en **paquitolife3d.com.mx/admin**.
 
-> Los QR apuntan a `paquitolife3d.com`, así que **funcionan cuando tu dominio ya esté conectado en Vercel**.
+> Los QR apuntan a `paquitolife3d.com.mx`, así que **funcionan cuando tu dominio ya esté conectado en Vercel**.
 > Puedes crear y descargar QR desde antes; empezarán a funcionar en cuanto el sitio esté publicado.
 
 ---

@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { CODE_PATTERN, normalizeDestination, slugifyCode, type LinkRow } from '@/lib/links';
+import { SITE } from '@/lib/site';
 
 export type LinkFormValues = {
   title: string;
@@ -86,7 +87,7 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode }
             Código personalizado <span className="opt">(opcional)</span>
           </label>
           <input id={`${id}-code`} name="code" placeholder="Se genera solo, ej. k7m2qa" autoCapitalize="off" maxLength={32} />
-          <span className="field__hint">Quedará como paquitolife3d.com/t/código. Ya no se podrá cambiar.</span>
+          <span className="field__hint">Quedará como {SITE.domain}/t/código. Ya no se podrá cambiar.</span>
         </div>
       )}
       <div className="field">

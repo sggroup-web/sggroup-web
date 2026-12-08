@@ -1,8 +1,8 @@
 // Datos de contacto y redes en un solo lugar. Cambiar aquí actualiza todo el sitio.
 export const SITE = {
   name: 'Paquito life 3D',
-  domain: 'paquitolife3d.com',
-  url: 'https://paquitolife3d.com',
+  domain: 'paquitolife3d.com.mx',
+  url: 'https://paquitolife3d.com.mx',
   whatsapp: '525549719619',
   whatsappDisplay: '+52 55 4971 9619',
 } as const;

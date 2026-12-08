@@ -106,7 +106,7 @@ drop policy if exists "link_scans_admin_select" on public.link_scans;
 create policy "link_scans_admin_select" on public.link_scans
   for select to authenticated using (public.is_admin());
 
--- 4. RESOLVER UN ENLACE (lo usa paquitolife3d.com/t/<código>) -----------------
+-- 4. RESOLVER UN ENLACE (lo usa paquitolife3d.com.mx/t/<código>) -----------------
 -- Público, pero solo devuelve el destino de UN código y registra el escaneo.
 -- No permite listar enlaces ni ver los de otros.
 create or replace function public.resolve_link(

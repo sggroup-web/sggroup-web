@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
 import { CODE_PATTERN } from '@/lib/links';
 
-// Redirección dinámica: paquitolife3d.com/t/<código> → destino guardado en Supabase.
+// Redirección dinámica: paquitolife3d.com.mx/t/<código> → destino guardado en Supabase.
 // Siempre se resuelve en el momento (nada de caché) para que cambiar el destino surta efecto al instante.
 export const dynamic = 'force-dynamic';
 

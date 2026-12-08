@@ -1,4 +1,4 @@
-# Paquito life 3D — paquitolife3d.com
+# Paquito life 3D — paquitolife3d.com.mx
 
 Sitio de Paquito life 3D: impresión 3D personalizada, exhibidores con NFC y QR, trofeos, llaveros y (próximamente) archivos STL.
 
@@ -55,7 +55,7 @@ y agrégala en `lib/work.ts`.
 
 1. Importar el repositorio en Vercel.
 2. En **Root Directory** poner `paquito`.
-3. Agregar el dominio `paquitolife3d.com` en Vercel y apuntar el DNS como indique Vercel.
+3. Agregar el dominio `paquitolife3d.com.mx` en Vercel y apuntar el DNS como indique Vercel.
 
 Variables de entorno (en `.env.local` y en Vercel → Settings → Environment Variables):
 `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (ver `.env.example`).
