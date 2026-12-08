@@ -48,7 +48,7 @@ y agrégala en `lib/work.ts`.
 | Biblioteca STL | 🟡 Solo anuncio "Próximamente" |
 | Visor 3D de archivos STL | 🟡 Pendiente (three.js, gratis); necesita archivos STL reales |
 | Perfiles de clientes y panel de productos | 🔴 Pendiente (usará el mismo Supabase) |
-| Enlaces NFC/QR dinámicos (`/t/<código>`) y panel `/admin` | ✅ Programado y probado · falta conectar tu Supabase (ver `docs/CONFIGURAR-QR.md`) |
+| Enlaces NFC/QR dinámicos (`/t/<código>`) y panel `/admin` | ✅ Programado y probado · tablas ya creadas en Supabase · falta tu usuario admin y `.env.local` (ver `docs/CONFIGURAR-QR.md`) |
 | Pagos y pedidos | 🔴 Requiere cuenta de Mercado Pago |
 
 ## Publicación (recomendado: Vercel)
