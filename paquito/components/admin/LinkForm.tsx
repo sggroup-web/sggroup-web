@@ -7,7 +7,7 @@ import { SITE } from '@/lib/site';
 export type LinkFormValues = {
   title: string;
   client: string | null;
-  destination: string;
+  destination: string | null;
   notes: string | null;
   code?: string;
 };
@@ -20,9 +20,11 @@ type Props = {
   onCancel?: () => void;
   /** Solo al crear: permite elegir el código. Después ya no se cambia, porque está impreso. */
   allowCode?: boolean;
+  /** Llavero de cliente: el destino puede quedar vacío (lo elige el comprador). */
+  destinationOptional?: boolean;
 };
 
-export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode }: Props) {
+export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, destinationOptional }: Props) {
   const id = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,8 +34,10 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode }
     const fd = new FormData(e.currentTarget);
     const text = (k: string) => String(fd.get(k) ?? '').trim();
 
-    const destination = normalizeDestination(text('destination'));
-    if (!destination) return setError('El destino debe ser un enlace válido, por ejemplo instagram.com/tu.negocio');
+    const rawDestination = text('destination');
+    const destination = rawDestination ? normalizeDestination(rawDestination) : null;
+    if (rawDestination && !destination) return setError('El destino debe ser un enlace válido, por ejemplo instagram.com/tu.negocio');
+    if (!destination && !destinationOptional) return setError('Escribe a dónde debe llevar, por ejemplo instagram.com/tu.negocio');
 
     const values: LinkFormValues = {
       title: text('title'),
@@ -69,7 +73,9 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode }
         <input id={`${id}-client`} name="client" defaultValue={initial?.client ?? ''} placeholder="Ej. Barber 1930" maxLength={120} />
       </div>
       <div className="field field--wide">
-        <label htmlFor={`${id}-dest`}>¿A dónde debe llevar?</label>
+        <label htmlFor={`${id}-dest`}>
+          ¿A dónde debe llevar? {destinationOptional && <span className="opt">(vacío = lo configura el cliente)</span>}
+        </label>
         <input
           id={`${id}-dest`}
           name="destination"
@@ -78,7 +84,7 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode }
           inputMode="url"
           autoCapitalize="off"
           autoCorrect="off"
-          required
+          required={!destinationOptional}
         />
       </div>
       {allowCode && (

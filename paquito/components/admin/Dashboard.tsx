@@ -5,6 +5,11 @@ import { getBrowserSupabase } from '@/lib/supabase';
 import type { LinkRow, LinkStats } from '@/lib/links';
 import { LinkForm, type LinkFormValues } from './LinkForm';
 import { LinkCard } from './LinkCard';
+import { BatchForm } from './BatchForm';
+import { BatchView } from './BatchView';
+
+/** "mine" = enlaces normales; cualquier otro valor es el nombre de un lote de llaveros. */
+type View = 'mine' | string;
 
 export type LinkWithStats = LinkRow & { stats: LinkStats | null };
 
@@ -22,7 +27,8 @@ export function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [query, setQuery] = useState('');
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState<'link' | 'batch' | null>(null);
+  const [view, setView] = useState<View>('mine');
   const [highlight, setHighlight] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -47,19 +53,36 @@ export function Dashboard() {
   const create = async (values: LinkFormValues) => {
     const { data, error } = await supabase.from('links').insert(values).select().single();
     if (error) return friendlyError(error);
-    setShowForm(false);
+    setShowForm(null);
+    setView('mine');
     setHighlight((data as LinkRow).id);
     await load();
     return null;
   };
 
+  const createdBatch = async (batch: string) => {
+    setShowForm(null);
+    await load();
+    setView(batch);
+  };
+
+  /** Lotes en orden de creación (el más nuevo primero), con cuántos llaveros tiene cada uno. */
+  const batches = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const l of links) if (l.batch) map.set(l.batch, (map.get(l.batch) ?? 0) + 1);
+    return [...map.entries()];
+  }, [links]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return links;
-    return links.filter((l) =>
-      [l.title, l.client ?? '', l.code, l.destination].some((v) => v.toLowerCase().includes(q)),
+    const inView = links
+      .filter((l) => (view === 'mine' ? !l.batch : l.batch === view))
+      .sort((a, b) => (view === 'mine' ? 0 : a.title.localeCompare(b.title, 'es', { numeric: true })));
+    if (!q) return inView;
+    return inView.filter((l) =>
+      [l.title, l.client ?? '', l.code, l.destination ?? '', l.pin ?? ''].some((v) => v.toLowerCase().includes(q)),
     );
-  }, [links, query]);
+  }, [links, query, view]);
 
   const totals = useMemo(
     () => ({
@@ -99,15 +122,47 @@ export function Dashboard() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button type="button" className="btn btn--primary" onClick={() => setShowForm((v) => !v)} aria-expanded={showForm}>
-          {showForm ? 'Cancelar' : '+ Nuevo enlace'}
+        <button
+          type="button"
+          className="btn btn--primary"
+          onClick={() => setShowForm((v) => (v === 'link' ? null : 'link'))}
+          aria-expanded={showForm === 'link'}
+        >
+          {showForm === 'link' ? 'Cancelar' : '+ Nuevo enlace'}
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost"
+          onClick={() => setShowForm((v) => (v === 'batch' ? null : 'batch'))}
+          aria-expanded={showForm === 'batch'}
+        >
+          + Lote de llaveros
         </button>
       </div>
 
-      {showForm && (
+      {showForm === 'link' && (
         <div className="admin-card">
           <h2 className="admin-card__title">Nuevo enlace</h2>
           <LinkForm submitLabel="Crear enlace y QR" onSubmit={create} allowCode />
+        </div>
+      )}
+      {showForm === 'batch' && (
+        <div className="admin-card">
+          <h2 className="admin-card__title">Nuevo lote de llaveros para vender</h2>
+          <BatchForm onCreated={createdBatch} onCancel={() => setShowForm(null)} />
+        </div>
+      )}
+
+      {batches.length > 0 && (
+        <div className="dashboard__tabs" role="tablist" aria-label="Qué enlaces ver">
+          <button type="button" role="tab" aria-selected={view === 'mine'} className="chip" onClick={() => setView('mine')}>
+            Mis enlaces ({links.filter((l) => !l.batch).length})
+          </button>
+          {batches.map(([name, count]) => (
+            <button key={name} type="button" role="tab" aria-selected={view === name} className="chip" onClick={() => setView(name)}>
+              Lote: {name} ({count})
+            </button>
+          ))}
         </div>
       )}
 
@@ -124,16 +179,20 @@ export function Dashboard() {
         </div>
       )}
       {!loading && links.length > 0 && filtered.length === 0 && (
-        <p className="admin__muted">Ningún enlace coincide con “{query}”.</p>
+        <p className="admin__muted">{query ? `Ningún enlace coincide con “${query}”.` : 'Aquí todavía no hay enlaces.'}</p>
       )}
 
-      <ul className="link-list">
-        {filtered.map((l) => (
-          <li key={l.id}>
-            <LinkCard link={l} onChanged={load} highlight={highlight === l.id} />
-          </li>
-        ))}
-      </ul>
+      {view === 'mine' ? (
+        <ul className="link-list">
+          {filtered.map((l) => (
+            <li key={l.id}>
+              <LinkCard link={l} onChanged={load} highlight={highlight === l.id} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        filtered.length > 0 && <BatchView batch={view} links={filtered} onChanged={load} />
+      )}
     </div>
   );
 }

@@ -1294,6 +1294,143 @@ p {
   }
 }
 
+/* — Mi llavero QR — */
+.llavero__card {
+  --ex: 12px;
+  --ex-color: var(--blue);
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 72px);
+  padding: clamp(28px, 5vw, 64px);
+  border-radius: 34px;
+  background: var(--blue-soft);
+}
+.llavero__copy > p:not(.eyebrow) {
+  margin: 18px 0 24px;
+  max-width: 34rem;
+  font-size: 1.1rem;
+  color: var(--muted);
+}
+.llavero__steps {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 30px;
+  counter-reset: paso;
+}
+.llavero__steps li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 50px;
+  counter-increment: paso;
+}
+.llavero__steps li::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue-ui);
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 700;
+}
+.llavero__steps strong {
+  font-family: var(--display);
+  font-size: 1.12rem;
+}
+.llavero__steps span {
+  color: var(--muted);
+}
+.llavero__tag {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 270px);
+  padding: 58px 28px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 38px 38px 46px 46px;
+  background: var(--white);
+  box-shadow: 10px 10px 0 var(--blue-deep);
+  transform: rotate(-6deg);
+  transition: transform 0.4s var(--ease);
+}
+@media (hover: hover) {
+  .llavero__tag:hover {
+    transform: rotate(-2deg) translateY(-4px);
+  }
+}
+.llavero__ring {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  border: 6px solid #9aa0a8;
+  border-radius: 50%;
+}
+.llavero__ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--blue-soft);
+}
+.llavero__qr {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.llavero__qr svg {
+  width: 100%;
+  height: 100%;
+}
+.llavero__brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--blue);
+}
+.llavero__nfc {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+@media (max-width: 899px) {
+  .llavero__card {
+    grid-template-columns: 1fr;
+  }
+  .llavero__tag {
+    width: min(100%, 230px);
+    margin-top: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .llavero__tag,
+  .llavero__tag:hover {
+    transition: none;
+  }
+}
+
 /* — STL — */
 .stl__card {
   --ex: 12px;
@@ -1646,11 +1783,21 @@ p {
 }
 .site-footer__bottom {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
+  gap: 10px 16px;
   padding-top: 22px;
   font-size: 0.88rem;
   color: #8a8c93;
+}
+.site-footer__link {
+  color: #e6e6e1;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site-footer__link:hover {
+  color: var(--yellow);
 }
 @media (max-width: 899px) {
   .site-footer__top {

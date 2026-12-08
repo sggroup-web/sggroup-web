@@ -1,0 +1,237 @@
+/* Página /mi-qr — el comprador configura su llavero. Reutiliza tokens, botones y campos de globals.css */
+
+.myqr {
+  min-height: 100svh;
+  background: var(--paper);
+}
+.myqr__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: rgba(247, 247, 244, 0.94);
+}
+.myqr__top img {
+  height: 40px;
+  width: auto;
+}
+.myqr__main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 48px) var(--gutter) 72px;
+  display: grid;
+  gap: 22px;
+}
+.myqr__muted {
+  color: var(--muted);
+}
+.myqr__small {
+  font-size: 0.9rem;
+}
+.myqr__center {
+  text-align: center;
+}
+.myqr .btn--sm {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+  border-radius: 11px;
+}
+.myqr .btn[disabled] {
+  opacity: 0.6;
+}
+.myqr .field__hint {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.myqr-intro {
+  display: grid;
+  gap: 12px;
+}
+.myqr-intro h1 {
+  font-size: clamp(1.8rem, 1.3rem + 2.4vw, 2.4rem);
+  line-height: 1.1;
+}
+.myqr-badge {
+  justify-self: start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--yellow-soft);
+  color: #6b4e00;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.myqr-code {
+  color: var(--muted);
+  font-weight: 600;
+}
+.myqr-code strong {
+  color: var(--ink);
+  font-family: var(--display);
+  letter-spacing: 0.04em;
+}
+
+.myqr-steps {
+  display: grid;
+  gap: 10px;
+  counter-reset: step;
+  margin-top: 4px;
+}
+.myqr-steps li {
+  position: relative;
+  padding-left: 44px;
+  min-height: 32px;
+  counter-increment: step;
+}
+.myqr-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue-ui);
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+.myqr-card {
+  display: grid;
+  gap: 16px;
+  padding: clamp(20px, 4vw, 30px);
+  border: 2px solid var(--ink);
+  border-radius: 22px;
+  background: var(--white);
+  box-shadow: 6px 6px 0 var(--blue-deep);
+}
+.myqr-card h1 {
+  font-size: 1.5rem;
+}
+.myqr-card .field input {
+  font-size: 1.05rem;
+}
+.myqr-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-weight: 600;
+}
+.myqr-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blue-ui);
+}
+
+.myqr-now {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--blue-soft);
+  color: var(--blue-deep);
+}
+.myqr-now dt {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.myqr-now dd {
+  font-weight: 700;
+  word-break: break-word;
+}
+.myqr-now div:last-child {
+  text-align: right;
+}
+.myqr-now div:last-child dd {
+  font-family: var(--display);
+  font-size: 1.4rem;
+}
+
+.myqr-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.myqr-kinds legend {
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.myqr-kind {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-family: var(--display);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.myqr-kind input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.myqr-kind.is-on {
+  background: var(--ink);
+  color: #fff;
+}
+.myqr-kind:has(input:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.myqr-preview {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  font-size: 0.95rem;
+}
+.myqr-preview span {
+  font-weight: 700;
+  word-break: break-word;
+}
+.myqr-preview a {
+  white-space: nowrap;
+}
+.myqr-ok:focus {
+  outline: none;
+}
+.myqr-preview a,
+.myqr__small a {
+  color: var(--blue-ui);
+  font-weight: 700;
+}
+.myqr-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fdecec;
+  color: #9b1c1c;
+  font-weight: 600;
+}
+.myqr-ok {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #e7f6ec;
+  color: #14532d;
+  font-weight: 600;
+}

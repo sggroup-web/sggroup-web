@@ -104,3 +104,29 @@ El archivo `.env.local` **no se sube a GitHub** (está protegido), así que tus 
 7. **Pausar** detiene el enlace sin borrarlo (muestra un aviso amable). **Eliminar** lo borra para siempre.
 
 Siempre **prueba el QR con tu celular** antes de entregar la pieza.
+
+---
+
+## Llaveros para vender (el cliente configura su propio QR)
+
+Ideal para hacer, por ejemplo, 100 llaveros iguales y que cada comprador elija a dónde lleva el suyo.
+
+**Tú (una sola vez por lote):**
+
+1. En **/admin** → **+ Lote de llaveros** → ponle un nombre (ej. "Llaveros diciembre") y la cantidad → **Crear lote**.
+2. En la pestaña del lote:
+   - **Descargar QR del lote (.zip)**: trae un SVG por llavero para Bambu Studio (con su número) y una hoja
+     `codigos-y-pin.csv` con el código, el PIN y el enlace NFC de cada uno.
+   - **Imprimir tarjetitas**: una tarjeta por llavero con su código, su PIN y las instrucciones.
+     Imprime al 100 %, recorta y pon cada tarjetita con el llavero del **mismo número**.
+3. Si llevan NFC, graba en cada etiqueta su enlace NFC (está en la hoja y en el botón **Ver** de cada llavero).
+
+**El comprador:**
+
+1. Escanea su llavero (o entra a **paquitolife3d.com.mx/mi-qr**, o al botón "Configura tu llavero QR" de la página).
+2. Como todavía no está configurado, se abre la página con su código ya escrito. Pone su **PIN** de la tarjetita.
+3. Elige **WhatsApp, Instagram, TikTok, Facebook u otro enlace** y guarda. Lo puede cambiar cuando quiera.
+
+**Seguridad:** sin el PIN nadie puede cambiar el llavero. Después de 8 intentos fallidos se bloquea 15 minutos.
+Si un cliente pierde su tarjetita, búscalo en tu panel por su código: ahí ves su PIN.
+También puedes **Pausar** cualquier llavero si alguien lo usa para algo indebido.

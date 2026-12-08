@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
-import { shortUrl } from '@/lib/links';
+import { formatPin, shortUrl } from '@/lib/links';
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
 import { friendlyError } from './Dashboard';
@@ -15,7 +15,7 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [copied, setCopied] = useState<'qr' | 'nfc' | null>(null);
+  const [copied, setCopied] = useState<'qr' | 'nfc' | 'pin' | null>(null);
   const ref = useRef<HTMLElement>(null);
 
   const qrUrl = shortUrl(link.code, 'qr');
@@ -26,8 +26,8 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
     if (highlight) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [highlight]);
 
-  const copy = async (which: 'qr' | 'nfc') => {
-    await navigator.clipboard.writeText(which === 'qr' ? qrUrl : nfcUrl);
+  const copy = async (which: 'qr' | 'nfc' | 'pin') => {
+    await navigator.clipboard.writeText(which === 'qr' ? qrUrl : which === 'nfc' ? nfcUrl : formatPin(link.pin ?? ''));
     setCopied(which);
     setTimeout(() => setCopied(null), 1800);
   };
@@ -79,23 +79,50 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
           <div>
             <h3>{link.title}</h3>
             {link.client && <p className="link-card__client">{link.client}</p>}
+            {link.self_service && <p className="link-card__client">Llavero de cliente · lote “{link.batch}”</p>}
           </div>
-          <span className={`status ${link.active ? 'status--ok' : 'status--dev'}`}>{link.active ? 'Activo' : 'En pausa'}</span>
+          <span className={`status ${link.active ? (link.destination ? 'status--ok' : 'status--ext') : 'status--dev'}`}>
+            {!link.active ? 'En pausa' : link.destination ? 'Activo' : 'Sin configurar'}
+          </span>
         </header>
 
         {editing ? (
-          <LinkForm initial={link} submitLabel="Guardar cambios" onSubmit={save} onCancel={() => setEditing(false)} />
+          <LinkForm
+            initial={link}
+            submitLabel="Guardar cambios"
+            onSubmit={save}
+            onCancel={() => setEditing(false)}
+            destinationOptional={link.self_service}
+          />
         ) : (
           <>
             <dl className="link-card__data">
               <div>
                 <dt>Lleva a</dt>
                 <dd>
-                  <a href={link.destination} target="_blank" rel="noopener noreferrer" className="link-card__dest">
-                    {link.destination}
-                  </a>
+                  {link.destination ? (
+                    <a href={link.destination} target="_blank" rel="noopener noreferrer" className="link-card__dest">
+                      {link.destination}
+                    </a>
+                  ) : (
+                    <span className="admin__muted">Todavía no lo configura el cliente</span>
+                  )}
+                  {link.claimed_at && (
+                    <span className="admin__muted"> · configurado por el cliente el {dateFmt.format(new Date(link.claimed_at))}</span>
+                  )}
                 </dd>
               </div>
+              {link.self_service && link.pin && (
+                <div>
+                  <dt>PIN del cliente</dt>
+                  <dd className="link-card__copy">
+                    <code>{formatPin(link.pin)}</code>
+                    <button type="button" className="chip" onClick={() => copy('pin')}>
+                      {copied === 'pin' ? '¡Copiado!' : 'Copiar'}
+                    </button>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Enlace del QR</dt>
                 <dd className="link-card__copy">

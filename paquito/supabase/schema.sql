@@ -66,6 +66,29 @@ create table if not exists public.links (
   constraint links_notes_length check (notes is null or char_length(notes) <= 1000)
 );
 
+-- Llaveros que configura el cliente (se agregaron después; estas líneas actualizan instalaciones previas).
+-- self_service: el comprador elige el destino con su código + PIN impreso en la tarjetita.
+alter table public.links alter column destination drop not null;
+alter table public.links add column if not exists self_service boolean not null default false;
+alter table public.links add column if not exists pin text;
+alter table public.links add column if not exists batch text;
+alter table public.links add column if not exists claimed_at timestamptz;
+
+alter table public.links drop constraint if exists links_destination_format;
+alter table public.links add constraint links_destination_format check (
+  destination is null or (destination ~* '^https?://[^[:space:]]+$' and char_length(destination) <= 2048)
+);
+alter table public.links drop constraint if exists links_destination_required;
+alter table public.links add constraint links_destination_required check (self_service or destination is not null);
+-- PIN de 8 caracteres sin letras ni números confusos (sin 0, O, 1, I, L).
+alter table public.links drop constraint if exists links_pin_format;
+alter table public.links add constraint links_pin_format check (pin is null or pin ~ '^[2-9A-HJKMNP-Z]{8}$');
+alter table public.links drop constraint if exists links_self_service_pin;
+alter table public.links add constraint links_self_service_pin check (not self_service or pin is not null);
+alter table public.links drop constraint if exists links_batch_length;
+alter table public.links add constraint links_batch_length check (batch is null or char_length(batch) between 1 and 60);
+create index if not exists links_batch_idx on public.links (batch) where batch is not null;
+
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
@@ -109,12 +132,14 @@ create policy "link_scans_admin_select" on public.link_scans
 -- 4. RESOLVER UN ENLACE (lo usa paquitolife3d.com.mx/t/<código>) -----------------
 -- Público, pero solo devuelve el destino de UN código y registra el escaneo.
 -- No permite listar enlaces ni ver los de otros.
-create or replace function public.resolve_link(
+-- (Se borra antes porque cambió lo que devuelve: ahora incluye "setup".)
+drop function if exists public.resolve_link(text, text, text);
+create function public.resolve_link(
   p_code text,
   p_source text default 'qr',
   p_device text default 'otro'
 )
-returns table (destination text, active boolean)
+returns table (destination text, active boolean, setup boolean)
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -135,7 +160,11 @@ begin
     );
   end if;
 
-  return query select case when l.active then l.destination end, l.active;
+  -- setup = llavero de cliente que todavía no tiene destino: la página lo manda a configurarlo.
+  return query select
+    case when l.active then l.destination end,
+    l.active,
+    l.active and l.self_service and l.destination is null;
 end;
 $$;
 
@@ -165,3 +194,163 @@ revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
 revoke all on function public.random_link_code() from public;
 grant execute on function public.random_link_code() to authenticated;
+
+
+-- 7. LLAVEROS QUE CONFIGURA EL CLIENTE --------------------------------------------
+-- PIN aleatorio seguro (usa los bytes aleatorios de gen_random_uuid, sin extensiones).
+create or replace function public.random_pin()
+returns text
+language plpgsql volatile
+set search_path = ''
+as $$
+declare
+  alphabet constant text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+  b bytea := uuid_send(gen_random_uuid());
+  idx int[] := array[0, 1, 2, 3, 4, 5, 10, 11]; -- se saltan los bytes de versión/variante del UUID
+  result text := '';
+  i int;
+begin
+  foreach i in array idx loop
+    result := result || substr(alphabet, 1 + (get_byte(b, i) % 31), 1);
+  end loop;
+  return result;
+end;
+$$;
+
+-- Intentos fallidos de PIN: después de 8 en 15 minutos, ese llavero se bloquea un rato.
+create table if not exists public.link_pin_failures (
+  id bigint generated always as identity primary key,
+  link_id uuid not null references public.links (id) on delete cascade,
+  failed_at timestamptz not null default now()
+);
+create index if not exists link_pin_failures_idx on public.link_pin_failures (link_id, failed_at desc);
+alter table public.link_pin_failures enable row level security;
+-- Sin políticas: nadie la lee desde la página; solo la usan las funciones de abajo.
+
+-- Revisa código + PIN. Uso interno (no se puede llamar desde la página).
+create or replace function public.self_link_check(p_code text, p_pin text)
+returns table (status text, link_id uuid)
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  l public.links%rowtype;
+  v_pin text := upper(regexp_replace(coalesce(p_pin, ''), '[^0-9A-Za-z]', '', 'g'));
+begin
+  select * into l from public.links
+  where code = lower(trim(coalesce(p_code, ''))) and self_service;
+  if not found then
+    return query select 'not_found'::text, null::uuid;
+    return;
+  end if;
+
+  if (select count(*) from public.link_pin_failures f
+      where f.link_id = l.id and f.failed_at > now() - interval '15 minutes') >= 8 then
+    return query select 'locked'::text, null::uuid;
+    return;
+  end if;
+
+  if l.pin is distinct from v_pin then
+    insert into public.link_pin_failures (link_id) values (l.id);
+    return query select 'wrong_pin'::text, null::uuid;
+    return;
+  end if;
+
+  if not l.active then
+    return query select 'paused'::text, null::uuid;
+    return;
+  end if;
+
+  return query select 'ok'::text, l.id;
+end;
+$$;
+
+-- Para la página /mi-qr: entra con código + PIN y ve su destino actual.
+create or replace function public.self_link_get(p_code text, p_pin text)
+returns table (status text, destination text, scans int, claimed_at timestamptz)
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_status text;
+  v_id uuid;
+begin
+  select c.status, c.link_id into v_status, v_id from public.self_link_check(p_code, p_pin) c;
+  if v_status <> 'ok' then
+    return query select v_status, null::text, null::int, null::timestamptz;
+    return;
+  end if;
+  return query
+    select 'ok'::text, l.destination,
+      (select count(*)::int from public.link_scans s where s.link_id = l.id),
+      l.claimed_at
+    from public.links l where l.id = v_id;
+end;
+$$;
+
+-- Para la página /mi-qr: guarda el nuevo destino (solo https).
+create or replace function public.self_link_set(p_code text, p_pin text, p_destination text)
+returns text
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+  v_id uuid;
+  v_dest text := trim(coalesce(p_destination, ''));
+begin
+  select c.status, c.link_id into v_status, v_id from public.self_link_check(p_code, p_pin) c;
+  if v_status <> 'ok' then
+    return v_status;
+  end if;
+  if v_dest !~* '^https://[^[:space:]]+$' or char_length(v_dest) > 2048 then
+    return 'invalid';
+  end if;
+  update public.links
+    set destination = v_dest, claimed_at = coalesce(claimed_at, now())
+    where id = v_id;
+  return 'ok';
+end;
+$$;
+
+-- Para el panel: crea un lote de llaveros (cada uno con su código y PIN).
+create or replace function public.create_link_batch(p_batch text, p_count int)
+returns int
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_batch text := trim(coalesce(p_batch, ''));
+begin
+  if not public.is_admin() then
+    raise exception 'Sin permiso' using errcode = '42501';
+  end if;
+  if p_count is null or p_count < 1 or p_count > 300 then
+    raise exception 'La cantidad debe ser de 1 a 300' using errcode = '23514';
+  end if;
+  if v_batch = '' or char_length(v_batch) > 60 then
+    raise exception 'Ponle un nombre al lote (máximo 60 letras)' using errcode = '23514';
+  end if;
+  if exists (select 1 from public.links where batch = v_batch) then
+    raise exception 'Ya existe un lote con ese nombre' using errcode = '23505';
+  end if;
+
+  insert into public.links (title, batch, self_service, pin, destination)
+  select v_batch || ' #' || lpad(i::text, greatest(2, length(p_count::text)), '0'),
+         v_batch, true, public.random_pin(), null
+  from generate_series(1, p_count) as i;
+  return p_count;
+end;
+$$;
+
+revoke all on public.link_pin_failures from anon, authenticated;
+revoke all on function public.random_pin() from public, anon, authenticated;
+revoke all on function public.self_link_check(text, text) from public, anon, authenticated;
+revoke all on function public.self_link_get(text, text) from public;
+revoke all on function public.self_link_set(text, text, text) from public;
+grant execute on function public.self_link_get(text, text) to anon, authenticated;
+grant execute on function public.self_link_set(text, text, text) to anon, authenticated;
+revoke all on function public.create_link_batch(text, int) from public, anon;
+grant execute on function public.create_link_batch(text, int) to authenticated;

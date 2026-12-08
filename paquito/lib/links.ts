@@ -5,11 +5,17 @@ export type LinkRow = {
   code: string;
   title: string;
   client: string | null;
-  destination: string;
+  /** null = llavero de cliente que todavía no se configura. */
+  destination: string | null;
   active: boolean;
   notes: string | null;
   created_at: string;
   updated_at: string;
+  /** Llavero que el comprador configura con código + PIN en /mi-qr. */
+  self_service: boolean;
+  pin: string | null;
+  batch: string | null;
+  claimed_at: string | null;
 };
 
 export type LinkStats = {
@@ -21,6 +27,19 @@ export type LinkStats = {
 };
 
 export const CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,31}$/;
+
+/** Página donde el comprador configura su llavero. */
+export const SELF_SERVICE_PATH = '/mi-qr';
+
+/** "K7M2QA9P" → "K7M2-QA9P" (más fácil de leer en la tarjetita). */
+export function formatPin(pin: string) {
+  return pin.length === 8 ? `${pin.slice(0, 4)}-${pin.slice(4)}` : pin;
+}
+
+/** Acepta "k7m2-qa9p", espacios, etc. y lo deja como "K7M2QA9P". */
+export function normalizePin(input: string) {
+  return input.toUpperCase().replace(/[^0-9A-Z]/g, '');
+}
 
 /**
  * Enlace que va impreso en el QR o grabado en la etiqueta NFC.

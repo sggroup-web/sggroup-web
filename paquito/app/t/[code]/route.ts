@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
-import { CODE_PATTERN } from '@/lib/links';
+import { CODE_PATTERN, SELF_SERVICE_PATH } from '@/lib/links';
 
 // Redirección dinámica: paquitolife3d.com.mx/t/<código> → destino guardado en Supabase.
 // Siempre se resuelve en el momento (nada de caché) para que cambiar el destino surta efecto al instante.
@@ -38,6 +38,14 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) 
   }
 
   const row = Array.isArray(data) ? data[0] : null;
+
+  // Llavero nuevo, sin destino todavía: lo mandamos a configurarlo con su código ya escrito.
+  if (row?.setup === true) {
+    const res = NextResponse.redirect(new URL(`${SELF_SERVICE_PATH}?c=${code}&nuevo=1`, request.url), 302);
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
+  }
+
   const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return unavailable(request);
 
