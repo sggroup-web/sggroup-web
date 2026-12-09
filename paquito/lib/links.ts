@@ -18,6 +18,8 @@ export type LinkRow = {
   claimed_at: string | null;
   /** Cuántos llaveros físicos llevan este mismo QR (mismo código y PIN). */
   copies: number;
+  /** Cliente con plan dueño de este QR (null = enlace del administrador). */
+  owner_id: string | null;
 };
 
 export type LinkStats = {

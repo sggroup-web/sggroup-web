@@ -1,0 +1,505 @@
+'use client';
+
+import { useCallback, useEffect, useId, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { getBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
+import { WA_DEFAULT, waLink } from '@/lib/site';
+import { PLANS, formatMxn, planById, type PlanId } from '@/lib/plans';
+import type { LinkRow, LinkStats } from '@/lib/links';
+import { QrPanel, type CustomerLink } from './QrPanel';
+import { DomainPanel, type DomainRow } from './DomainPanel';
+import { api } from './api';
+
+export type Subscription = {
+  plan_id: PlanId;
+  status: 'pending' | 'authorized' | 'paused' | 'cancelled';
+  mp_preapproval_id: string | null;
+  next_payment_at: string | null;
+};
+
+const PLAN_KEY = 'paquito-plan-elegido';
+
+export function AccountApp() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [state, setState] = useState<'loading' | 'out' | 'in' | 'recovery'>('loading');
+
+  useEffect(() => {
+    const plan = new URLSearchParams(window.location.search).get('plan');
+    if (planById(plan)) sessionStorage.setItem(PLAN_KEY, plan!);
+
+    const supabase = getBrowserSupabase();
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setState((s) => (s === 'recovery' ? s : data.session ? 'in' : 'out'));
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === 'PASSWORD_RECOVERY') setState('recovery');
+      else setState((prev) => (prev === 'recovery' && s ? prev : s ? 'in' : 'out'));
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  const signOut = () => getBrowserSupabase()?.auth.signOut();
+
+  return (
+    <div className="myqr account">
+      <header className="myqr__top">
+        <a href="/" aria-label="Ir a Paquito life 3D">
+          <img src="/brand/logo.webp" alt="Paquito life 3D" width={921} height={402} />
+        </a>
+        {session && state === 'in' && (
+          <div className="account__user">
+            <span>{session.user.email}</span>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
+              Salir
+            </button>
+          </div>
+        )}
+      </header>
+
+      <main id="contenido" className="myqr__main account__main">
+        {!isSupabaseConfigured ? (
+          <div className="myqr-card">
+            <h1>Esta función aún no está disponible</h1>
+            <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
+              Escribir por WhatsApp
+            </a>
+          </div>
+        ) : state === 'loading' ? (
+          <p className="myqr__muted">Cargando…</p>
+        ) : state === 'recovery' ? (
+          <NewPassword onDone={() => setState('in')} />
+        ) : state === 'in' && session ? (
+          <Account session={session} />
+        ) : (
+          <AuthForm />
+        )}
+      </main>
+    </div>
+  );
+}
+
+// ——— Entrar / crear cuenta / olvidé mi contraseña ———
+
+function authMessage(msg: string) {
+  if (/invalid login credentials/i.test(msg)) return 'Correo o contraseña incorrectos.';
+  if (/email not confirmed/i.test(msg)) return 'Primero confirma tu correo: abre el enlace que te enviamos.';
+  if (/signups? not allowed|signup.*disabled/i.test(msg))
+    return 'Por ahora no se pueden crear cuentas nuevas. Escríbenos por WhatsApp y te ayudamos.';
+  if (/already registered|already been registered/i.test(msg)) return 'Ya existe una cuenta con ese correo. Entra con tu contraseña.';
+  if (/rate limit|too many|security purposes/i.test(msg)) return 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.';
+  if (/password/i.test(msg)) return 'La contraseña debe tener al menos 8 caracteres.';
+  return 'No pudimos conectarnos. Revisa tu internet e intenta de nuevo.';
+}
+
+function AuthForm() {
+  const id = useId();
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [busy, setBusy] = useState(false);
+  const chosen = typeof window !== 'undefined' ? planById(sessionStorage.getItem(PLAN_KEY)) : null;
+
+  useEffect(() => {
+    if (chosen) setMode('signup');
+    // Solo al abrir la página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const email = String(fd.get('email') ?? '').trim();
+    const password = String(fd.get('password') ?? '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError('Escribe un correo válido.');
+    if (mode !== 'forgot' && password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.');
+
+    const supabase = getBrowserSupabase()!;
+    const back = `${window.location.origin}/mi-cuenta`;
+    setBusy(true);
+    setError('');
+    setInfo('');
+    if (mode === 'login') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setError(authMessage(error.message));
+    } else if (mode === 'signup') {
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: back } });
+      if (error) setError(authMessage(error.message));
+      else if (!data.session) setInfo(`¡Listo! Te enviamos un correo a ${email}. Ábrelo y confirma tu cuenta para continuar.`);
+    } else {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: back });
+      if (error) setError(authMessage(error.message));
+      else setInfo(`Si existe una cuenta con ${email}, te llegará un correo para crear una nueva contraseña.`);
+    }
+    setBusy(false);
+  };
+
+  const titles = { login: 'Entra a tu cuenta', signup: 'Crea tu cuenta', forgot: 'Recupera tu contraseña' };
+
+  return (
+    <>
+      <section className="myqr-intro">
+        <h1>Tus QR editables</h1>
+        <p>Crea tus códigos QR, ponlos donde quieras y cambia a dónde llevan cuando quieras, sin volver a imprimirlos.</p>
+        {chosen && (
+          <p className="myqr-badge">
+            Elegiste el plan {chosen.name} · {formatMxn(chosen.price)} al mes
+          </p>
+        )}
+      </section>
+
+      <form className="myqr-card" onSubmit={submit} noValidate>
+        <div className="account__tabs" role="tablist" aria-label="Qué quieres hacer">
+          <button type="button" role="tab" aria-selected={mode === 'login'} onClick={() => setMode('login')}>
+            Ya tengo cuenta
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'signup'} onClick={() => setMode('signup')}>
+            Crear cuenta
+          </button>
+        </div>
+        <h2 className="account__h2">{titles[mode]}</h2>
+        <div className="field">
+          <label htmlFor={`${id}-email`}>Correo</label>
+          <input id={`${id}-email`} name="email" type="email" autoComplete="email" inputMode="email" required />
+        </div>
+        {mode !== 'forgot' && (
+          <div className="field">
+            <label htmlFor={`${id}-pass`}>Contraseña</label>
+            <input
+              id={`${id}-pass`}
+              name="password"
+              type="password"
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              minLength={8}
+              required
+            />
+            {mode === 'signup' && <span className="field__hint">Mínimo 8 caracteres.</span>}
+          </div>
+        )}
+        {error && (
+          <p className="myqr-error" role="alert">
+            {error}
+          </p>
+        )}
+        {info && (
+          <p className="myqr-ok" role="status">
+            {info}
+          </p>
+        )}
+        <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
+          {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Crear cuenta' : 'Enviarme el correo'}
+        </button>
+        <p className="myqr__muted myqr__small myqr__center">
+          {mode === 'forgot' ? (
+            <button type="button" className="account__link" onClick={() => setMode('login')}>
+              Volver a entrar
+            </button>
+          ) : (
+            <button type="button" className="account__link" onClick={() => setMode('forgot')}>
+              Olvidé mi contraseña
+            </button>
+          )}
+        </p>
+      </form>
+    </>
+  );
+}
+
+function NewPassword({ onDone }: { onDone: () => void }) {
+  const id = useId();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const password = String(new FormData(e.currentTarget).get('password') ?? '');
+    if (password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.');
+    setBusy(true);
+    const { error } = await getBrowserSupabase()!.auth.updateUser({ password });
+    setBusy(false);
+    if (error) return setError(authMessage(error.message));
+    onDone();
+  };
+
+  return (
+    <form className="myqr-card" onSubmit={submit} noValidate>
+      <h1>Crea tu nueva contraseña</h1>
+      <div className="field">
+        <label htmlFor={`${id}-pass`}>Nueva contraseña</label>
+        <input id={`${id}-pass`} name="password" type="password" autoComplete="new-password" minLength={8} required />
+        <span className="field__hint">Mínimo 8 caracteres.</span>
+      </div>
+      {error && (
+        <p className="myqr-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
+        {busy ? 'Guardando…' : 'Guardar contraseña'}
+      </button>
+    </form>
+  );
+}
+
+// ——— Cuenta del cliente ———
+
+function Account({ session }: { session: Session }) {
+  const supabase = getBrowserSupabase()!;
+  const uid = session.user.id;
+  const [sub, setSub] = useState<Subscription | null>(null);
+  const [links, setLinks] = useState<CustomerLink[]>([]);
+  const [domain, setDomain] = useState<DomainRow | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [waitingPayment, setWaitingPayment] = useState(false);
+
+  const load = useCallback(async () => {
+    const [s, l, st, d] = await Promise.all([
+      supabase.from('subscriptions').select('plan_id, status, mp_preapproval_id, next_payment_at').eq('user_id', uid).maybeSingle(),
+      supabase.from('links').select('*').eq('owner_id', uid).order('created_at', { ascending: false }),
+      supabase.from('link_stats').select('*'),
+      supabase.from('custom_domains').select('domain, verified').eq('user_id', uid).maybeSingle(),
+    ]);
+    const err = s.error ?? l.error ?? st.error ?? d.error;
+    if (err) {
+      setLoadError('No pudimos cargar tu cuenta. Revisa tu internet y recarga la página.');
+    } else {
+      const stats = new Map((st.data as LinkStats[]).map((x) => [x.link_id, x]));
+      setSub(s.data as Subscription | null);
+      setLinks((l.data as LinkRow[]).map((x) => ({ ...x, stats: stats.get(x.id) ?? null })));
+      setDomain(d.data as DomainRow | null);
+      setLoadError('');
+    }
+    setLoaded(true);
+    return s.data as Subscription | null;
+  }, [supabase, uid]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Al volver de Mercado Pago (?pago=1) el aviso de pago puede tardar unos segundos: revisamos varias veces.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('pago')) return;
+    setWaitingPayment(true);
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries++;
+      const s = await load();
+      if (s?.status === 'authorized' || tries >= 15) {
+        clearInterval(timer);
+        setWaitingPayment(false);
+        window.history.replaceState(null, '', '/mi-cuenta');
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  if (!loaded) return <p className="myqr__muted">Cargando tu cuenta…</p>;
+  if (loadError)
+    return (
+      <p className="myqr-error" role="alert">
+        {loadError}
+      </p>
+    );
+
+  const plan = sub ? planById(sub.plan_id) : null;
+  const active = sub?.status === 'authorized' && plan;
+
+  return (
+    <>
+      <PlanStatus session={session} sub={sub} count={links.length} waiting={waitingPayment} onChanged={load} />
+      {active && (
+        <>
+          <QrPanel uid={uid} links={links} limit={plan.qrLimit} domain={domain?.verified ? domain.domain : null} onChanged={load} />
+          {plan.customDomain && <DomainPanel session={session} initial={domain} onChanged={load} />}
+        </>
+      )}
+      {!active && links.length > 0 && (
+        <p className="myqr-error">
+          Tienes {links.length} QR guardados, pero están detenidos porque tu plan no está activo. Al activarlo vuelven a funcionar
+          igual que antes.
+        </p>
+      )}
+    </>
+  );
+}
+
+function PlanStatus({
+  session,
+  sub,
+  count,
+  waiting,
+  onChanged,
+}: {
+  session: Session;
+  sub: Subscription | null;
+  count: number;
+  waiting: boolean;
+  onChanged: () => void;
+}) {
+  const plan = sub ? planById(sub.plan_id) : null;
+  const active = sub?.status === 'authorized' && plan;
+  const [picking, setPicking] = useState(!active);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setPicking(!active);
+  }, [active]);
+
+  const cancel = async () => {
+    if (!confirm('¿Seguro que quieres cancelar tu plan? Tus QR dejarán de funcionar y ya no se te cobrará.')) return;
+    setBusy(true);
+    setError('');
+    const r = await api(session, '/api/suscripcion', { method: 'DELETE' });
+    setBusy(false);
+    if (r.ok) return onChanged();
+    if (r.body.error === 'manual') return setError('Tu plan lo activamos nosotros. Escríbenos por WhatsApp para cancelarlo.');
+    setError('No pudimos cancelar en este momento. Intenta de nuevo en unos minutos.');
+  };
+
+  return (
+    <section className="myqr-card account-plan" aria-labelledby="plan-title">
+      {active ? (
+        <>
+          <p className="eyebrow">Tu plan</p>
+          <h1 id="plan-title">
+            {plan.name} <span className="account-plan__state account-plan__state--ok">Activo</span>
+          </h1>
+          <dl className="myqr-now">
+            <div>
+              <dt>Códigos QR</dt>
+              <dd>
+                {count} de {plan.qrLimit}
+              </dd>
+            </div>
+            <div>
+              <dt>{sub!.next_payment_at ? 'Próximo cobro' : 'Mensualidad'}</dt>
+              <dd className="account-plan__small">
+                {sub!.next_payment_at
+                  ? new Date(sub!.next_payment_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
+                  : formatMxn(plan.price)}
+              </dd>
+            </div>
+          </dl>
+          <div className="account__row">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+              {picking ? 'Cerrar' : 'Cambiar de plan'}
+            </button>
+            {sub!.mp_preapproval_id && (
+              <button type="button" className="btn btn--ghost btn--sm account__danger" onClick={cancel} disabled={busy}>
+                Cancelar plan
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <h1 id="plan-title">{waiting ? 'Estamos confirmando tu pago…' : 'Elige tu plan'}</h1>
+          {waiting ? (
+            <p className="myqr__muted">Esto tarda unos segundos. No cierres esta página.</p>
+          ) : sub?.status === 'pending' ? (
+            <p className="myqr__muted">Tu pago todavía está pendiente en Mercado Pago. Si ya pagaste, espera unos minutos y recarga.</p>
+          ) : sub && plan ? (
+            <p className="myqr__muted">
+              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}. Elige un plan para
+              volver a activar tus QR.
+            </p>
+          ) : (
+            <p className="myqr__muted">Paga mes con mes con Mercado Pago. Cancela cuando quieras.</p>
+          )}
+        </>
+      )}
+
+      {error && (
+        <p className="myqr-error" role="alert">
+          {error}
+        </p>
+      )}
+      {picking && !waiting && (
+        <PlanPicker session={session} current={active ? plan.id : null} />
+      )}
+    </section>
+  );
+}
+
+function PlanPicker({ session, current }: { session: Session; current: PlanId | null }) {
+  const stored = typeof window !== 'undefined' ? sessionStorage.getItem(PLAN_KEY) : null;
+  const [choice, setChoice] = useState<PlanId>(() => {
+    const pre = planById(stored)?.id;
+    return pre && pre !== current ? pre : (PLANS.find((p) => p.id !== current)?.id ?? 'basico');
+  });
+  const [error, setError] = useState<React.ReactNode>('');
+  const [busy, setBusy] = useState(false);
+
+  const pay = async () => {
+    setBusy(true);
+    setError('');
+    const r = await api(session, '/api/suscripcion', { method: 'POST', body: JSON.stringify({ plan: choice }) });
+    if (r.ok && typeof r.body.url === 'string') {
+      sessionStorage.removeItem(PLAN_KEY);
+      window.location.href = r.body.url;
+      return;
+    }
+    setBusy(false);
+    const chosen = planById(choice)!;
+    if (r.body.error === 'payments_off') {
+      setError(
+        <>
+          Los pagos en línea se activan muy pronto. Mientras tanto,{' '}
+          <a
+            href={waLink(`Hola Paquito life 3D, quiero el plan ${chosen.name} de QR (${formatMxn(chosen.price)} al mes). Mi cuenta es ${session.user.email}.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            escríbenos por WhatsApp
+          </a>{' '}
+          y lo activamos en tu cuenta.
+        </>,
+      );
+    } else if (r.body.error === 'same_plan') setError('Ya tienes ese plan.');
+    else setError('No pudimos abrir Mercado Pago. Intenta de nuevo en unos minutos.');
+  };
+
+  return (
+    <div className="account-picker">
+      <fieldset className="account-picker__list">
+        <legend className="sr-only">Planes</legend>
+        {PLANS.map((p) => (
+          <label key={p.id} className={`account-picker__opt${choice === p.id ? ' is-on' : ''}`}>
+            <input
+              type="radio"
+              name="plan"
+              value={p.id}
+              checked={choice === p.id}
+              disabled={p.id === current}
+              onChange={() => setChoice(p.id)}
+            />
+            <span className="account-picker__name">
+              {p.name}
+              {p.id === current && <em> (tu plan)</em>}
+            </span>
+            <span className="account-picker__price">{formatMxn(p.price)}/mes</span>
+            <span className="account-picker__desc">
+              {p.qrLimit} QR editables{p.customDomain ? ' · con tu propio dominio' : ''}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {error && (
+        <p className="myqr-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="button" className="btn btn--primary btn--block" onClick={pay} disabled={busy || choice === current}>
+        {busy ? 'Abriendo Mercado Pago…' : `Pagar ${formatMxn(planById(choice)!.price)} al mes con Mercado Pago`}
+      </button>
+      {current && (
+        <p className="myqr__muted myqr__small">Al pagar el nuevo plan, el anterior se cancela solo para que no se te cobre doble.</p>
+      )}
+    </div>
+  );
+}

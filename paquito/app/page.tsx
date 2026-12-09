@@ -5,6 +5,7 @@ import { Gallery } from '@/components/Gallery';
 import { Process } from '@/components/Process';
 import { NfcDemo } from '@/components/NfcDemo';
 import { Llavero } from '@/components/Llavero';
+import { Planes } from '@/components/Planes';
 import { StlTeaser } from '@/components/StlTeaser';
 import { Social } from '@/components/Social';
 import { ContactForm } from '@/components/ContactForm';
@@ -22,6 +23,7 @@ export default function Home() {
         <Process />
         <NfcDemo />
         <Llavero />
+        <Planes />
         <StlTeaser />
         <Social />
         <ContactForm />

@@ -29,6 +29,9 @@ export function Footer() {
         <a href="/mi-qr" className="site-footer__link">
           ¿Tienes un llavero QR? Configúralo aquí
         </a>
+        <a href="/mi-cuenta" className="site-footer__link">
+          Mi cuenta de QR
+        </a>
         <span>{SITE.domain}</span>
       </div>
     </footer>

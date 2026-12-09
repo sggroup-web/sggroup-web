@@ -7,9 +7,11 @@ import { LinkForm, type LinkFormValues } from './LinkForm';
 import { LinkCard } from './LinkCard';
 import { BatchForm } from './BatchForm';
 import { BatchView } from './BatchView';
+import { Customers } from './Customers';
 
-/** "mine" = enlaces normales; cualquier otro valor es el nombre de un lote de llaveros. */
+/** "mine" = enlaces normales; "__clientes" = clientes con plan; cualquier otro valor es el nombre de un lote. */
 type View = 'mine' | string;
+const CUSTOMERS = '__clientes';
 
 export type LinkWithStats = LinkRow & { stats: LinkStats | null };
 
@@ -33,7 +35,8 @@ export function Dashboard() {
 
   const load = useCallback(async () => {
     const [linksRes, statsRes] = await Promise.all([
-      supabase.from('links').select('*').order('created_at', { ascending: false }),
+      // Los QR de clientes con plan se ven en la pestaña Clientes, no aquí.
+      supabase.from('links').select('*').is('owner_id', null).order('created_at', { ascending: false }),
       supabase.from('link_stats').select('*'),
     ]);
     if (linksRes.error || statsRes.error) {
@@ -153,18 +156,19 @@ export function Dashboard() {
         </div>
       )}
 
-      {batches.length > 0 && (
-        <div className="dashboard__tabs" role="tablist" aria-label="Qué enlaces ver">
-          <button type="button" role="tab" aria-selected={view === 'mine'} className="chip" onClick={() => setView('mine')}>
-            Mis enlaces ({links.filter((l) => !l.batch).length})
+      <div className="dashboard__tabs" role="tablist" aria-label="Qué enlaces ver">
+        <button type="button" role="tab" aria-selected={view === 'mine'} className="chip" onClick={() => setView('mine')}>
+          Mis enlaces ({links.filter((l) => !l.batch).length})
+        </button>
+        {batches.map(([name, count]) => (
+          <button key={name} type="button" role="tab" aria-selected={view === name} className="chip" onClick={() => setView(name)}>
+            Lote: {name} ({count})
           </button>
-          {batches.map(([name, count]) => (
-            <button key={name} type="button" role="tab" aria-selected={view === name} className="chip" onClick={() => setView(name)}>
-              Lote: {name} ({count})
-            </button>
-          ))}
-        </div>
-      )}
+        ))}
+        <button type="button" role="tab" aria-selected={view === CUSTOMERS} className="chip" onClick={() => setView(CUSTOMERS)}>
+          Clientes con plan
+        </button>
+      </div>
 
       {loading && <p className="admin__muted">Cargando enlaces…</p>}
       {loadError && (
@@ -172,17 +176,19 @@ export function Dashboard() {
           No se pudieron cargar los enlaces: {loadError}
         </p>
       )}
-      {!loading && !loadError && links.length === 0 && (
+      {view !== CUSTOMERS && !loading && !loadError && links.length === 0 && (
         <div className="admin-card admin-empty">
           <img src="/brand/paquito.webp" alt="" width={311} height={420} />
           <p>Todavía no hay enlaces. Crea el primero con “+ Nuevo enlace”.</p>
         </div>
       )}
-      {!loading && links.length > 0 && filtered.length === 0 && (
+      {view !== CUSTOMERS && !loading && links.length > 0 && filtered.length === 0 && (
         <p className="admin__muted">{query ? `Ningún enlace coincide con “${query}”.` : 'Aquí todavía no hay enlaces.'}</p>
       )}
 
-      {view === 'mine' ? (
+      {view === CUSTOMERS ? (
+        <Customers />
+      ) : view === 'mine' ? (
         <ul className="link-list">
           {filtered.map((l) => (
             <li key={l.id}>

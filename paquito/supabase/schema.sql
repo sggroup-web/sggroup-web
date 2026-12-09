@@ -134,43 +134,8 @@ create policy "link_scans_admin_select" on public.link_scans
   for select to authenticated using (public.is_admin());
 
 -- 4. RESOLVER UN ENLACE (lo usa paquitolife3d.com.mx/t/<código>) -----------------
--- Público, pero solo devuelve el destino de UN código y registra el escaneo.
--- No permite listar enlaces ni ver los de otros.
--- (Se borra antes porque cambió lo que devuelve: ahora incluye "setup".)
-drop function if exists public.resolve_link(text, text, text);
-create function public.resolve_link(
-  p_code text,
-  p_source text default 'qr',
-  p_device text default 'otro'
-)
-returns table (destination text, active boolean, setup boolean)
-language plpgsql volatile security definer
-set search_path = ''
-as $$
-declare
-  l public.links%rowtype;
-begin
-  select * into l from public.links where code = lower(trim(p_code));
-  if not found then
-    return;
-  end if;
-
-  if l.active then
-    insert into public.link_scans (link_id, source, device)
-    values (
-      l.id,
-      case when p_source = 'nfc' then 'nfc' else 'qr' end,
-      case when p_device in ('ios', 'android') then p_device else 'otro' end
-    );
-  end if;
-
-  -- setup = llavero de cliente que todavía no tiene destino: la página lo manda a configurarlo.
-  return query select
-    case when l.active then l.destination end,
-    l.active,
-    l.active and l.self_service and l.destination is null;
-end;
-$$;
+-- La función resolve_link está en la sección 8 (al final), porque también revisa planes y dominios propios.
+-- Es pública, pero solo devuelve el destino de UN código y registra el escaneo. No permite listar enlaces.
 
 -- 5. ESTADÍSTICAS ---------------------------------------------------------------
 create or replace view public.link_stats
@@ -192,8 +157,6 @@ grant select, insert, update, delete on public.links to authenticated;
 grant select on public.link_scans to authenticated;
 grant select on public.link_stats to authenticated;
 
-revoke all on function public.resolve_link(text, text, text) from public;
-grant execute on function public.resolve_link(text, text, text) to anon, authenticated;
 revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to authenticated;
 revoke all on function public.random_link_code() from public;
@@ -371,3 +334,311 @@ grant execute on function public.self_link_get(text, text) to anon, authenticate
 grant execute on function public.self_link_set(text, text, text) to anon, authenticated;
 revoke all on function public.create_link_batch(text, int, int) from public, anon;
 grant execute on function public.create_link_batch(text, int, int) to authenticated;
+
+
+-- 8. PLANES DE QR PARA CLIENTES (cuentas con suscripción mensual) ---------------
+-- Los precios que se cobran salen de esta tabla. Si cambias un precio aquí, cámbialo también en lib/plans.ts
+-- (esa copia es solo para mostrar la sección de planes en la página principal).
+create table if not exists public.plans (
+  id text primary key,
+  name text not null,
+  price_mxn int not null check (price_mxn > 0),
+  qr_limit int not null check (qr_limit between 1 and 1000),
+  custom_domain boolean not null default false,
+  sort int not null default 0
+);
+alter table public.plans enable row level security;
+drop policy if exists "plans_public_read" on public.plans;
+create policy "plans_public_read" on public.plans for select to anon, authenticated using (true);
+
+insert into public.plans (id, name, price_mxn, qr_limit, custom_domain, sort) values
+  ('basico', 'Básico', 150, 10, false, 1),
+  ('negocio', 'Negocio', 350, 50, false, 2),
+  ('marca', 'Marca propia', 600, 50, true, 3)
+on conflict (id) do update set
+  name = excluded.name, price_mxn = excluded.price_mxn, qr_limit = excluded.qr_limit,
+  custom_domain = excluded.custom_domain, sort = excluded.sort;
+
+-- Una suscripción por cliente. Solo la escriben el servidor (aviso de Mercado Pago) o el administrador.
+create table if not exists public.subscriptions (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  plan_id text not null references public.plans (id),
+  status text not null default 'pending' check (status in ('pending', 'authorized', 'paused', 'cancelled')),
+  -- null = plan activado a mano por el administrador (sin Mercado Pago).
+  mp_preapproval_id text unique,
+  next_payment_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists subscriptions_touch_updated_at on public.subscriptions;
+create trigger subscriptions_touch_updated_at
+  before update on public.subscriptions
+  for each row execute function public.touch_updated_at();
+alter table public.subscriptions enable row level security;
+drop policy if exists "subscriptions_read_own" on public.subscriptions;
+create policy "subscriptions_read_own" on public.subscriptions
+  for select to authenticated using (user_id = auth.uid() or public.is_admin());
+
+-- Dominio propio (plan Marca propia): uno por cliente, ej. qr.sunegocio.com
+create table if not exists public.custom_domains (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  domain text not null unique,
+  verified boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint custom_domains_format check (
+    char_length(domain) <= 253 and domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
+  )
+);
+alter table public.custom_domains enable row level security;
+drop policy if exists "custom_domains_read_own" on public.custom_domains;
+create policy "custom_domains_read_own" on public.custom_domains
+  for select to authenticated using (user_id = auth.uid() or public.is_admin());
+
+-- Cuántos QR puede tener un cliente ahora mismo (0 si no tiene plan activo).
+create or replace function public.customer_qr_limit(p_user uuid)
+returns int
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce((
+    select p.qr_limit from public.subscriptions s join public.plans p on p.id = s.plan_id
+    where s.user_id = p_user and s.status = 'authorized'
+  ), 0);
+$$;
+
+-- ¿El plan activo del cliente incluye dominio propio?
+create or replace function public.customer_has_domain_plan(p_user uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.subscriptions s join public.plans p on p.id = s.plan_id
+    where s.user_id = p_user and s.status = 'authorized' and p.custom_domain
+  );
+$$;
+
+-- Enlaces de clientes: owner_id = dueño. Son enlaces normales (sin PIN ni lote).
+alter table public.links add column if not exists owner_id uuid references auth.users (id) on delete cascade;
+create index if not exists links_owner_idx on public.links (owner_id) where owner_id is not null;
+alter table public.links drop constraint if exists links_owner_plain;
+alter table public.links add constraint links_owner_plain check (
+  owner_id is null or (not self_service and batch is null and pin is null and destination is not null)
+);
+
+drop policy if exists "links_owner_select" on public.links;
+create policy "links_owner_select" on public.links
+  for select to authenticated using (owner_id = auth.uid());
+drop policy if exists "links_owner_insert" on public.links;
+create policy "links_owner_insert" on public.links
+  for insert to authenticated with check (owner_id = auth.uid());
+drop policy if exists "links_owner_update" on public.links;
+create policy "links_owner_update" on public.links
+  for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+drop policy if exists "links_owner_delete" on public.links;
+create policy "links_owner_delete" on public.links
+  for delete to authenticated using (owner_id = auth.uid());
+
+drop policy if exists "link_scans_owner_select" on public.link_scans;
+create policy "link_scans_owner_select" on public.link_scans
+  for select to authenticated using (
+    exists (select 1 from public.links l where l.id = link_id and l.owner_id = auth.uid())
+  );
+
+-- Límite del plan: se revisa en la base de datos (no se puede saltar desde la página).
+create or replace function public.enforce_customer_qr_limit()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_limit int;
+begin
+  if new.owner_id is null or public.is_admin() then
+    return new;
+  end if;
+  -- Evita que dos altas al mismo tiempo se pasen del límite.
+  perform pg_advisory_xact_lock(hashtext('qr_limit:' || new.owner_id::text));
+  v_limit := public.customer_qr_limit(new.owner_id);
+  if v_limit = 0 then
+    raise exception 'Necesitas un plan activo para crear códigos QR' using errcode = 'P0001', hint = 'no_plan';
+  end if;
+  if (select count(*) from public.links where owner_id = new.owner_id) >= v_limit then
+    raise exception 'Llegaste al límite de % QR de tu plan', v_limit using errcode = 'P0001', hint = 'limit';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists links_customer_limit on public.links;
+create trigger links_customer_limit
+  before insert on public.links
+  for each row execute function public.enforce_customer_qr_limit();
+
+-- resolve_link ahora también recibe el dominio (p_host) cuando el QR es de "Marca propia".
+-- Los enlaces de clientes solo funcionan mientras su plan esté activo.
+drop function if exists public.resolve_link(text, text, text);
+drop function if exists public.resolve_link(text, text, text, text);
+create function public.resolve_link(
+  p_code text,
+  p_source text default 'qr',
+  p_device text default 'otro',
+  p_host text default null
+)
+returns table (destination text, active boolean, setup boolean)
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  l public.links%rowtype;
+  v_active boolean;
+begin
+  select * into l from public.links where code = lower(trim(p_code));
+  if not found then
+    return;
+  end if;
+
+  -- En un dominio propio solo funcionan los QR de ese cliente, y solo con el plan Marca propia.
+  if p_host is not null and not (
+    l.owner_id is not null
+    and exists (select 1 from public.custom_domains d where d.domain = lower(p_host) and d.user_id = l.owner_id)
+    and public.customer_has_domain_plan(l.owner_id)
+  ) then
+    return;
+  end if;
+
+  v_active := l.active and (l.owner_id is null or public.customer_qr_limit(l.owner_id) > 0);
+
+  if v_active then
+    insert into public.link_scans (link_id, source, device)
+    values (
+      l.id,
+      case when p_source = 'nfc' then 'nfc' else 'qr' end,
+      case when p_device in ('ios', 'android') then p_device else 'otro' end
+    );
+  end if;
+
+  -- setup = llavero de cliente que todavía no tiene destino: la página lo manda a configurarlo.
+  return query select
+    case when v_active then l.destination end,
+    v_active,
+    v_active and l.self_service and l.destination is null;
+end;
+$$;
+
+-- Lo usa el servidor al recibir el aviso de Mercado Pago. Devuelve la suscripción anterior
+-- que hay que cancelar en Mercado Pago (cuando el cliente cambió de plan), o null.
+create or replace function public.mp_sync_subscription(
+  p_user uuid, p_plan text, p_preapproval text, p_status text, p_next timestamptz
+)
+returns text
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  cur public.subscriptions%rowtype;
+  v_status text := case
+    when p_status = 'authorized' then 'authorized'
+    when p_status = 'paused' then 'paused'
+    when p_status = 'cancelled' then 'cancelled'
+    else 'pending' end;
+  v_old text;
+begin
+  if not exists (select 1 from public.plans where id = p_plan) then
+    raise exception 'Plan desconocido: %', p_plan;
+  end if;
+  if not exists (select 1 from auth.users where id = p_user) then
+    return null;
+  end if;
+  select * into cur from public.subscriptions where user_id = p_user for update;
+
+  if not found then
+    insert into public.subscriptions (user_id, plan_id, status, mp_preapproval_id, next_payment_at)
+    values (p_user, p_plan, v_status, p_preapproval, p_next);
+    return null;
+  end if;
+
+  if cur.mp_preapproval_id is not distinct from p_preapproval then
+    update public.subscriptions
+      set plan_id = p_plan, status = v_status, next_payment_at = p_next
+      where user_id = p_user;
+    return null;
+  end if;
+
+  -- Es otra suscripción (nueva) del mismo cliente: solo reemplaza a la actual si ya quedó pagada,
+  -- o si la actual ya no está activa.
+  if v_status = 'authorized' or cur.status not in ('authorized', 'paused') then
+    if cur.status in ('authorized', 'paused') then
+      v_old := cur.mp_preapproval_id;
+    end if;
+    update public.subscriptions
+      set plan_id = p_plan, status = v_status, mp_preapproval_id = p_preapproval, next_payment_at = p_next
+      where user_id = p_user;
+  end if;
+  return v_old;
+end;
+$$;
+
+-- Lista de clientes para el panel del administrador.
+create or replace function public.admin_customers()
+returns table (
+  user_id uuid, email text, created_at timestamptz, plan_id text, status text,
+  via_mercadopago boolean, next_payment_at timestamptz, qr_count int, domain text
+)
+language plpgsql stable security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Sin permiso' using errcode = '42501';
+  end if;
+  return query
+    select u.id, u.email::text, u.created_at, s.plan_id, s.status,
+      s.mp_preapproval_id is not null, s.next_payment_at,
+      (select count(*)::int from public.links l where l.owner_id = u.id),
+      d.domain
+    from auth.users u
+    left join public.subscriptions s on s.user_id = u.id
+    left join public.custom_domains d on d.user_id = u.id
+    where not exists (select 1 from public.admins a where a.user_id = u.id)
+    order by u.created_at desc;
+end;
+$$;
+
+-- El administrador puede activar o quitar un plan a mano (ej. cliente que pagó en efectivo).
+create or replace function public.admin_set_plan(p_user uuid, p_plan text)
+returns void
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'Sin permiso' using errcode = '42501';
+  end if;
+  if p_plan is null then
+    update public.subscriptions set status = 'cancelled' where user_id = p_user;
+    return;
+  end if;
+  insert into public.subscriptions (user_id, plan_id, status, mp_preapproval_id)
+  values (p_user, p_plan, 'authorized', null)
+  on conflict (user_id) do update
+    set plan_id = excluded.plan_id, status = 'authorized', mp_preapproval_id = null, next_payment_at = null;
+end;
+$$;
+
+revoke all on public.plans, public.subscriptions, public.custom_domains from anon, authenticated;
+grant select on public.plans to anon, authenticated;
+grant select on public.subscriptions, public.custom_domains to authenticated;
+revoke all on function public.resolve_link(text, text, text, text) from public;
+grant execute on function public.resolve_link(text, text, text, text) to anon, authenticated;
+revoke all on function public.customer_qr_limit(uuid) from public, anon, authenticated;
+revoke all on function public.customer_has_domain_plan(uuid) from public, anon, authenticated;
+revoke all on function public.enforce_customer_qr_limit() from public, anon, authenticated;
+revoke all on function public.mp_sync_subscription(uuid, text, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.mp_sync_subscription(uuid, text, text, text, timestamptz) to service_role;
+revoke all on function public.admin_customers() from public, anon;
+grant execute on function public.admin_customers() to authenticated;
+revoke all on function public.admin_set_plan(uuid, text) from public, anon;
+grant execute on function public.admin_set_plan(uuid, text) to authenticated;
+-- El servidor (rutas /api con la secret key) usa estas tablas y funciones.
+grant select, insert, update, delete on public.plans, public.subscriptions, public.custom_domains to service_role;
+grant execute on function public.customer_has_domain_plan(uuid) to service_role;

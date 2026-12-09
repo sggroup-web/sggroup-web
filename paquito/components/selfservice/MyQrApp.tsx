@@ -3,16 +3,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { getBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import { CODE_PATTERN, formatPin, normalizePin } from '@/lib/links';
-import {
-  KINDS,
-  buildDestination,
-  describeDestination,
-  parseDestination,
-  type DestinationDraft,
-  type DestinationKind,
-} from '@/lib/destinations';
+import { buildDestination, describeDestination, parseDestination, type DestinationDraft } from '@/lib/destinations';
+import { DestinationFields } from './DestinationFields';
 import { SITE, WA_DEFAULT, waLink } from '@/lib/site';
-import { Icon } from '@/components/Icon';
 
 type Creds = { code: string; pin: string };
 type Info = { destination: string | null; scans: number };
@@ -26,14 +19,6 @@ const MESSAGES: Record<string, string> = {
   locked: 'Demasiados intentos. Por seguridad, espera 15 minutos y vuelve a intentarlo.',
   paused: 'Este llavero está en pausa. Escríbenos por WhatsApp y lo revisamos.',
   invalid: 'Ese enlace no es válido. Revísalo e intenta de nuevo.',
-};
-
-const KIND_ICON: Record<DestinationKind, 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'arrow'> = {
-  whatsapp: 'whatsapp',
-  instagram: 'instagram',
-  tiktok: 'tiktok',
-  facebook: 'facebook',
-  link: 'arrow',
 };
 
 export function MyQrApp() {
@@ -233,7 +218,6 @@ function Login({
 }
 
 function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (destination: string) => void }) {
-  const id = useId();
   const [draft, setDraft] = useState<DestinationDraft>(() => parseDestination(info.destination));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -244,10 +228,6 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
   useEffect(() => {
     if (saved) okRef.current?.focus();
   }, [saved]);
-
-  const kind = KINDS.find((k) => k.id === draft.kind)!;
-  const built = draft.value.trim() ? buildDestination(draft) : null;
-  const preview = built && 'url' in built ? built.url : null;
 
   const update = (patch: Partial<DestinationDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -289,62 +269,7 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
       </section>
 
       <form className="myqr-card" onSubmit={save} noValidate>
-        <fieldset className="myqr-kinds">
-          <legend>Elige a dónde lleva</legend>
-          {KINDS.map((k) => (
-            <label key={k.id} className={`myqr-kind${draft.kind === k.id ? ' is-on' : ''}`}>
-              <input
-                type="radio"
-                name="kind"
-                value={k.id}
-                checked={draft.kind === k.id}
-                onChange={() => update({ kind: k.id, value: '', message: '' })}
-              />
-              <Icon name={KIND_ICON[k.id]} size={20} />
-              {k.label}
-            </label>
-          ))}
-        </fieldset>
-
-        <div className="field">
-          <label htmlFor={`${id}-value`}>{kind.field}</label>
-          <input
-            id={`${id}-value`}
-            value={draft.value}
-            onChange={(e) => update({ value: e.target.value })}
-            placeholder={kind.placeholder}
-            inputMode={draft.kind === 'whatsapp' ? 'tel' : draft.kind === 'link' ? 'url' : 'text'}
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-          />
-          <span className="field__hint">{kind.hint}</span>
-        </div>
-
-        {draft.kind === 'whatsapp' && (
-          <div className="field">
-            <label htmlFor={`${id}-msg`}>
-              Mensaje automático <span className="opt">(opcional)</span>
-            </label>
-            <input
-              id={`${id}-msg`}
-              value={draft.message}
-              onChange={(e) => update({ message: e.target.value })}
-              placeholder="Ej. Hola, vi tu llavero y quiero información"
-              maxLength={200}
-            />
-            <span className="field__hint">Aparece ya escrito cuando te escriban.</span>
-          </div>
-        )}
-
-        {preview && (
-          <p className="myqr-preview">
-            Llevará a: <span>{prettyUrl(preview)}</span>{' '}
-            <a href={preview} target="_blank" rel="noopener noreferrer">
-              Probar ↗
-            </a>
-          </p>
-        )}
+        <DestinationFields draft={draft} onChange={update} />
 
         {error && (
           <p className="myqr-error" role="alert">
@@ -367,14 +292,4 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
       </p>
     </>
   );
-}
-
-/** "https://wa.me/52…?text=Hola%2C%20vi" → "wa.me/52…?text=Hola, vi" (solo para mostrar). */
-function prettyUrl(url: string) {
-  const short = url.replace(/^https:\/\//, '');
-  try {
-    return decodeURIComponent(short);
-  } catch {
-    return short;
-  }
 }

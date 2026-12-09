@@ -1,0 +1,47 @@
+import { Icon } from './Icon';
+import { PLANS, formatMxn } from '@/lib/plans';
+
+/** Planes de QR dinámicos para clientes (suscripción mensual). */
+export function Planes() {
+  return (
+    <section id="planes" className="section planes" aria-labelledby="planes-title">
+      <div className="section__head reveal">
+        <p className="eyebrow">Planes de QR</p>
+        <h2 id="planes-title" className="section__title">
+          Tus propios <span className="hl">QR editables</span>, cada mes
+        </h2>
+        <p className="planes__lead">
+          Crea tus códigos QR desde tu cuenta, ponlos en tus productos, menús o empaques y cambia a dónde llevan cuando
+          quieras, sin volver a imprimirlos.
+        </p>
+      </div>
+
+      <ul className="planes__grid">
+        {PLANS.map((p) => (
+          <li key={p.id} className={`plan-card extrude reveal${p.featured ? ' plan-card--featured' : ''}`}>
+            {p.featured && <span className="plan-card__badge">Más elegido</span>}
+            <h3 className="plan-card__name">{p.name}</h3>
+            <p className="plan-card__pitch">{p.pitch}</p>
+            <p className="plan-card__price">
+              <strong>{formatMxn(p.price)}</strong> <span>MXN / mes</span>
+            </p>
+            <ul className="plan-card__features">
+              {p.features.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <a className={`btn ${p.featured ? 'btn--primary' : 'btn--ghost'} btn--block`} href={`/mi-cuenta?plan=${p.id}`}>
+              Elegir {p.name}
+              <Icon name="arrow" />
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <p className="planes__note reveal">
+        Pago mensual con Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta?{' '}
+        <a href="/mi-cuenta">Entra aquí</a>.
+      </p>
+    </section>
+  );
+}
