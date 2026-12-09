@@ -339,6 +339,13 @@ p {
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
   box-shadow: 0 1px 0 var(--line);
 }
+/* Con el menú abierto: fondo sólido y SIN backdrop-filter. En Safari (iPhone) el backdrop-filter
+   vuelve a la barra el contenedor del panel fijo y lo encoge: el menú quedaba transparente. */
+.site-header.is-open {
+  background: var(--paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 .site-header__brand {
   margin-right: auto;
   flex: none;
@@ -410,7 +417,13 @@ p {
   }
   .site-nav {
     position: fixed;
-    inset: var(--header-h) 0 0;
+    top: var(--header-h);
+    left: 0;
+    right: 0;
+    height: calc(100vh - var(--header-h));
+    height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     flex-direction: column;
     align-items: stretch;
     justify-content: space-between;
@@ -437,8 +450,8 @@ p {
   }
   .site-nav ul a {
     display: block;
-    padding: 14px 0;
-    font-size: clamp(1.6rem, 7vw, 2.2rem);
+    padding: clamp(8px, 1.6vh, 14px) 0;
+    font-size: clamp(1.35rem, 6vw, 2rem);
     font-weight: 600;
     border-bottom: 1px solid var(--line);
   }
