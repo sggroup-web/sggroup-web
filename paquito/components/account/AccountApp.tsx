@@ -13,7 +13,8 @@ import { api } from './api';
 export type Subscription = {
   plan_id: PlanId;
   status: 'pending' | 'authorized' | 'paused' | 'cancelled';
-  mp_preapproval_id: string | null;
+  /** 'stripe' (tarjeta), 'mercadopago', o null si el plan lo activó el administrador. */
+  provider: 'stripe' | 'mercadopago' | null;
   next_payment_at: string | null;
 };
 
@@ -257,7 +258,7 @@ function Account({ session }: { session: Session }) {
 
   const load = useCallback(async () => {
     const [s, l, st, d] = await Promise.all([
-      supabase.from('subscriptions').select('plan_id, status, mp_preapproval_id, next_payment_at').eq('user_id', uid).maybeSingle(),
+      supabase.from('subscriptions').select('plan_id, status, provider, next_payment_at').eq('user_id', uid).maybeSingle(),
       supabase.from('links').select('*').eq('owner_id', uid).order('created_at', { ascending: false }),
       supabase.from('link_stats').select('*'),
       supabase.from('custom_domains').select('domain, verified').eq('user_id', uid).maybeSingle(),
@@ -361,6 +362,18 @@ function PlanStatus({
     setError('No pudimos cancelar en este momento. Intenta de nuevo en unos minutos.');
   };
 
+  const changeCard = async () => {
+    setBusy(true);
+    setError('');
+    const r = await api(session, '/api/stripe/portal', { method: 'POST' });
+    if (r.ok && typeof r.body.url === 'string') {
+      window.location.href = r.body.url;
+      return;
+    }
+    setBusy(false);
+    setError('No pudimos abrir la página de tu tarjeta. Intenta de nuevo en unos minutos.');
+  };
+
   return (
     <section className="myqr-card account-plan" aria-labelledby="plan-title">
       {active ? (
@@ -389,12 +402,24 @@ function PlanStatus({
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
               {picking ? 'Cerrar' : 'Cambiar de plan'}
             </button>
-            {sub!.mp_preapproval_id && (
+            {sub!.provider === 'stripe' && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={changeCard} disabled={busy}>
+                Cambiar mi tarjeta
+              </button>
+            )}
+            {sub!.provider && (
               <button type="button" className="btn btn--ghost btn--sm account__danger" onClick={cancel} disabled={busy}>
                 Cancelar plan
               </button>
             )}
           </div>
+          <p className="myqr__muted myqr__small">
+            {sub!.provider === 'stripe'
+              ? 'Se cobra cada mes a tu tarjeta.'
+              : sub!.provider === 'mercadopago'
+                ? 'Se cobra cada mes con Mercado Pago.'
+                : 'Plan activado por Paquito life 3D.'}
+          </p>
         </>
       ) : (
         <>
@@ -402,14 +427,14 @@ function PlanStatus({
           {waiting ? (
             <p className="myqr__muted">Esto tarda unos segundos. No cierres esta página.</p>
           ) : sub?.status === 'pending' ? (
-            <p className="myqr__muted">Tu pago todavía está pendiente en Mercado Pago. Si ya pagaste, espera unos minutos y recarga.</p>
+            <p className="myqr__muted">Tu pago todavía está pendiente. Si ya pagaste, espera unos minutos y recarga la página.</p>
           ) : sub && plan ? (
             <p className="myqr__muted">
               Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}. Elige un plan para
               volver a activar tus QR.
             </p>
           ) : (
-            <p className="myqr__muted">Paga mes con mes con Mercado Pago. Cancela cuando quieras.</p>
+            <p className="myqr__muted">Paga mes con mes con tarjeta o Mercado Pago. Cancela cuando quieras.</p>
           )}
         </>
       )}
@@ -426,43 +451,47 @@ function PlanStatus({
   );
 }
 
+type Providers = { stripe: boolean; mercadopago: boolean };
+
 function PlanPicker({ session, current }: { session: Session; current: PlanId | null }) {
   const stored = typeof window !== 'undefined' ? sessionStorage.getItem(PLAN_KEY) : null;
   const [choice, setChoice] = useState<PlanId>(() => {
     const pre = planById(stored)?.id;
     return pre && pre !== current ? pre : (PLANS.find((p) => p.id !== current)?.id ?? 'basico');
   });
-  const [error, setError] = useState<React.ReactNode>('');
-  const [busy, setBusy] = useState(false);
+  const [providers, setProviders] = useState<Providers | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState<keyof Providers | null>(null);
+  const chosen = planById(choice)!;
 
-  const pay = async () => {
-    setBusy(true);
+  // Qué formas de pago están activadas en el servidor.
+  useEffect(() => {
+    fetch('/api/suscripcion')
+      .then((r) => r.json())
+      .then((p: Providers) => setProviders(p))
+      .catch(() => setProviders({ stripe: false, mercadopago: false }));
+  }, []);
+
+  const pay = async (provider: keyof Providers) => {
+    setBusy(provider);
     setError('');
-    const r = await api(session, '/api/suscripcion', { method: 'POST', body: JSON.stringify({ plan: choice }) });
+    const r = await api(session, '/api/suscripcion', { method: 'POST', body: JSON.stringify({ plan: choice, provider }) });
     if (r.ok && typeof r.body.url === 'string') {
       sessionStorage.removeItem(PLAN_KEY);
       window.location.href = r.body.url;
       return;
     }
-    setBusy(false);
-    const chosen = planById(choice)!;
-    if (r.body.error === 'payments_off') {
-      setError(
-        <>
-          Los pagos en línea se activan muy pronto. Mientras tanto,{' '}
-          <a
-            href={waLink(`Hola Paquito life 3D, quiero el plan ${chosen.name} de QR (${formatMxn(chosen.price)} al mes). Mi cuenta es ${session.user.email}.`)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            escríbenos por WhatsApp
-          </a>{' '}
-          y lo activamos en tu cuenta.
-        </>,
-      );
-    } else if (r.body.error === 'same_plan') setError('Ya tienes ese plan.');
-    else setError('No pudimos abrir Mercado Pago. Intenta de nuevo en unos minutos.');
+    setBusy(null);
+    if (r.body.error === 'same_plan') setError('Ya tienes ese plan.');
+    else if (r.body.error === 'payments_off') setProviders((p) => (p ? { ...p, [provider]: false } : p));
+    else setError('No pudimos abrir la página de pago. Intenta de nuevo en unos minutos.');
   };
+
+  const whatsapp = waLink(
+    `Hola Paquito life 3D, quiero el plan ${chosen.name} de QR (${formatMxn(chosen.price)} al mes). Mi cuenta es ${session.user.email}.`,
+  );
+  const none = providers && !providers.stripe && !providers.mercadopago;
+  const disabled = busy !== null || choice === current;
 
   return (
     <div className="account-picker">
@@ -494,10 +523,44 @@ function PlanPicker({ session, current }: { session: Session; current: PlanId | 
           {error}
         </p>
       )}
-      <button type="button" className="btn btn--primary btn--block" onClick={pay} disabled={busy || choice === current}>
-        {busy ? 'Abriendo Mercado Pago…' : `Pagar ${formatMxn(planById(choice)!.price)} al mes con Mercado Pago`}
-      </button>
-      {current && (
+
+      {!providers ? (
+        <p className="myqr__muted">Cargando formas de pago…</p>
+      ) : none ? (
+        <p className="myqr-error" role="status">
+          Los pagos en línea se activan muy pronto. Mientras tanto,{' '}
+          <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+            escríbenos por WhatsApp
+          </a>{' '}
+          y activamos el plan {chosen.name} en tu cuenta.
+        </p>
+      ) : (
+        <div className="account-pay">
+          <p className="account-pay__total">
+            Total: <strong>{formatMxn(chosen.price)} MXN al mes</strong>
+          </p>
+          {providers.stripe && (
+            <button type="button" className="btn btn--primary btn--block" onClick={() => pay('stripe')} disabled={disabled}>
+              {busy === 'stripe' ? 'Abriendo pago seguro…' : 'Pagar con tarjeta'}
+            </button>
+          )}
+          {providers.mercadopago && (
+            <button
+              type="button"
+              className={`btn ${providers.stripe ? 'btn--ghost' : 'btn--primary'} btn--block`}
+              onClick={() => pay('mercadopago')}
+              disabled={disabled}
+            >
+              {busy === 'mercadopago' ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago'}
+            </button>
+          )}
+          <p className="myqr__muted myqr__small">
+            {providers.stripe && 'Con tarjeta de crédito o débito, Apple Pay o Google Pay, sin crear otra cuenta. '}
+            Pago seguro: nosotros nunca vemos los datos de tu tarjeta.
+          </p>
+        </div>
+      )}
+      {current && !none && (
         <p className="myqr__muted myqr__small">Al pagar el nuevo plan, el anterior se cancela solo para que no se te cobre doble.</p>
       )}
     </div>

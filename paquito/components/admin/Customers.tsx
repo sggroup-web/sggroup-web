@@ -11,7 +11,7 @@ type Customer = {
   created_at: string;
   plan_id: string | null;
   status: string | null;
-  via_mercadopago: boolean;
+  provider: 'stripe' | 'mercadopago' | null;
   next_payment_at: string | null;
   qr_count: number;
   domain: string | null;
@@ -23,6 +23,8 @@ const STATUS: Record<string, string> = {
   paused: 'En pausa (no se cobró)',
   cancelled: 'Cancelado',
 };
+
+const PROVIDER = { stripe: 'Tarjeta (Stripe)', mercadopago: 'Mercado Pago' } as const;
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
@@ -46,7 +48,7 @@ export function Customers() {
 
   const setPlan = async (c: Customer, plan: string) => {
     const label = plan ? `el plan ${planById(plan)?.name}` : 'quitar el plan';
-    if (!confirm(`¿${plan ? 'Activar' : ''} ${label} a ${c.email}?${c.via_mercadopago ? '\n\nOjo: este cliente paga con Mercado Pago. Cambiarlo aquí no cancela su cobro allá.' : ''}`)) return;
+    if (!confirm(`¿${plan ? 'Activar' : ''} ${label} a ${c.email}?${c.provider && c.status !== 'cancelled' ? `\n\nOjo: este cliente paga con ${PROVIDER[c.provider]}. Cambiarlo aquí no cancela su cobro allá.` : ''}`)) return;
     setBusy(c.user_id);
     const { error } = await supabase.rpc('admin_set_plan', { p_user: c.user_id, p_plan: plan || null });
     setBusy(null);
@@ -95,7 +97,7 @@ export function Customers() {
               <td>{planById(c.plan_id)?.name ?? '—'}</td>
               <td>
                 {c.status ? STATUS[c.status] ?? c.status : 'Sin plan'}
-                {c.status && <small className="admin__muted"> · {c.via_mercadopago ? 'Mercado Pago' : 'a mano'}</small>}
+                {c.status && <small className="admin__muted"> · {c.provider ? PROVIDER[c.provider] : 'a mano'}</small>}
               </td>
               <td>{c.qr_count}</td>
               <td>{c.domain ?? '—'}</td>

@@ -276,3 +276,15 @@
     display: none;
   }
 }
+
+.account-pay {
+  display: grid;
+  gap: 10px;
+}
+.account-pay__total {
+  font-size: 1.05rem;
+}
+.account-pay__total strong {
+  font-family: var(--display);
+  color: var(--blue-ui);
+}

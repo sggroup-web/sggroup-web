@@ -1,7 +1,8 @@
 # Planes de QR para clientes
 
-Los clientes crean su cuenta en **paquitolife3d.com.mx/mi-cuenta**, pagan su plan mes con mes con Mercado Pago
-y crean sus propios QR editables. La sección **Planes QR** de la página principal los lleva ahí.
+Los clientes crean su cuenta en **paquitolife3d.com.mx/mi-cuenta**, pagan su plan mes con mes
+**con tarjeta (Stripe)** o **con Mercado Pago**, y crean sus propios QR editables.
+Solo aparecen los botones de pago que ya tengan sus claves en Vercel; si no hay ninguno, se muestra "escríbenos por WhatsApp". La sección **Planes QR** de la página principal los lleva ahí.
 
 | Plan | Precio | QR editables | Dominio propio |
 | --- | --- | --- | --- |
@@ -15,11 +16,12 @@ Para cambiar un precio o límite se cambia en **dos lugares**: la tabla `plans` 
 
 - **Sin plan activo** el cliente no puede crear QR, y los QR que ya tenía dejan de funcionar hasta que vuelva a pagar.
   No se borran.
-- **Cambio de plan:** paga el nuevo y el anterior se cancela solo en Mercado Pago, para que no se le cobre doble.
-- **Cancelar:** botón "Cancelar plan" en su cuenta. Se cancela en Mercado Pago.
-- **Cobro rechazado:** Mercado Pago lo pone "en pausa" y los QR se detienen hasta que se cobre.
+- **Cambio de plan o de forma de pago:** paga el nuevo y el anterior se cancela solo (en Stripe o en Mercado Pago), para que no se le cobre doble.
+- **Cancelar:** botón "Cancelar plan" en su cuenta. Se cancela donde lo esté pagando.
+- **Cambiar de tarjeta (Stripe):** botón "Cambiar mi tarjeta" en su cuenta; abre la página segura de Stripe.
+- **Cobro rechazado:** el plan queda "en pausa" y los QR se detienen hasta que se cobre. Stripe reintenta el cobro solo unos días.
 - **Panel /admin → "Clientes con plan":** ves a todos los clientes. También puedes activar un plan a mano, por ejemplo
-  si te pagaron en efectivo. Ojo: cambiarlo ahí no cancela un cobro que el cliente tenga en Mercado Pago.
+  si te pagaron en efectivo. Ojo: cambiarlo ahí no cancela un cobro que el cliente tenga en Stripe o Mercado Pago.
 
 ## Para activarlo (una sola vez)
 
@@ -33,7 +35,21 @@ Para cambiar un precio o límite se cambia en **dos lugares**: la tabla `plans` 
 Supabase → **Project Settings → API Keys → Secret keys**. Copia la secret key y en Vercel → Settings → Environment Variables crea
 `SUPABASE_SECRET_KEY`. **Nunca** la pongas en el código ni la mandes por chat.
 
-### 3. Mercado Pago
+### 3. Stripe (pago con tarjeta, recomendado)
+1. Crea tu cuenta en stripe.com como negocio en México. Te pide tu RFC y tu cuenta de banco (CLABE) para depositarte.
+2. **Desarrolladores → Claves de API → Clave secreta** (empieza con `sk_live_`): en Vercel, variable `STRIPE_SECRET_KEY`.
+3. **Desarrolladores → Webhooks → Agregar destino**:
+   - URL: `https://paquitolife3d.com.mx/api/stripe/webhook`
+   - Eventos: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+     `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`.
+   - Copia el **secreto de firma** (empieza con `whsec_`) y en Vercel crea la variable `STRIPE_WEBHOOK_SECRET`.
+4. **Configuración → Facturación → Portal de clientes**: presiona "Guardar" una vez (activa el botón "Cambiar mi tarjeta").
+5. Opcional: en **Configuración → Métodos de pago** activa Apple Pay / Google Pay.
+6. Redeploy en Vercel.
+
+Para probar sin cobrar de verdad, usa primero las claves de prueba (`sk_test_…`) y la tarjeta 4242 4242 4242 4242.
+
+### 4. Mercado Pago (opcional, además de la tarjeta)
 1. En mercadopago.com.mx/developers → **Tus integraciones → Crear aplicación** (tipo: Suscripciones).
 2. **Credenciales de producción → Access Token**: en Vercel, variable `MP_ACCESS_TOKEN`.
 3. **Webhooks → Configurar notificaciones**:
@@ -44,7 +60,7 @@ Supabase → **Project Settings → API Keys → Secret keys**. Copia la secret 
 
 Nota: Mercado Pago pide que el cliente pague con una cuenta de Mercado Pago que use **el mismo correo** con el que creó su cuenta aquí.
 
-### 4. Dominios propios (plan Marca propia)
+### 5. Dominios propios (plan Marca propia)
 1. En Vercel → **Account Settings → Tokens**, crea un token. Guárdalo en la variable `VERCEL_API_TOKEN`.
 2. En proyecto paquitolife3d → **Settings → General**, copia el Project ID y guárdalo en la variable `VERCEL_PROJECT_ID`.
 3. En **Team Settings**, copia el Team ID y guárdalo en la variable `VERCEL_TEAM_ID`.
@@ -58,5 +74,6 @@ El cliente escribe su dominio en su cuenta y el sitio lo da de alta solo. Despu�
 ## Seguridad
 - Los límites de cada plan se revisan en la base de datos, así que no se pueden saltar desde la página.
 - Cada cliente solo ve y edita sus propios QR.
-- Solo el servidor marca un plan como pagado, y solo después de preguntarle a Mercado Pago el estado real del pago.
+- Solo el servidor marca un plan como pagado, y solo después de revisar la firma del aviso y preguntarle a Stripe o Mercado Pago el estado real.
+- Los datos de la tarjeta nunca pasan por tu página: se escriben en la página segura de Stripe o de Mercado Pago.
 - En el dominio de un cliente solo funcionan los QR de ese cliente.

@@ -1,23 +1,26 @@
 import { SITE } from '@/lib/site';
 import { getRequestUser, getServiceSupabase, json } from '@/lib/supabase-server';
-import {
-  cancelPreapproval,
-  createPreapproval,
-  isMercadoPagoConfigured,
-  makeReference,
-} from '@/lib/mercadopago';
+import { createPreapproval, makeReference } from '@/lib/mercadopago';
+import { createCheckout } from '@/lib/stripe';
+import { cancelExternal, providersAvailable, syncSubscription, type Provider } from '@/lib/billing';
 
 export const dynamic = 'force-dynamic';
 
-// POST { plan } → crea la suscripción mensual en Mercado Pago y devuelve { url } para pagar.
+// GET → qué formas de pago están activadas (para mostrar los botones correctos).
+export function GET() {
+  return json(providersAvailable());
+}
+
+// POST { plan, provider } → crea la suscripción mensual y devuelve { url } para pagar.
 export async function POST(request: Request) {
   const user = await getRequestUser(request);
   if (!user?.email) return json({ error: 'auth' }, 401);
-  if (!isMercadoPagoConfigured()) return json({ error: 'payments_off' }, 503);
 
-  const { plan } = (await request.json().catch(() => ({}))) as { plan?: string };
+  const { plan, provider } = (await request.json().catch(() => ({}))) as { plan?: string; provider?: Provider };
+  const available = providersAvailable();
+  if (provider !== 'stripe' && provider !== 'mercadopago') return json({ error: 'provider' }, 400);
   const db = getServiceSupabase();
-  if (!db) return json({ error: 'payments_off' }, 503);
+  if (!available[provider] || !db) return json({ error: 'payments_off' }, 503);
 
   // El precio sale de la base de datos, no de lo que mande la página.
   const { data: row } = await db.from('plans').select('id, name, price_mxn').eq('id', plan ?? '').maybeSingle();
@@ -27,18 +30,31 @@ export async function POST(request: Request) {
   if (current?.status === 'authorized' && current.plan_id === row.id) return json({ error: 'same_plan' }, 409);
 
   try {
-    const pre = await createPreapproval({
-      reason: `${SITE.name} · Plan ${row.name} (QR)`,
-      amount: row.price_mxn,
-      payerEmail: user.email,
-      externalReference: makeReference(user.id, row.id),
-      backUrl: `${SITE.url}/mi-cuenta?pago=1`,
-    });
-    if (!pre.init_point) throw new Error('Mercado Pago no devolvió init_point');
-    return json({ url: pre.init_point });
+    const url =
+      provider === 'stripe'
+        ? await createCheckout({
+            userId: user.id,
+            email: user.email,
+            planId: row.id,
+            planName: row.name,
+            amountMxn: row.price_mxn,
+            successUrl: `${SITE.url}/mi-cuenta?pago=1`,
+            cancelUrl: `${SITE.url}/mi-cuenta`,
+          })
+        : (
+            await createPreapproval({
+              reason: `${SITE.name} · Plan ${row.name} (QR)`,
+              amount: row.price_mxn,
+              payerEmail: user.email,
+              externalReference: makeReference(user.id, row.id),
+              backUrl: `${SITE.url}/mi-cuenta?pago=1`,
+            })
+          ).init_point;
+    if (!url) throw new Error('El proveedor de pago no devolvió el enlace');
+    return json({ url });
   } catch (e) {
-    console.error('crear suscripción', e);
-    return json({ error: 'mp' }, 502);
+    console.error('crear suscripción', provider, e);
+    return json({ error: 'provider_error' }, 502);
   }
 }
 
@@ -51,21 +67,21 @@ export async function DELETE(request: Request) {
 
   const { data: sub } = await db.from('subscriptions').select('*').eq('user_id', user.id).maybeSingle();
   if (!sub || sub.status === 'cancelled') return json({ ok: true });
-  if (!sub.mp_preapproval_id) return json({ error: 'manual' }, 409); // activado a mano: lo cancela el administrador
+  if (!sub.provider || !sub.external_id) return json({ error: 'manual' }, 409); // activado a mano: lo cancela el administrador
 
   try {
-    if (isMercadoPagoConfigured()) await cancelPreapproval(sub.mp_preapproval_id);
-    const { error } = await db.rpc('mp_sync_subscription', {
-      p_user: user.id,
-      p_plan: sub.plan_id,
-      p_preapproval: sub.mp_preapproval_id,
-      p_status: 'cancelled',
-      p_next: null,
+    await cancelExternal(sub.provider, sub.external_id);
+    await syncSubscription({
+      userId: user.id,
+      planId: sub.plan_id,
+      provider: sub.provider,
+      externalId: sub.external_id,
+      status: 'cancelled',
+      nextPaymentAt: null,
     });
-    if (error) throw error;
     return json({ ok: true });
   } catch (e) {
     console.error('cancelar suscripción', e);
-    return json({ error: 'mp' }, 502);
+    return json({ error: 'provider_error' }, 502);
   }
 }

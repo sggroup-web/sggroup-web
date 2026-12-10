@@ -39,7 +39,7 @@ export function Planes() {
       </ul>
 
       <p className="planes__note reveal">
-        Pago mensual con Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta?{' '}
+        Pago mensual con tarjeta o Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta?{' '}
         <a href="/mi-cuenta">Entra aquí</a>.
       </p>
     </section>

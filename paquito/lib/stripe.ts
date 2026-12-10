@@ -1,0 +1,123 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+// Stripe — cobro mensual con tarjeta (Stripe Checkout en modo suscripción). SOLO SERVIDOR.
+// STRIPE_SECRET_KEY y STRIPE_WEBHOOK_SECRET viven en las variables de entorno de Vercel, nunca en el código.
+// Se usa la API directamente (sin librería extra).
+const API = process.env.STRIPE_API_URL ?? 'https://api.stripe.com';
+
+export const isStripeConfigured = () => Boolean(process.env.STRIPE_SECRET_KEY);
+
+type Params = Record<string, unknown>;
+
+/** { a: { b: 1 }, c: [{ d: 2 }] } → "a[b]=1&c[0][d]=2" (el formato que pide Stripe). */
+function encode(params: Params, prefix = '', out = new URLSearchParams()) {
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    const name = prefix ? `${prefix}[${key}]` : key;
+    if (Array.isArray(value)) value.forEach((v, i) => (typeof v === 'object' ? encode(v as Params, `${name}[${i}]`, out) : out.append(`${name}[${i}]`, String(v))));
+    else if (typeof value === 'object') encode(value as Params, name, out);
+    else out.append(name, String(value));
+  }
+  return out;
+}
+
+async function stripe<T>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Params): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: params ? encode(params).toString() : undefined,
+    cache: 'no-store',
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`Stripe ${res.status}: ${body?.error?.message ?? res.statusText}`);
+  return body as T;
+}
+
+export type StripeSubscription = {
+  id: string;
+  status: string;
+  customer: string;
+  metadata?: { user_id?: string; plan?: string };
+  current_period_end?: number;
+  items?: { data?: { current_period_end?: number }[] };
+};
+
+/** Página de pago de Stripe para la suscripción mensual. Devuelve la URL a donde mandar al cliente. */
+export async function createCheckout(input: {
+  userId: string;
+  email: string;
+  planId: string;
+  planName: string;
+  amountMxn: number;
+  successUrl: string;
+  cancelUrl: string;
+}) {
+  const metadata = { user_id: input.userId, plan: input.planId };
+  const session = await stripe<{ url: string }>('POST', '/v1/checkout/sessions', {
+    mode: 'subscription',
+    customer_email: input.email,
+    client_reference_id: input.userId,
+    locale: 'es-419',
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: 'mxn',
+          unit_amount: Math.round(input.amountMxn * 100),
+          recurring: { interval: 'month' },
+          product_data: { name: `Plan ${input.planName} · QR editables` },
+        },
+      },
+    ],
+    metadata,
+    subscription_data: { metadata },
+  });
+  return session.url;
+}
+
+export const getSubscription = (id: string) => stripe<StripeSubscription>('GET', `/v1/subscriptions/${encodeURIComponent(id)}`);
+
+export const cancelSubscription = (id: string) => stripe<StripeSubscription>('DELETE', `/v1/subscriptions/${encodeURIComponent(id)}`);
+
+/** Página de Stripe donde el cliente cambia su tarjeta o ve sus recibos. */
+export async function billingPortal(customer: string, returnUrl: string) {
+  const s = await stripe<{ url: string }>('POST', '/v1/billing_portal/sessions', { customer, return_url: returnUrl });
+  return s.url;
+}
+
+/** Estado de Stripe → estado de nuestra tabla. */
+export function mapStatus(status: string): 'authorized' | 'paused' | 'cancelled' | 'pending' {
+  if (status === 'active' || status === 'trialing') return 'authorized';
+  if (status === 'past_due' || status === 'unpaid' || status === 'paused') return 'paused';
+  if (status === 'canceled' || status === 'incomplete_expired') return 'cancelled';
+  return 'pending';
+}
+
+export function nextPayment(sub: StripeSubscription): string | null {
+  const ts = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  return ts ? new Date(ts * 1000).toISOString() : null;
+}
+
+/**
+ * Revisa la firma "Stripe-Signature" (t=…,v1=…) del aviso: HMAC-SHA256 de "<t>.<cuerpo>" con STRIPE_WEBHOOK_SECRET.
+ * Rechaza avisos de hace más de 5 minutos. Aun así, el estado real siempre se vuelve a consultar a Stripe.
+ */
+export function verifyStripeSignature(payload: string, header: string | null): boolean {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret || !header) return false;
+  const parts = header.split(',').map((p) => p.trim().split('='));
+  const t = parts.find(([k]) => k === 't')?.[1];
+  const signatures = parts.filter(([k]) => k === 'v1').map(([, v]) => v);
+  if (!t || signatures.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const expected = Buffer.from(createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex'));
+  return signatures.some((sig) => {
+    const b = Buffer.from(sig);
+    return b.length === expected.length && timingSafeEqual(b, expected);
+  });
+}

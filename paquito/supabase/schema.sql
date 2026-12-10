@@ -359,17 +359,35 @@ on conflict (id) do update set
   name = excluded.name, price_mxn = excluded.price_mxn, qr_limit = excluded.qr_limit,
   custom_domain = excluded.custom_domain, sort = excluded.sort;
 
--- Una suscripción por cliente. Solo la escriben el servidor (aviso de Mercado Pago) o el administrador.
+-- Una suscripción por cliente. Solo la escriben el servidor (avisos de Stripe / Mercado Pago) o el administrador.
 create table if not exists public.subscriptions (
   user_id uuid primary key references auth.users (id) on delete cascade,
   plan_id text not null references public.plans (id),
   status text not null default 'pending' check (status in ('pending', 'authorized', 'paused', 'cancelled')),
-  -- null = plan activado a mano por el administrador (sin Mercado Pago).
-  mp_preapproval_id text unique,
+  -- Con qué se cobra: 'stripe' (tarjeta) o 'mercadopago'. null = plan activado a mano por el administrador.
+  provider text,
+  -- Id de la suscripción en Stripe (sub_…) o en Mercado Pago (preapproval).
+  external_id text,
   next_payment_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Actualiza instalaciones de la primera versión (que solo tenía Mercado Pago).
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'subscriptions' and column_name = 'mp_preapproval_id') then
+    alter table public.subscriptions add column if not exists provider text;
+    alter table public.subscriptions add column if not exists external_id text;
+    update public.subscriptions set provider = 'mercadopago', external_id = mp_preapproval_id where mp_preapproval_id is not null;
+    alter table public.subscriptions drop column mp_preapproval_id;
+  end if;
+end $$;
+alter table public.subscriptions drop constraint if exists subscriptions_provider_check;
+alter table public.subscriptions add constraint subscriptions_provider_check check (
+  (provider is null and external_id is null) or (provider in ('stripe', 'mercadopago') and external_id is not null)
+);
+create unique index if not exists subscriptions_external_idx on public.subscriptions (provider, external_id) where external_id is not null;
 drop trigger if exists subscriptions_touch_updated_at on public.subscriptions;
 create trigger subscriptions_touch_updated_at
   before update on public.subscriptions
@@ -525,12 +543,14 @@ begin
 end;
 $$;
 
--- Lo usa el servidor al recibir el aviso de Mercado Pago. Devuelve la suscripción anterior
--- que hay que cancelar en Mercado Pago (cuando el cliente cambió de plan), o null.
-create or replace function public.mp_sync_subscription(
-  p_user uuid, p_plan text, p_preapproval text, p_status text, p_next timestamptz
+-- Lo usa el servidor al recibir un aviso de Stripe o Mercado Pago. Devuelve la suscripción anterior
+-- que hay que cancelar (cuando el cliente cambió de plan o de forma de pago), o nada.
+drop function if exists public.mp_sync_subscription(uuid, text, text, text, timestamptz);
+drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz);
+create function public.sync_subscription(
+  p_user uuid, p_plan text, p_provider text, p_external text, p_status text, p_next timestamptz
 )
-returns text
+returns table (old_provider text, old_external text)
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -541,48 +561,51 @@ declare
     when p_status = 'paused' then 'paused'
     when p_status = 'cancelled' then 'cancelled'
     else 'pending' end;
-  v_old text;
 begin
+  if p_provider not in ('stripe', 'mercadopago') or coalesce(p_external, '') = '' then
+    raise exception 'Proveedor o id inválido';
+  end if;
   if not exists (select 1 from public.plans where id = p_plan) then
     raise exception 'Plan desconocido: %', p_plan;
   end if;
   if not exists (select 1 from auth.users where id = p_user) then
-    return null;
+    return;
   end if;
   select * into cur from public.subscriptions where user_id = p_user for update;
 
   if not found then
-    insert into public.subscriptions (user_id, plan_id, status, mp_preapproval_id, next_payment_at)
-    values (p_user, p_plan, v_status, p_preapproval, p_next);
-    return null;
+    insert into public.subscriptions (user_id, plan_id, status, provider, external_id, next_payment_at)
+    values (p_user, p_plan, v_status, p_provider, p_external, p_next);
+    return;
   end if;
 
-  if cur.mp_preapproval_id is not distinct from p_preapproval then
+  -- Aviso de la misma suscripción: solo se actualiza su estado.
+  if cur.provider is not distinct from p_provider and cur.external_id is not distinct from p_external then
     update public.subscriptions
       set plan_id = p_plan, status = v_status, next_payment_at = p_next
       where user_id = p_user;
-    return null;
+    return;
   end if;
 
-  -- Es otra suscripción (nueva) del mismo cliente: solo reemplaza a la actual si ya quedó pagada,
-  -- o si la actual ya no está activa.
+  -- Es otra suscripción (nueva) del mismo cliente: reemplaza a la actual solo si ya quedó pagada,
+  -- o si la actual ya no está activa. La anterior se devuelve para cancelarla y no cobrar doble.
   if v_status = 'authorized' or cur.status not in ('authorized', 'paused') then
-    if cur.status in ('authorized', 'paused') then
-      v_old := cur.mp_preapproval_id;
-    end if;
     update public.subscriptions
-      set plan_id = p_plan, status = v_status, mp_preapproval_id = p_preapproval, next_payment_at = p_next
+      set plan_id = p_plan, status = v_status, provider = p_provider, external_id = p_external, next_payment_at = p_next
       where user_id = p_user;
+    if cur.status in ('authorized', 'paused') and cur.external_id is not null then
+      return query select cur.provider, cur.external_id;
+    end if;
   end if;
-  return v_old;
 end;
 $$;
 
 -- Lista de clientes para el panel del administrador.
-create or replace function public.admin_customers()
+drop function if exists public.admin_customers();
+create function public.admin_customers()
 returns table (
   user_id uuid, email text, created_at timestamptz, plan_id text, status text,
-  via_mercadopago boolean, next_payment_at timestamptz, qr_count int, domain text
+  provider text, next_payment_at timestamptz, qr_count int, domain text
 )
 language plpgsql stable security definer
 set search_path = ''
@@ -593,7 +616,7 @@ begin
   end if;
   return query
     select u.id, u.email::text, u.created_at, s.plan_id, s.status,
-      s.mp_preapproval_id is not null, s.next_payment_at,
+      s.provider, s.next_payment_at,
       (select count(*)::int from public.links l where l.owner_id = u.id),
       d.domain
     from auth.users u
@@ -618,10 +641,10 @@ begin
     update public.subscriptions set status = 'cancelled' where user_id = p_user;
     return;
   end if;
-  insert into public.subscriptions (user_id, plan_id, status, mp_preapproval_id)
-  values (p_user, p_plan, 'authorized', null)
+  insert into public.subscriptions (user_id, plan_id, status, provider, external_id)
+  values (p_user, p_plan, 'authorized', null, null)
   on conflict (user_id) do update
-    set plan_id = excluded.plan_id, status = 'authorized', mp_preapproval_id = null, next_payment_at = null;
+    set plan_id = excluded.plan_id, status = 'authorized', provider = null, external_id = null, next_payment_at = null;
 end;
 $$;
 
@@ -633,8 +656,8 @@ grant execute on function public.resolve_link(text, text, text, text) to anon, a
 revoke all on function public.customer_qr_limit(uuid) from public, anon, authenticated;
 revoke all on function public.customer_has_domain_plan(uuid) from public, anon, authenticated;
 revoke all on function public.enforce_customer_qr_limit() from public, anon, authenticated;
-revoke all on function public.mp_sync_subscription(uuid, text, text, text, timestamptz) from public, anon, authenticated;
-grant execute on function public.mp_sync_subscription(uuid, text, text, text, timestamptz) to service_role;
+revoke all on function public.sync_subscription(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.sync_subscription(uuid, text, text, text, text, timestamptz) to service_role;
 revoke all on function public.admin_customers() from public, anon;
 grant execute on function public.admin_customers() to authenticated;
 revoke all on function public.admin_set_plan(uuid, text) from public, anon;

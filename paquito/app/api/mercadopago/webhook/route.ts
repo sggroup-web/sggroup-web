@@ -1,6 +1,6 @@
 import { getServiceSupabase, json } from '@/lib/supabase-server';
+import { syncSubscription } from '@/lib/billing';
 import {
-  cancelPreapproval,
   getAuthorizedPayment,
   getPreapproval,
   isMercadoPagoConfigured,
@@ -38,19 +38,15 @@ export async function POST(request: Request) {
     const ref = parseReference(pre.external_reference);
     if (!ref) return json({ ignored: true });
 
-    const { data: oldId, error } = await db.rpc('mp_sync_subscription', {
-      p_user: ref.userId,
-      p_plan: ref.planId,
-      p_preapproval: pre.id,
-      p_status: pre.status,
-      p_next: pre.next_payment_date ?? null,
+    // Si el cliente cambió de plan, syncSubscription cancela la suscripción anterior para no cobrarle doble.
+    await syncSubscription({
+      userId: ref.userId,
+      planId: ref.planId,
+      provider: 'mercadopago',
+      externalId: pre.id,
+      status: pre.status,
+      nextPaymentAt: pre.next_payment_date ?? null,
     });
-    if (error) throw error;
-
-    // El cliente cambió de plan: se cancela la suscripción anterior para no cobrarle doble.
-    if (typeof oldId === 'string' && oldId && oldId !== pre.id) {
-      await cancelPreapproval(oldId).catch((e) => console.error('cancelar plan anterior', e));
-    }
     return json({ ok: true });
   } catch (e) {
     console.error('webhook mercadopago', e);
