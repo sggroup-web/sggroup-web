@@ -688,6 +688,8 @@ grant execute on function public.admin_set_plan(uuid, text) to authenticated;
 -- El servidor (rutas /api con la secret key) usa estas tablas y funciones.
 grant select, insert, update, delete on public.plans, public.subscriptions, public.custom_domains, public.batch_domains to service_role;
 grant execute on function public.customer_has_domain_plan(uuid) to service_role;
+-- Solo lectura: revisar si quien llama es administrador y cuántos llaveros tiene un lote.
+grant select on public.admins, public.links to service_role;
 
 
 -- 9. AJUSTES PRIVADOS DEL SERVIDOR ----------------------------------------------
