@@ -93,11 +93,6 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
       </header>
 
       <BatchDomain batch={batch} onDomain={onDomain} />
-      {domain && (
-        <p className="admin__muted">
-          Los QR y enlaces NFC que descargues ahora usan <strong>{domain}</strong>.
-        </p>
-      )}
 
       <details className="link-card__help batch__help">
         <summary>¿Cómo los preparo?</summary>

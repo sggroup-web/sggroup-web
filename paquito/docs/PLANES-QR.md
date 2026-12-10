@@ -91,6 +91,19 @@ Importante: los llaveros que **ya imprimiste** traen `paquitolife3d.com.mx` dent
 pero **siguen funcionando igual**. Solo los que imprimas de nuevo, o el NFC que vuelvas a grabar, usarán el dominio del cliente.
 No requiere que el cliente tenga plan; usa las mismas claves de Vercel que los dominios de clientes.
 
+**¿El cliente no compró dominio?** Usa uno gratis dentro del tuyo, ej. `krollo.paquitolife3d.com.mx`. El registro DNS lo agregas
+tú en Hostinger (Dominios → paquitolife3d.com.mx → DNS): CNAME, nombre `krollo`, valor `cname.vercel-dns.com`.
+
+**Un lote puede tener varios dominios.** Si después el cliente compra su dominio, agrégalo al lote: el anterior sigue
+funcionando (los llaveros ya impresos no se pierden) y los .zip nuevos usan el más reciente que ya funcione.
+No quites un dominio con el que ya imprimiste llaveros: esos dejarían de funcionar.
+
+## Clientes con plan Marca propia sin dominio
+
+En /admin → **Clientes con plan**, en la columna Dominio aparece **Asignar**: escribe por ejemplo
+`tunegocio.paquitolife3d.com.mx`, agrega el CNAME en Hostinger (te lo indica ahí mismo) y dale **Revisar**.
+El cliente lo ve en su panel como «Lo estamos activando» y luego «Funcionando».
+
 ## Direcciones viejas
 
 `/mi-qr`, `/mi-cuenta` y `/enlace-no-disponible` ya no son páginas: llevan solas a la página principal con el panel abierto,

@@ -40,7 +40,12 @@ export const PLANS: Plan[] = [
     qrLimit: 50,
     customDomain: true,
     pitch: 'Tus QR con el dominio de tu negocio.',
-    features: ['50 códigos QR editables', 'Con tu propio dominio (ej. qr.tunegocio.com)', 'Al escanear se ve tu marca, no la nuestra', 'Todo lo del plan Negocio'],
+    features: [
+      '50 códigos QR editables',
+      'Con tu propio dominio, si ya lo compraste (ej. qr.tunegocio.com)',
+      '¿No tienes dominio? Te asignamos uno con tu nombre: tunegocio.paquitolife3d.com.mx',
+      'Todo lo del plan Negocio',
+    ],
   },
 ];
 

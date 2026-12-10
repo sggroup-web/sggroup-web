@@ -414,15 +414,30 @@ create policy "custom_domains_read_own" on public.custom_domains
 
 -- Dominio propio para un LOTE de llaveros (lo activa el administrador, aunque ya estén impresos).
 -- Ej. hiciste 20 llaveros para un negocio y después te pide su dominio: qr.negocio.com/<código>.
+-- Un lote puede tener VARIOS dominios: al agregar uno nuevo, los llaveros impresos con el anterior siguen funcionando.
 create table if not exists public.batch_domains (
-  batch text primary key,
-  domain text not null unique,
+  domain text primary key,
+  batch text not null,
   verified boolean not null default false,
   created_at timestamptz not null default now(),
   constraint batch_domains_format check (
     char_length(domain) <= 253 and domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
   )
 );
+-- Actualización: antes era un solo dominio por lote (la llave era el lote).
+do $$
+begin
+  if exists (
+    select 1 from pg_constraint c
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+    where c.conname = 'batch_domains_pkey' and c.conrelid = 'public.batch_domains'::regclass and a.attname = 'batch'
+  ) then
+    alter table public.batch_domains drop constraint batch_domains_pkey;
+    alter table public.batch_domains add constraint batch_domains_pkey primary key (domain);
+  end if;
+end $$;
+alter table public.batch_domains drop constraint if exists batch_domains_domain_key;
+create index if not exists batch_domains_batch_idx on public.batch_domains (batch);
 alter table public.batch_domains enable row level security;
 drop policy if exists "batch_domains_admin_read" on public.batch_domains;
 create policy "batch_domains_admin_read" on public.batch_domains
@@ -627,7 +642,7 @@ drop function if exists public.admin_customers();
 create function public.admin_customers()
 returns table (
   user_id uuid, email text, created_at timestamptz, plan_id text, status text,
-  provider text, next_payment_at timestamptz, qr_count int, domain text
+  provider text, next_payment_at timestamptz, qr_count int, domain text, domain_verified boolean
 )
 language plpgsql stable security definer
 set search_path = ''
@@ -640,7 +655,7 @@ begin
     select u.id, u.email::text, u.created_at, s.plan_id, s.status,
       s.provider, s.next_payment_at,
       (select count(*)::int from public.links l where l.owner_id = u.id),
-      d.domain
+      d.domain, d.verified
     from auth.users u
     left join public.subscriptions s on s.user_id = u.id
     left join public.custom_domains d on d.user_id = u.id

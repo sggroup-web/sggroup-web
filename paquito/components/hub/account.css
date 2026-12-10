@@ -274,3 +274,11 @@
   font-family: var(--display);
   color: var(--blue-ui);
 }
+
+/* Admin: cada dominio de un lote */
+.batch-domain__item {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}

@@ -1,5 +1,7 @@
 // Dominios propios de clientes (plan Marca propia) usando la API de Vercel. SOLO SERVIDOR.
 // VERCEL_API_TOKEN, VERCEL_PROJECT_ID y VERCEL_TEAM_ID van en las variables de entorno de Vercel.
+import { SITE } from './site';
+
 const API = process.env.VERCEL_API_URL ?? 'https://api.vercel.com';
 
 export const isVercelDomainsConfigured = () => Boolean(process.env.VERCEL_API_TOKEN && process.env.VERCEL_PROJECT_ID);
@@ -56,7 +58,8 @@ export async function domainStatus(domain: string): Promise<DomainStatus | null>
     vercel(`/v6/domains/${encodeURIComponent(domain)}/config`),
   ]);
   if (!info.ok) return null;
-  const apex = info.body?.apexName ?? domain;
+  // Subdominios nuestros (krollo.paquitolife3d.com.mx): el dominio raíz es siempre el nuestro.
+  const apex = domain.endsWith(`.${SITE.domain}`) ? SITE.domain : (info.body?.apexName ?? domain);
   const isApex = apex === domain;
   const sub = isApex ? '@' : domain.slice(0, -(apex.length + 1));
   return {

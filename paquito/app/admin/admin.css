@@ -632,3 +632,16 @@
 .pay-setup__item.is-ok span {
   color: #1d6b34;
 }
+
+.customers__domain {
+  display: grid;
+  gap: 6px;
+  min-width: 200px;
+}
+.customers__domain input {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
