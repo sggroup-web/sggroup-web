@@ -111,7 +111,7 @@ function CustomerList() {
               </td>
               <td>{c.qr_count}</td>
               <td>{c.domain ?? '—'}</td>
-              <td>{fmt(c.next_payment_at)}</td>
+              <td>{c.status === 'authorized' ? fmt(c.next_payment_at) : '—'}</td>
               <td>
                 <select
                   aria-label={`Plan de ${c.email}`}
