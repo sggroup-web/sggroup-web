@@ -9,7 +9,7 @@ const LINKS = [
   { href: '#servicios', label: 'Servicios' },
   { href: '#proceso', label: 'Proceso' },
   { href: '#nfc', label: 'NFC y QR' },
-  { href: '#llavero', label: 'Mi llavero' },
+  { href: '#mi-qr', label: 'Mi QR' },
   { href: '#planes', label: 'Planes QR' },
   { href: '#stl', label: 'Archivos STL' },
   { href: '#contacto', label: 'Contacto' },

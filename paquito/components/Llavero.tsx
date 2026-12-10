@@ -1,6 +1,6 @@
 import { Icon } from './Icon';
 import { SITE } from '@/lib/site';
-import { SELF_SERVICE_PATH } from '@/lib/links';
+import { selfServiceUrl } from '@/lib/links';
 import { buildQrSvg } from '@/lib/qr';
 
 const STEPS = [
@@ -12,7 +12,7 @@ const STEPS = [
 /** Sección para quien ya compró un llavero QR/NFC: lo manda directo a configurarlo. */
 export function Llavero() {
   // QR real (se genera al compilar): al escanearlo abre la página para configurar el llavero.
-  const qr = buildQrSvg(`${SITE.url}${SELF_SERVICE_PATH}`, { margin: 0, background: false });
+  const qr = buildQrSvg(`${SITE.url}${selfServiceUrl()}`, { margin: 0, background: false });
 
   return (
     <section id="llavero" className="section llavero" aria-labelledby="llavero-title">
@@ -31,13 +31,13 @@ export function Llavero() {
               </li>
             ))}
           </ol>
-          <a className="btn btn--primary btn--lg" href={SELF_SERVICE_PATH}>
+          <a className="btn btn--primary btn--lg" href="#mi-qr">
             Configura tu llavero QR
             <Icon name="arrow" />
           </a>
         </div>
 
-        <a className="llavero__tag" href={SELF_SERVICE_PATH} aria-label="Configura tu llavero QR">
+        <a className="llavero__tag" href="#mi-qr" aria-label="Configura tu llavero QR">
           <span className="llavero__ring" aria-hidden="true" />
           <span className="llavero__qr" dangerouslySetInnerHTML={{ __html: qr }} />
           <span className="llavero__brand">Paquito life 3D</span>

@@ -30,7 +30,7 @@ export function Planes() {
                 <li key={f}>{f}</li>
               ))}
             </ul>
-            <a className={`btn ${p.featured ? 'btn--primary' : 'btn--ghost'} btn--block`} href={`/mi-cuenta?plan=${p.id}`}>
+            <a className={`btn ${p.featured ? 'btn--primary' : 'btn--ghost'} btn--block`} href={`#mi-qr&plan=${p.id}`}>
               Elegir {p.name}
               <Icon name="arrow" />
             </a>
@@ -40,7 +40,7 @@ export function Planes() {
 
       <p className="planes__note reveal">
         Pago mensual con tarjeta o Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta?{' '}
-        <a href="/mi-cuenta">Entra aquí</a>.
+        <a href="#mi-qr&cuenta">Entra aquí</a>.
       </p>
     </section>
   );

@@ -49,7 +49,7 @@ export function BatchForm({ onCreated, onCancel }: { onCreated: (batch: string) 
     <form className="link-form" onSubmit={submit} noValidate>
       <p className="field--wide admin__muted">
         Cada código tiene su QR y su <strong>PIN</strong>. Tú imprimes los QR y las tarjetitas; el dueño entra a{' '}
-        <strong>/mi-qr</strong> y elige a dónde lleva. Si varios llaveros comparten código (por ejemplo, los de un mismo
+        <strong>Mi QR</strong> y elige a dónde lleva. Si varios llaveros comparten código (por ejemplo, los de un mismo
         negocio), al cambiar uno <strong>cambian todos los de ese código</strong>.
       </p>
       <div className="field">

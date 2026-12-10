@@ -21,19 +21,17 @@ const MESSAGES: Record<string, string> = {
   invalid: 'Ese enlace no es válido. Revísalo e intenta de nuevo.',
 };
 
-export function MyQrApp() {
+/** Contenido de "Tengo un llavero" dentro del panel «Mi QR» de la página principal. */
+export function MyQrApp({ code = '', isNew: isNewProp = false }: { code?: string; isNew?: boolean }) {
   const [creds, setCreds] = useState<Creds | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
-  const [isNew, setIsNew] = useState(false);
-  const [initialCode, setInitialCode] = useState('');
+  const [isNew, setIsNew] = useState(isNewProp);
+  const initialCode = code.toLowerCase();
   const [booting, setBooting] = useState(true);
 
-  // Lee ?c=código (viene del QR) y, si la persona lo pidió, sus datos guardados en este celular.
+  // Código que viene del QR (?c=) y, si la persona lo pidió, sus datos guardados en este celular.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = (params.get('c') ?? '').toLowerCase();
-    setIsNew(params.has('nuevo'));
-    setInitialCode(fromUrl);
+    const fromUrl = initialCode;
 
     let saved: Creds | null = null;
     try {
@@ -54,6 +52,7 @@ export function MyQrApp() {
     } else {
       setBooting(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const signOut = () => {
@@ -64,22 +63,21 @@ export function MyQrApp() {
   };
 
   return (
-    <div className="myqr">
-      <header className="myqr__top">
-        <a href="/" aria-label="Ir a Paquito life 3D">
-          <img src="/brand/logo.webp" alt="Paquito life 3D" width={921} height={402} />
-        </a>
-        {creds && (
+    <div className="myqr__main">
+      {creds && (
+        <div className="hub__bar">
+          <span>
+            Llavero <strong>{creds.code}</strong>
+          </span>
           <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
             Salir
           </button>
-        )}
-      </header>
+        </div>
+      )}
 
-      <main id="contenido" className="myqr__main">
         {!isSupabaseConfigured ? (
           <div className="myqr-card">
-            <h1>Esta función aún no está disponible</h1>
+            <h2>Esta función aún no está disponible</h2>
             <p>Escríbenos por WhatsApp y configuramos tu llavero por ti.</p>
             <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
               Escribir por WhatsApp
@@ -100,7 +98,6 @@ export function MyQrApp() {
             }}
           />
         )}
-      </main>
     </div>
   );
 }
@@ -150,7 +147,7 @@ function Login({
     <>
       <section className="myqr-intro">
         {isNew && <p className="myqr-badge">¡Tu llavero todavía no está configurado!</p>}
-        <h1>Configura tu llavero QR</h1>
+        <h2>Configura tu llavero QR</h2>
         <p>Tú eliges a dónde lleva cuando alguien lo escanea o lo acerca a su celular. Puedes cambiarlo las veces que quieras.</p>
         <ol className="myqr-steps">
           <li>
@@ -255,7 +252,7 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
         <p className="myqr-code">
           Llavero <strong>{creds.code}</strong> · PIN {formatPin(creds.pin)}
         </p>
-        <h1>{info.destination ? 'Cambia a dónde lleva tu llavero' : '¿A dónde quieres que lleve tu llavero?'}</h1>
+        <h2>{info.destination ? 'Cambia a dónde lleva tu llavero' : '¿A dónde quieres que lleve tu llavero?'}</h2>
         <dl className="myqr-now">
           <div>
             <dt>Ahora lleva a</dt>
@@ -288,7 +285,7 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
       </form>
 
       <p className="myqr__muted myqr__small myqr__center">
-        Guarda tu tarjetita: con tu código y PIN puedes cambiarlo cuando quieras en <strong>{SITE.domain}/mi-qr</strong>.
+        Guarda tu tarjetita: con tu código y PIN puedes cambiarlo cuando quieras en <strong>{SITE.domain}</strong> (botón «Mi QR»).
       </p>
     </>
   );

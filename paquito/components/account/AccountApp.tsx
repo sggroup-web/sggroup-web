@@ -20,12 +20,21 @@ export type Subscription = {
 
 const PLAN_KEY = 'paquito-plan-elegido';
 
-export function AccountApp() {
+type AccountProps = {
+  /** Plan elegido en la sección de planes (se recuerda hasta pagar). */
+  plan?: string | null;
+  /** Viene de regresar del pago: revisamos unos segundos hasta que llegue el aviso. */
+  paid?: boolean;
+  /** Abrió el enlace de "olvidé mi contraseña". */
+  recovery?: boolean;
+};
+
+/** Contenido de "Mi cuenta / planes" dentro del panel «Mi QR» de la página principal. */
+export function AccountApp({ plan = null, paid = false, recovery = false }: AccountProps) {
   const [session, setSession] = useState<Session | null>(null);
-  const [state, setState] = useState<'loading' | 'out' | 'in' | 'recovery'>('loading');
+  const [state, setState] = useState<'loading' | 'out' | 'in' | 'recovery'>(recovery ? 'recovery' : 'loading');
 
   useEffect(() => {
-    const plan = new URLSearchParams(window.location.search).get('plan');
     if (planById(plan)) sessionStorage.setItem(PLAN_KEY, plan!);
 
     const supabase = getBrowserSupabase();
@@ -40,30 +49,25 @@ export function AccountApp() {
       else setState((prev) => (prev === 'recovery' && s ? prev : s ? 'in' : 'out'));
     });
     return () => sub.subscription.unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const signOut = () => getBrowserSupabase()?.auth.signOut();
 
   return (
-    <div className="myqr account">
-      <header className="myqr__top">
-        <a href="/" aria-label="Ir a Paquito life 3D">
-          <img src="/brand/logo.webp" alt="Paquito life 3D" width={921} height={402} />
-        </a>
-        {session && state === 'in' && (
-          <div className="account__user">
-            <span>{session.user.email}</span>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
-              Salir
-            </button>
-          </div>
-        )}
-      </header>
+    <div className="myqr__main account__main">
+      {session && state === 'in' && (
+        <div className="hub__bar">
+          <span>{session.user.email}</span>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
+            Salir
+          </button>
+        </div>
+      )}
 
-      <main id="contenido" className="myqr__main account__main">
         {!isSupabaseConfigured ? (
           <div className="myqr-card">
-            <h1>Esta función aún no está disponible</h1>
+            <h2>Esta función aún no está disponible</h2>
             <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
               Escribir por WhatsApp
             </a>
@@ -73,11 +77,10 @@ export function AccountApp() {
         ) : state === 'recovery' ? (
           <NewPassword onDone={() => setState('in')} />
         ) : state === 'in' && session ? (
-          <Account session={session} />
+          <Account session={session} paid={paid} />
         ) : (
           <AuthForm />
         )}
-      </main>
     </div>
   );
 }
@@ -118,7 +121,7 @@ function AuthForm() {
     if (mode !== 'forgot' && password.length < 8) return setError('La contraseña debe tener al menos 8 caracteres.');
 
     const supabase = getBrowserSupabase()!;
-    const back = `${window.location.origin}/mi-cuenta`;
+    const back = `${window.location.origin}/?cuenta=1`;
     setBusy(true);
     setError('');
     setInfo('');
@@ -142,7 +145,7 @@ function AuthForm() {
   return (
     <>
       <section className="myqr-intro">
-        <h1>Tus QR editables</h1>
+        <h2>Tus QR editables</h2>
         <p>Crea tus códigos QR, ponlos donde quieras y cambia a dónde llevan cuando quieras, sin volver a imprimirlos.</p>
         {chosen && (
           <p className="myqr-badge">
@@ -226,7 +229,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="myqr-card" onSubmit={submit} noValidate>
-      <h1>Crea tu nueva contraseña</h1>
+      <h2>Crea tu nueva contraseña</h2>
       <div className="field">
         <label htmlFor={`${id}-pass`}>Nueva contraseña</label>
         <input id={`${id}-pass`} name="password" type="password" autoComplete="new-password" minLength={8} required />
@@ -246,7 +249,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
 // ——— Cuenta del cliente ———
 
-function Account({ session }: { session: Session }) {
+function Account({ session, paid }: { session: Session; paid: boolean }) {
   const supabase = getBrowserSupabase()!;
   const uid = session.user.id;
   const [sub, setSub] = useState<Subscription | null>(null);
@@ -283,7 +286,7 @@ function Account({ session }: { session: Session }) {
 
   // Al volver de Mercado Pago (?pago=1) el aviso de pago puede tardar unos segundos: revisamos varias veces.
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('pago')) return;
+    if (!paid) return;
     setWaitingPayment(true);
     let tries = 0;
     const timer = setInterval(async () => {
@@ -292,11 +295,10 @@ function Account({ session }: { session: Session }) {
       if (s?.status === 'authorized' || tries >= 15) {
         clearInterval(timer);
         setWaitingPayment(false);
-        window.history.replaceState(null, '', '/mi-cuenta');
       }
     }, 4000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, paid]);
 
   if (!loaded) return <p className="myqr__muted">Cargando tu cuenta…</p>;
   if (loadError)
@@ -379,9 +381,9 @@ function PlanStatus({
       {active ? (
         <>
           <p className="eyebrow">Tu plan</p>
-          <h1 id="plan-title">
+          <h2 id="plan-title">
             {plan.name} <span className="account-plan__state account-plan__state--ok">Activo</span>
-          </h1>
+          </h2>
           <dl className="myqr-now">
             <div>
               <dt>Códigos QR</dt>
@@ -423,7 +425,7 @@ function PlanStatus({
         </>
       ) : (
         <>
-          <h1 id="plan-title">{waiting ? 'Estamos confirmando tu pago…' : 'Elige tu plan'}</h1>
+          <h2 id="plan-title">{waiting ? 'Estamos confirmando tu pago…' : 'Elige tu plan'}</h2>
           {waiting ? (
             <p className="myqr__muted">Esto tarda unos segundos. No cierres esta página.</p>
           ) : sub?.status === 'pending' ? (

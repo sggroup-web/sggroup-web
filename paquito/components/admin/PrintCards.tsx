@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
-import { SELF_SERVICE_PATH, formatPin, type LinkRow } from '@/lib/links';
+import { formatPin, selfServiceUrl, type LinkRow } from '@/lib/links';
 import { buildQrSvg } from '@/lib/qr';
 import { SITE } from '@/lib/site';
 import { itemNumber } from './BatchView';
@@ -66,7 +66,7 @@ export function PrintCards() {
               <p className="pcard__title">Configura tu llavero</p>
               <ol>
                 <li>
-                  Escanea el código o entra a <strong>{SITE.domain}/mi-qr</strong>
+                  Escanea el código o entra a <strong>{SITE.domain}</strong> → «Mi QR»
                 </li>
                 <li>Escribe tu código y PIN</li>
                 <li>Elige a dónde lleva tu llavero</li>
@@ -85,7 +85,7 @@ export function PrintCards() {
             <div className="pcard__side">
               <span
                 className="pcard__qr"
-                dangerouslySetInnerHTML={{ __html: buildQrSvg(`${SITE.url}${SELF_SERVICE_PATH}?c=${l.code}`, { margin: 0, background: false }) }}
+                dangerouslySetInnerHTML={{ __html: buildQrSvg(`${SITE.url}${selfServiceUrl(l.code)}`, { margin: 0, background: false }) }}
               />
               <span className="pcard__num">#{itemNumber(l.title)}</span>
               {l.copies > 1 && <span className="pcard__copies">{l.copies} llaveros</span>}

@@ -40,6 +40,8 @@ export async function POST(request: Request) {
 
   const { data: taken } = await db.from('custom_domains').select('user_id').eq('domain', domain).maybeSingle();
   if (taken && taken.user_id !== user.id) return json({ error: 'in_use' }, 409);
+  const { data: batchTaken } = await db.from('batch_domains').select('batch').eq('domain', domain).maybeSingle();
+  if (batchTaken) return json({ error: 'in_use' }, 409);
 
   const added = await addDomain(domain);
   if (!added.ok) return json({ error: added.reason }, added.reason === 'in_use' ? 409 : 502);

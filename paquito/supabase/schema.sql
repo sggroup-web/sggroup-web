@@ -412,6 +412,22 @@ drop policy if exists "custom_domains_read_own" on public.custom_domains;
 create policy "custom_domains_read_own" on public.custom_domains
   for select to authenticated using (user_id = auth.uid() or public.is_admin());
 
+-- Dominio propio para un LOTE de llaveros (lo activa el administrador, aunque ya estén impresos).
+-- Ej. hiciste 20 llaveros para un negocio y después te pide su dominio: qr.negocio.com/<código>.
+create table if not exists public.batch_domains (
+  batch text primary key,
+  domain text not null unique,
+  verified boolean not null default false,
+  created_at timestamptz not null default now(),
+  constraint batch_domains_format check (
+    char_length(domain) <= 253 and domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
+  )
+);
+alter table public.batch_domains enable row level security;
+drop policy if exists "batch_domains_admin_read" on public.batch_domains;
+create policy "batch_domains_admin_read" on public.batch_domains
+  for select to authenticated using (public.is_admin());
+
 -- Cuántos QR puede tener un cliente ahora mismo (0 si no tiene plan activo).
 create or replace function public.customer_qr_limit(p_user uuid)
 returns int
@@ -515,11 +531,17 @@ begin
     return;
   end if;
 
-  -- En un dominio propio solo funcionan los QR de ese cliente, y solo con el plan Marca propia.
+  -- En un dominio propio solo funcionan los QR de ese dueño: los de un cliente con plan Marca propia,
+  -- o los de un lote de llaveros al que el administrador le activó ese dominio.
   if p_host is not null and not (
-    l.owner_id is not null
-    and exists (select 1 from public.custom_domains d where d.domain = lower(p_host) and d.user_id = l.owner_id)
-    and public.customer_has_domain_plan(l.owner_id)
+    (
+      l.owner_id is not null
+      and exists (select 1 from public.custom_domains d where d.domain = lower(p_host) and d.user_id = l.owner_id)
+      and public.customer_has_domain_plan(l.owner_id)
+    ) or (
+      l.owner_id is null and l.batch is not null
+      and exists (select 1 from public.batch_domains b where b.domain = lower(p_host) and b.batch = l.batch)
+    )
   ) then
     return;
   end if;
@@ -648,7 +670,8 @@ begin
 end;
 $$;
 
-revoke all on public.plans, public.subscriptions, public.custom_domains from anon, authenticated;
+revoke all on public.plans, public.subscriptions, public.custom_domains, public.batch_domains from anon, authenticated;
+grant select on public.batch_domains to authenticated;
 grant select on public.plans to anon, authenticated;
 grant select on public.subscriptions, public.custom_domains to authenticated;
 revoke all on function public.resolve_link(text, text, text, text) from public;
@@ -663,7 +686,7 @@ grant execute on function public.admin_customers() to authenticated;
 revoke all on function public.admin_set_plan(uuid, text) from public, anon;
 grant execute on function public.admin_set_plan(uuid, text) to authenticated;
 -- El servidor (rutas /api con la secret key) usa estas tablas y funciones.
-grant select, insert, update, delete on public.plans, public.subscriptions, public.custom_domains to service_role;
+grant select, insert, update, delete on public.plans, public.subscriptions, public.custom_domains, public.batch_domains to service_role;
 grant execute on function public.customer_has_domain_plan(uuid) to service_role;
 
 

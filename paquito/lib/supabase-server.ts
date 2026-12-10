@@ -24,3 +24,12 @@ export async function getRequestUser(request: Request): Promise<User | null> {
 export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
+
+/** El usuario de la petición, solo si es administrador (tabla admins). */
+export async function getRequestAdmin(request: Request) {
+  const user = await getRequestUser(request);
+  const db = getServiceSupabase();
+  if (!user || !db) return null;
+  const { data } = await db.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  return data ? user : null;
+}

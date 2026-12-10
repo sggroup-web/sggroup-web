@@ -21,17 +21,34 @@ const ERRORS: Record<string, string> = {
   domains_off: 'La conexión automática de dominios todavía no está activada. Escríbenos por WhatsApp y lo conectamos por ti.',
 };
 
-/** Plan Marca propia: el cliente conecta su dominio (ej. qr.sunegocio.com) para que sus QR lo usen. */
+const BATCH_ERRORS: Record<string, string> = {
+  invalid: 'Ese dominio no es válido. Escríbelo así: qr.negocio.com',
+  in_use: 'Ese dominio ya está conectado en otro lote, en la cuenta de un cliente o en otro sitio.',
+  domains_off: 'Falta activar la conexión de dominios: agrega VERCEL_API_TOKEN y VERCEL_PROJECT_ID en Vercel (ver docs/PLANES-QR.md).',
+  server_key: 'Falta la clave secreta de Supabase en Vercel (SUPABASE_SECRET_KEY).',
+  auth: 'Tu sesión expiró. Vuelve a entrar al panel.',
+};
+
+/**
+ * Dominio propio (ej. qr.sunegocio.com) para que los QR lo usen.
+ * - Cliente con plan Marca propia: /api/dominio.
+ * - Administrador, para un lote de llaveros (batch): /api/lote-dominio.
+ */
 export function DomainPanel({
   session,
   initial,
   onChanged,
+  batch,
 }: {
   session: Session;
   initial: DomainRow | null;
   onChanged: () => Promise<unknown>;
+  batch?: string;
 }) {
   const id = useId();
+  const forBatch = batch !== undefined;
+  const url = forBatch ? `/api/lote-dominio?lote=${encodeURIComponent(batch)}` : '/api/dominio';
+  const errors = forBatch ? { ...ERRORS, ...BATCH_ERRORS } : ERRORS;
   const [domain, setDomain] = useState(initial?.domain ?? null);
   const [status, setStatus] = useState<Status | null>(null);
   const [input, setInput] = useState('');
@@ -40,14 +57,14 @@ export function DomainPanel({
 
   const check = useCallback(async () => {
     setBusy(true);
-    const r = await api(session, '/api/dominio');
+    const r = await api(session, url);
     setBusy(false);
-    if (!r.ok) return setError(ERRORS[String(r.body.error)] ?? 'No pudimos revisar tu dominio. Intenta de nuevo.');
+    if (!r.ok) return setError(errors[String(r.body.error)] ?? 'No pudimos revisar tu dominio. Intenta de nuevo.');
     setError('');
     setDomain((r.body.domain as string) ?? null);
     setStatus((r.body.status as Status) ?? null);
     if ((r.body.status as Status | null)?.ready !== initial?.verified) await onChanged();
-  }, [session, initial?.verified, onChanged]);
+  }, [session, url, initial?.verified, onChanged]);
 
   useEffect(() => {
     if (initial?.domain) check();
@@ -58,12 +75,12 @@ export function DomainPanel({
   const connect = async (e: React.FormEvent) => {
     e.preventDefault();
     const d = normalizeDomain(input);
-    if (!d) return setError(ERRORS.invalid);
+    if (!d) return setError(errors.invalid);
     setBusy(true);
     setError('');
-    const r = await api(session, '/api/dominio', { method: 'POST', body: JSON.stringify({ domain: d }) });
+    const r = await api(session, url, { method: 'POST', body: JSON.stringify({ domain: d, batch }) });
     setBusy(false);
-    if (!r.ok) return setError(ERRORS[String(r.body.error)] ?? 'No pudimos conectar tu dominio. Intenta de nuevo.');
+    if (!r.ok) return setError(errors[String(r.body.error)] ?? 'No pudimos conectar tu dominio. Intenta de nuevo.');
     setDomain(r.body.domain as string);
     setStatus(r.body.status as Status);
     setInput('');
@@ -73,7 +90,7 @@ export function DomainPanel({
   const remove = async () => {
     if (!confirm(`¿Quitar ${domain}? Los QR impresos con ese dominio dejarán de funcionar.`)) return;
     setBusy(true);
-    const r = await api(session, '/api/dominio', { method: 'DELETE' });
+    const r = await api(session, url, { method: 'DELETE' });
     setBusy(false);
     if (!r.ok) return setError('No pudimos quitar el dominio. Intenta de nuevo.');
     setDomain(null);
@@ -82,24 +99,34 @@ export function DomainPanel({
   };
 
   return (
-    <section className="myqr-card account-domain" aria-labelledby="domain-title">
-      <h2 id="domain-title" className="account__h2">
-        Tu dominio propio
+    <section className="myqr-card account-domain" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} className="account__h2">
+        {forBatch ? 'Dominio propio del cliente' : 'Tu dominio propio'}
       </h2>
 
       {!domain ? (
         <form onSubmit={connect} noValidate className="account-domain__form">
-          <p className="myqr__muted">
-            Así tus QR se ven como <strong>qr.tunegocio.com/menu</strong> en lugar de nuestra dirección. Necesitas tener un dominio
-            (lo compras en GoDaddy, Hostinger, Google, etc.). Te recomendamos usar un subdominio como <strong>qr.</strong>
-          </p>
+          {forBatch ? (
+            <p className="myqr__muted">
+              Si el cliente de este lote quiere que sus QR usen su dominio (ej. <strong>qr.negocio.com</strong>), escríbelo aquí.
+              Puedes hacerlo aunque los llaveros ya estén impresos: los que ya imprimiste siguen funcionando con{' '}
+              <strong>paquitolife3d.com.mx</strong> (esa dirección va dentro del QR y no se puede cambiar), y los que imprimas
+              de nuevo o el NFC que vuelvas a grabar usarán su dominio.
+            </p>
+          ) : (
+            <p className="myqr__muted">
+              Así tus QR se ven como <strong>qr.tunegocio.com/menu</strong> en lugar de nuestra dirección. Necesitas tener un
+              dominio (lo compras en GoDaddy, Hostinger, Google, etc.). Te recomendamos usar un subdominio como{' '}
+              <strong>qr.</strong>
+            </p>
+          )}
           <div className="field">
             <label htmlFor={`${id}-domain`}>Dominio</label>
             <input
               id={`${id}-domain`}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="qr.tunegocio.com"
+              placeholder={forBatch ? 'qr.negocio.com' : 'qr.tunegocio.com'}
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
@@ -122,16 +149,24 @@ export function DomainPanel({
           </p>
 
           {status?.ready ? (
-            <p className="myqr__muted">
-              ¡Listo! Tus QR ya usan <strong>{domain}</strong>. Descárgalos de nuevo para imprimir la versión con tu dominio (los que ya
-              imprimiste con nuestra dirección siguen funcionando).
-            </p>
+            forBatch ? (
+              <p className="myqr__muted">
+                ¡Listo! Los llaveros de este lote ya funcionan en <strong>{domain}</strong>. Vuelve a descargar el .zip para
+                imprimir los QR con su dominio y graba ese enlace en el NFC. Los que ya imprimiste con paquitolife3d.com.mx siguen
+                funcionando igual.
+              </p>
+            ) : (
+              <p className="myqr__muted">
+                ¡Listo! Tus QR ya usan <strong>{domain}</strong>. Descárgalos de nuevo para imprimir la versión con tu dominio (los
+                que ya imprimiste con nuestra dirección siguen funcionando).
+              </p>
+            )
           ) : (
             status && (
               <>
                 <p className="myqr__muted">
-                  Entra a donde compraste tu dominio, busca <strong>DNS</strong> y agrega este registro. Puede tardar desde unos
-                  minutos hasta unas horas en funcionar.
+                  {forBatch ? 'Pídele al cliente (o entra tú) a' : 'Entra a'} donde se compró el dominio, busca{' '}
+                  <strong>DNS</strong> y agrega este registro. Puede tardar desde unos minutos hasta unas horas en funcionar.
                 </p>
                 <table className="account-dns">
                   <thead>
@@ -166,14 +201,16 @@ export function DomainPanel({
                 {busy ? 'Revisando…' : 'Ya lo agregué, revisar'}
               </button>
             )}
-            <a
-              className="btn btn--ghost btn--sm"
-              href={waLink(`Hola Paquito life 3D, necesito ayuda para conectar mi dominio ${domain}.`)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Pedir ayuda
-            </a>
+            {!forBatch && (
+              <a
+                className="btn btn--ghost btn--sm"
+                href={waLink(`Hola Paquito life 3D, necesito ayuda para conectar mi dominio ${domain}.`)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Pedir ayuda
+              </a>
+            )}
             <button type="button" className="btn btn--ghost btn--sm account__danger" onClick={remove} disabled={busy}>
               Quitar dominio
             </button>

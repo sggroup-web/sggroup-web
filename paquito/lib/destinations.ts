@@ -1,7 +1,7 @@
 import { normalizeDestination } from './links';
 
 /**
- * Tipos de destino que el comprador puede elegir en /mi-qr.
+ * Tipos de destino que el comprador puede elegir en el panel «Mi QR».
  * Cada uno sabe convertir lo que escribe la persona (número, @usuario o enlace) en un enlace https,
  * y al revés: leer un enlace guardado para mostrarlo de nuevo en el formulario.
  */

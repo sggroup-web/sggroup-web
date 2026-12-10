@@ -129,7 +129,7 @@ Ideal para hacer, por ejemplo, 100 llaveros iguales y que cada comprador elija a
 
 **El comprador:**
 
-1. Escanea su llavero (o entra a **paquitolife3d.com.mx/mi-qr**, o al botón "Configura tu llavero QR" de la página).
+1. Escanea su llavero (o entra a **paquitolife3d.com.mx** y toca **«Mi QR»**: se abre un panel encima de la página, sin cambiar de página).
 2. Como todavía no está configurado, se abre la página con su código ya escrito. Pone su **PIN** de la tarjetita.
 3. Elige **WhatsApp, Instagram, TikTok, Facebook u otro enlace** y guarda. Lo puede cambiar cuando quiera.
 

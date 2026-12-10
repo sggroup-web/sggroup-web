@@ -1,19 +1,12 @@
 import { SITE } from '@/lib/site';
-import { getRequestUser, getServiceSupabase, json } from '@/lib/supabase-server';
+import { getRequestAdmin, getServiceSupabase, json } from '@/lib/supabase-server';
 import { getSetting, isStripeConfigured, setupStripe, stripeMode } from '@/lib/stripe';
 import { isMercadoPagoConfigured } from '@/lib/mercadopago';
 import { isVercelDomainsConfigured } from '@/lib/vercel-domains';
 
 export const dynamic = 'force-dynamic';
 
-/** Solo el administrador. */
-async function requireAdmin(request: Request) {
-  const user = await getRequestUser(request);
-  const db = getServiceSupabase();
-  if (!user || !db) return null;
-  const { data } = await db.from('admins').select('user_id').eq('user_id', user.id).maybeSingle();
-  return data ? user : null;
-}
+const requireAdmin = getRequestAdmin;
 
 // GET → qué está configurado (para el cuadro "Pagos" del panel).
 export async function GET(request: Request) {

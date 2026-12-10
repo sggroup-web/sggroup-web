@@ -149,7 +149,7 @@ export async function setupStripe(siteUrl: string) {
 
   const portal = await stripe<{ id: string }>('POST', '/v1/billing_portal/configurations', {
     business_profile: { headline: 'Paquito life 3D · tu plan de QR' },
-    default_return_url: `${siteUrl}/mi-cuenta`,
+    default_return_url: `${siteUrl}/?cuenta=1`,
     features: {
       payment_method_update: { enabled: true },
       invoice_history: { enabled: true },

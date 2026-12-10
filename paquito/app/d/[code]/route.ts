@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
 import { CODE_PATTERN } from '@/lib/links';
 import { isMainHost } from '@/lib/domains';
+import { SITE } from '@/lib/site';
+import { selfServiceUrl } from '@/lib/links';
 
 // QR en el dominio propio de un cliente (plan Marca propia): qr.sunegocio.com/<código> → destino.
 // Llega aquí por proxy.ts. Solo resuelve QR que pertenecen al dueño de ese dominio.
@@ -30,7 +32,14 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/d/[code]'>) 
   });
   if (error) console.error('resolve_link (dominio)', error.message);
 
-  const destination: unknown = Array.isArray(data) ? data[0]?.destination : null;
+  const row = Array.isArray(data) ? data[0] : null;
+  // Llavero de un lote con dominio propio que todavía no se configura: se configura en nuestra página.
+  if (row?.setup === true) {
+    const res = NextResponse.redirect(`${SITE.url}${selfServiceUrl(code, true)}`, 302);
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
+  }
+  const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return home(request);
 
   const res = NextResponse.redirect(destination, 302);

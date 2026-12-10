@@ -1,12 +1,13 @@
 'use client';
 
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useCallback, useMemo, useState } from 'react';
 import { strToU8, zipSync } from 'fflate';
 import { formatPin, shortUrl } from '@/lib/links';
 import { describeDestination } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
 import { LinkCard } from './LinkCard';
+import { BatchDomain } from './BatchDomain';
 
 /** Número del llavero dentro del lote: "Llaveros diciembre #007" → "007". */
 export function itemNumber(title: string) {
@@ -28,6 +29,11 @@ function slug(text: string) {
 
 export function BatchView({ batch, links, onChanged }: { batch: string; links: LinkWithStats[]; onChanged: () => Promise<void> }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Dominio propio del cliente (si ya funciona): los QR que se descarguen a partir de ahora lo usan.
+  const [domain, setDomain] = useState<string | null>(null);
+  const onDomain = useCallback((d: string | null) => setDomain(d), []);
+  const qrUrl = (code: string, source: 'qr' | 'nfc' = 'qr') =>
+    domain ? `https://${domain}/${code}${source === 'nfc' ? '?n' : ''}` : shortUrl(code, source);
 
   const stats = useMemo(
     () => ({
@@ -45,15 +51,15 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
     for (const l of links) {
       const n = itemNumber(l.title) || l.code;
       // "x5" en el nombre = imprime este QR en 5 llaveros.
-      files[`qr-impresion-3d/${n}-${l.code}${l.copies > 1 ? `-x${l.copies}` : ''}.svg`] = strToU8(buildQrSvg(shortUrl(l.code, 'qr'), { background: false }));
+      files[`qr-impresion-3d/${n}-${l.code}${l.copies > 1 ? `-x${l.copies}` : ''}.svg`] = strToU8(buildQrSvg(qrUrl(l.code), { background: false }));
       rows.push(
         [
           n,
           l.code,
           formatPin(l.pin ?? ''),
           String(l.copies),
-          shortUrl(l.code, 'qr'),
-          shortUrl(l.code, 'nfc'),
+          qrUrl(l.code),
+          qrUrl(l.code, 'nfc'),
           !l.active ? 'en pausa' : l.destination ? 'configurado' : 'sin configurar',
           l.destination ?? '',
         ]
@@ -86,6 +92,13 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
         </div>
       </header>
 
+      <BatchDomain batch={batch} onDomain={onDomain} />
+      {domain && (
+        <p className="admin__muted">
+          Los QR y enlaces NFC que descargues ahora usan <strong>{domain}</strong>.
+        </p>
+      )}
+
       <details className="link-card__help batch__help">
         <summary>¿Cómo los preparo?</summary>
         <ol>
@@ -99,7 +112,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
           </li>
           <li>Si llevan NFC, graba en cada etiqueta su “enlace NFC” (está en la hoja y en “Ver”).</li>
           <li>
-            El comprador escanea su llavero → como aún no está configurado, se abre <strong>/mi-qr</strong> con su código ya
+            El comprador escanea su llavero → como aún no está configurado, se abre <strong>Mi QR</strong> con su código ya
             escrito → pone su PIN y elige a dónde lleva.
           </li>
         </ol>

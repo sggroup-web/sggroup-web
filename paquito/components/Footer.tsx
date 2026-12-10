@@ -26,11 +26,8 @@ export function Footer() {
         <span>
           © {new Date().getFullYear()} {SITE.name}
         </span>
-        <a href="/mi-qr" className="site-footer__link">
-          ¿Tienes un llavero QR? Configúralo aquí
-        </a>
-        <a href="/mi-cuenta" className="site-footer__link">
-          Mi cuenta de QR
+        <a href="#mi-qr" className="site-footer__link">
+          Mi QR: configura tu llavero o entra a tu cuenta
         </a>
         <span>{SITE.domain}</span>
       </div>

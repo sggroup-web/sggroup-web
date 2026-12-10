@@ -38,8 +38,8 @@ export async function POST(request: Request) {
             planId: row.id,
             planName: row.name,
             amountMxn: row.price_mxn,
-            successUrl: `${SITE.url}/mi-cuenta?pago=1`,
-            cancelUrl: `${SITE.url}/mi-cuenta`,
+            successUrl: `${SITE.url}/?pago=1`,
+            cancelUrl: `${SITE.url}/?cuenta=1`,
           })
         : (
             await createPreapproval({
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
               amount: row.price_mxn,
               payerEmail: user.email,
               externalReference: makeReference(user.id, row.id),
-              backUrl: `${SITE.url}/mi-cuenta?pago=1`,
+              backUrl: `${SITE.url}/?pago=1`,
             })
           ).init_point;
     if (!url) throw new Error('El proveedor de pago no devolvió el enlace');

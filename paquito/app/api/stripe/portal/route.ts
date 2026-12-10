@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   if (sub?.provider !== 'stripe' || !sub.external_id) return json({ error: 'not_stripe' }, 409);
   try {
     const s = await getSubscription(sub.external_id);
-    return json({ url: await billingPortal(s.customer, `${SITE.url}/mi-cuenta`) });
+    return json({ url: await billingPortal(s.customer, `${SITE.url}/?cuenta=1`) });
   } catch (e) {
     console.error('portal stripe', e);
     return json({ error: 'stripe' }, 502);

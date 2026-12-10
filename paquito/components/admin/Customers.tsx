@@ -29,7 +29,7 @@ const PROVIDER = { stripe: 'Tarjeta (Stripe)', mercadopago: 'Mercado Pago' } as 
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
-/** Clientes que crearon cuenta en /mi-cuenta, con su plan. Permite activar un plan a mano (pago en efectivo, cortesía…). */
+/** Clientes que crearon cuenta en «Mi QR», con su plan. Permite activar un plan a mano (pago en efectivo, cortesía…). */
 export function Customers() {
   return (
     <div className="customers">
@@ -77,7 +77,7 @@ function CustomerList() {
     return (
       <div className="admin-card">
         <p className="admin__muted">
-          Todavía no hay clientes. Cuando alguien cree su cuenta en <strong>/mi-cuenta</strong> aparecerá aquí.
+          Todavía no hay clientes. Cuando alguien cree su cuenta en <strong>Mi QR</strong> (página principal) aparecerá aquí.
         </p>
       </div>
     );

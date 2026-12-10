@@ -1,21 +1,7 @@
-/* Página /mi-cuenta — panel del cliente con plan. Usa las clases de mi-qr.css y globals.css. */
+/* Panel «Mi QR» → Mi cuenta / planes: clientes con plan. Usa las clases de myqr.css y globals.css. */
 
 .account__main {
   max-width: 760px;
-}
-.account__user {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.account__user span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
 }
 .account__h2 {
   font-size: 1.4rem;
@@ -67,7 +53,7 @@
   box-shadow: 0 1px 0 var(--line), 0 0 0 1.5px var(--ink);
 }
 
-.account-plan h1 {
+.account-plan h2 {
   font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2rem);
   display: flex;
   flex-wrap: wrap;

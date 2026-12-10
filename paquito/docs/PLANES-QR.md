@@ -1,6 +1,6 @@
 # Planes de QR para clientes
 
-Los clientes crean su cuenta en **paquitolife3d.com.mx/mi-cuenta**, pagan su plan mes con mes
+Los clientes crean su cuenta en **paquitolife3d.com.mx** (botón **«Mi QR» → Mi cuenta y planes**; no hay páginas aparte, solo `/admin`), pagan su plan mes con mes
 **con tarjeta (Stripe)** o **con Mercado Pago**, y crean sus propios QR editables.
 Solo aparecen los botones de pago que ya tengan sus claves en Vercel; si no hay ninguno, se muestra "escríbenos por WhatsApp". La sección **Planes QR** de la página principal los lleva ahí.
 
@@ -27,7 +27,7 @@ Para cambiar un precio o límite se cambia en **dos lugares**: la tabla `plans` 
 
 ### 1. Cuentas de clientes (Supabase)
 1. Supabase → **Authentication → Sign In / Providers → Email**: activa **"Allow new users to sign up"** y deja activado **"Confirm email"**.
-2. **Authentication → URL Configuration**: Site URL `https://paquitolife3d.com.mx` y en Redirect URLs agrega `https://paquitolife3d.com.mx/mi-cuenta`.
+2. **Authentication → URL Configuration**: Site URL `https://paquitolife3d.com.mx` y en Redirect URLs agrega `https://paquitolife3d.com.mx/**`.
 3. Recomendado: **Authentication → Emails → SMTP Settings**. El correo gratis de Supabase solo manda unos pocos correos por hora.
    Por ejemplo, Resend o Brevo tienen planes gratis.
 
@@ -44,7 +44,7 @@ Supabase → **Project Settings → API Keys → Secret keys**. Copia la secret 
    - la página "Cambiar mi tarjeta".
 
    El secreto del aviso se guarda en la tabla privada `app_settings`, que nadie puede leer desde la página.
-3. Prueba en **/mi-cuenta** pagando con la tarjeta 4242 4242 4242 4242 (fecha futura y cualquier CVC).
+3. Prueba en **Mi QR → Mi cuenta y planes** pagando con la tarjeta 4242 4242 4242 4242 (fecha futura y cualquier CVC).
 4. Para cobrar de verdad, cambia `STRIPE_SECRET_KEY` por la clave real (`sk_live_…`), haz Redeploy y vuelve a presionar
    el botón **"Conectar Stripe"**.
 
@@ -78,3 +78,20 @@ El cliente escribe su dominio en su cuenta y el sitio lo da de alta solo. Despu�
 - Solo el servidor marca un plan como pagado, y solo después de revisar la firma del aviso y preguntarle a Stripe o Mercado Pago el estado real.
 - Los datos de la tarjeta nunca pasan por tu página: se escriben en la página segura de Stripe o de Mercado Pago.
 - En el dominio de un cliente solo funcionan los QR de ese cliente.
+
+## Dominio propio para un lote de llaveros (desde /admin)
+
+Si hiciste un lote (ej. 20 llaveros para un negocio) y después el cliente quiere su dominio:
+
+1. En **/admin** abre el lote → **Activar dominio propio del cliente** → escribe su dominio (ej. `qr.negocio.com`).
+2. El panel muestra el registro DNS que hay que agregar donde se compró el dominio. Cuando esté, toca **Ya lo agregué, revisar**.
+3. Cuando diga **Funcionando**, vuelve a descargar el .zip: los QR y enlaces NFC nuevos ya traen su dominio.
+
+Importante: los llaveros que **ya imprimiste** traen `paquitolife3d.com.mx` dentro del QR (no se puede cambiar algo impreso),
+pero **siguen funcionando igual**. Solo los que imprimas de nuevo, o el NFC que vuelvas a grabar, usarán el dominio del cliente.
+No requiere que el cliente tenga plan; usa las mismas claves de Vercel que los dominios de clientes.
+
+## Direcciones viejas
+
+`/mi-qr`, `/mi-cuenta` y `/enlace-no-disponible` ya no son páginas: llevan solas a la página principal con el panel abierto,
+así las tarjetitas y QR que ya están impresos siguen funcionando.

@@ -1,22 +1,5 @@
-/* Página /mi-qr — el comprador configura su llavero. Reutiliza tokens, botones y campos de globals.css */
+/* Panel «Mi QR» (página principal): llaveros con código + PIN. Usa tokens, botones y campos de globals.css */
 
-.myqr {
-  min-height: 100svh;
-  background: var(--paper);
-}
-.myqr__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px var(--gutter);
-  border-bottom: 1px solid var(--line);
-  background: rgba(247, 247, 244, 0.94);
-}
-.myqr__top img {
-  height: 40px;
-  width: auto;
-}
 .myqr__main {
   max-width: 560px;
   margin: 0 auto;
@@ -51,7 +34,7 @@
   display: grid;
   gap: 12px;
 }
-.myqr-intro h1 {
+.myqr-intro h2 {
   font-size: clamp(1.8rem, 1.3rem + 2.4vw, 2.4rem);
   line-height: 1.1;
 }
@@ -111,7 +94,7 @@
   background: var(--white);
   box-shadow: 6px 6px 0 var(--blue-deep);
 }
-.myqr-card h1 {
+.myqr-card h2 {
   font-size: 1.5rem;
 }
 .myqr-card .field input {

@@ -12,7 +12,7 @@ const KIND_ICON: Record<DestinationKind, 'whatsapp' | 'instagram' | 'tiktok' | '
   link: 'arrow',
 };
 
-/** Elegir a dónde lleva un QR: WhatsApp, Instagram, TikTok, Facebook u otro enlace. Lo usan /mi-qr y /mi-cuenta. */
+/** Elegir a dónde lleva un QR: WhatsApp, Instagram, TikTok, Facebook u otro enlace. Lo usan los llaveros y las cuentas con plan del panel «Mi QR». */
 export function DestinationFields({
   draft,
   onChange,
