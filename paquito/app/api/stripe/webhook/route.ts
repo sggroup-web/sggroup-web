@@ -1,16 +1,16 @@
 import { json } from '@/lib/supabase-server';
 import { syncSubscription } from '@/lib/billing';
-import { getSubscription, isStripeConfigured, mapStatus, nextPayment, verifyStripeSignature } from '@/lib/stripe';
+import { getSubscription, isStripeConfigured, mapStatus, nextPayment, verifyStripeSignature, webhookSecret } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
 
-// Stripe avisa aquí cada cambio de una suscripción. Configúralo en Stripe → Desarrolladores → Webhooks:
-//   https://paquitolife3d.com.mx/api/stripe/webhook
-//   eventos: checkout.session.completed, customer.subscription.created, customer.subscription.updated,
-//            customer.subscription.deleted, invoice.paid, invoice.payment_failed
+// Stripe avisa aquí cada cambio de una suscripción. Se configura solo con el botón "Conectar Stripe"
+// del panel /admin (o a mano en Stripe → Desarrolladores → Webhooks, con los eventos de WEBHOOK_EVENTS).
 export async function POST(request: Request) {
   const payload = await request.text();
-  if (!verifyStripeSignature(payload, request.headers.get('stripe-signature'))) return json({ error: 'signature' }, 400);
+  if (!verifyStripeSignature(payload, request.headers.get('stripe-signature'), await webhookSecret())) {
+    return json({ error: 'signature' }, 400);
+  }
   if (!isStripeConfigured()) return json({ error: 'payments_off' }, 503);
 
   let event: { type?: string; data?: { object?: Record<string, unknown> } };

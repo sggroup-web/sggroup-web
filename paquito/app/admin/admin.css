@@ -594,3 +594,41 @@
   font-weight: 700;
   color: #1567d8;
 }
+
+/* Cuadro "Cobros" (pestaña Clientes con plan) */
+.customers {
+  display: grid;
+  gap: 20px;
+}
+.pay-setup {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.pay-setup__badge {
+  margin-left: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #dff3e4;
+  color: #1d6b34;
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+.pay-setup__list {
+  display: grid;
+  gap: 6px;
+}
+.pay-setup__item {
+  color: var(--muted);
+}
+.pay-setup__item span {
+  display: inline-block;
+  width: 1.2em;
+  font-weight: 700;
+}
+.pay-setup__item.is-ok {
+  color: var(--ink);
+}
+.pay-setup__item.is-ok span {
+  color: #1d6b34;
+}

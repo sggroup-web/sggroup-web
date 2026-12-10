@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { getServiceSupabase } from './supabase-server';
 
 // Stripe — cobro mensual con tarjeta (Stripe Checkout en modo suscripción). SOLO SERVIDOR.
 // STRIPE_SECRET_KEY y STRIPE_WEBHOOK_SECRET viven en las variables de entorno de Vercel, nunca en el código.
@@ -6,6 +7,43 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 const API = process.env.STRIPE_API_URL ?? 'https://api.stripe.com';
 
 export const isStripeConfigured = () => Boolean(process.env.STRIPE_SECRET_KEY);
+
+/** 'test' con claves de prueba (sk_test_ / rk_test_), 'live' con las reales. */
+export const stripeMode = () => (/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY ?? '') ? 'test' : 'live');
+
+/** Aviso (webhook) a donde Stripe manda los cambios de las suscripciones. */
+export const WEBHOOK_EVENTS = [
+  'checkout.session.completed',
+  'customer.subscription.created',
+  'customer.subscription.updated',
+  'customer.subscription.deleted',
+  'invoice.paid',
+  'invoice.payment_failed',
+];
+
+// Lo que crea el botón "Conectar Stripe" se guarda en public.app_settings (privada), por modo (prueba / real).
+const settingKey = (name: string) => `stripe_${stripeMode()}_${name}`;
+
+export async function getSetting(name: string): Promise<string | null> {
+  const db = getServiceSupabase();
+  if (!db) return null;
+  const { data } = await db.from('app_settings').select('value').eq('key', settingKey(name)).maybeSingle();
+  return (data?.value as string | undefined) ?? null;
+}
+
+export async function setSetting(name: string, value: string) {
+  const db = getServiceSupabase();
+  if (!db) throw new Error('Falta SUPABASE_SECRET_KEY');
+  const { error } = await db
+    .from('app_settings')
+    .upsert({ key: settingKey(name), value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  if (error) throw new Error(error.message);
+}
+
+/** Secreto para revisar la firma de los avisos: el de Vercel si existe, si no el que creó "Conectar Stripe". */
+export async function webhookSecret() {
+  return process.env.STRIPE_WEBHOOK_SECRET ?? (await getSetting('webhook_secret'));
+}
 
 type Params = Record<string, unknown>;
 
@@ -21,7 +59,7 @@ function encode(params: Params, prefix = '', out = new URLSearchParams()) {
   return out;
 }
 
-async function stripe<T>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Params): Promise<T> {
+async function stripe<T = unknown>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Params): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
     headers: {
@@ -86,8 +124,40 @@ export const cancelSubscription = (id: string) => stripe<StripeSubscription>('DE
 
 /** Página de Stripe donde el cliente cambia su tarjeta o ve sus recibos. */
 export async function billingPortal(customer: string, returnUrl: string) {
-  const s = await stripe<{ url: string }>('POST', '/v1/billing_portal/sessions', { customer, return_url: returnUrl });
+  const configuration = (await getSetting('portal_config')) ?? undefined;
+  const s = await stripe<{ url: string }>('POST', '/v1/billing_portal/sessions', { customer, return_url: returnUrl, configuration });
   return s.url;
+}
+
+/**
+ * Configura Stripe solo (botón "Conectar Stripe" del panel):
+ * 1) crea el aviso (webhook) hacia nuestra página y guarda su secreto;
+ * 2) crea la página de "Cambiar mi tarjeta" (portal de clientes).
+ * Se puede volver a presionar sin problema: reemplaza lo que había creado antes.
+ */
+export async function setupStripe(siteUrl: string) {
+  const url = `${siteUrl}/api/stripe/webhook`;
+  const list = await stripe<{ data: { id: string; url: string }[] }>('GET', '/v1/webhook_endpoints?limit=100');
+  for (const w of list.data.filter((w) => w.url === url)) await stripe('DELETE', `/v1/webhook_endpoints/${w.id}`);
+  const hook = await stripe<{ id: string; secret: string }>('POST', '/v1/webhook_endpoints', {
+    url,
+    enabled_events: WEBHOOK_EVENTS,
+    description: 'Planes de QR de la página (se creó con el botón Conectar Stripe)',
+  });
+  await setSetting('webhook_secret', hook.secret);
+  await setSetting('webhook_id', hook.id);
+
+  const portal = await stripe<{ id: string }>('POST', '/v1/billing_portal/configurations', {
+    business_profile: { headline: 'Paquito life 3D · tu plan de QR' },
+    default_return_url: `${siteUrl}/mi-cuenta`,
+    features: {
+      payment_method_update: { enabled: true },
+      invoice_history: { enabled: true },
+      customer_update: { enabled: true, allowed_updates: ['email', 'name'] },
+    },
+  });
+  await setSetting('portal_config', portal.id);
+  return { mode: stripeMode(), webhook: hook.id, portal: portal.id };
 }
 
 /** Estado de Stripe → estado de nuestra tabla. */
@@ -107,8 +177,7 @@ export function nextPayment(sub: StripeSubscription): string | null {
  * Revisa la firma "Stripe-Signature" (t=…,v1=…) del aviso: HMAC-SHA256 de "<t>.<cuerpo>" con STRIPE_WEBHOOK_SECRET.
  * Rechaza avisos de hace más de 5 minutos. Aun así, el estado real siempre se vuelve a consultar a Stripe.
  */
-export function verifyStripeSignature(payload: string, header: string | null): boolean {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+export function verifyStripeSignature(payload: string, header: string | null, secret: string | null): boolean {
   if (!secret || !header) return false;
   const parts = header.split(',').map((p) => p.trim().split('='));
   const t = parts.find(([k]) => k === 't')?.[1];

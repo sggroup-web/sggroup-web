@@ -665,3 +665,16 @@ grant execute on function public.admin_set_plan(uuid, text) to authenticated;
 -- El servidor (rutas /api con la secret key) usa estas tablas y funciones.
 grant select, insert, update, delete on public.plans, public.subscriptions, public.custom_domains to service_role;
 grant execute on function public.customer_has_domain_plan(uuid) to service_role;
+
+
+-- 9. AJUSTES PRIVADOS DEL SERVIDOR ----------------------------------------------
+-- Datos que guarda el servidor por sí mismo (ej. el secreto del aviso de Stripe que se crea con el botón
+-- "Conectar Stripe" del panel). Nadie los puede leer desde la página: solo el servidor con la secret key.
+create table if not exists public.app_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security;
+revoke all on public.app_settings from anon, authenticated;
+grant select, insert, update, delete on public.app_settings to service_role;

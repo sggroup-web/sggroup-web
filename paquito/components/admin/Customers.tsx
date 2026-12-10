@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { PLANS, planById } from '@/lib/plans';
 import { friendlyError } from './Dashboard';
+import { PaymentsSetup } from './PaymentsSetup';
 
 type Customer = {
   user_id: string;
@@ -30,6 +31,15 @@ const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('es-MX', {
 
 /** Clientes que crearon cuenta en /mi-cuenta, con su plan. Permite activar un plan a mano (pago en efectivo, cortesía…). */
 export function Customers() {
+  return (
+    <div className="customers">
+      <PaymentsSetup />
+      <CustomerList />
+    </div>
+  );
+}
+
+function CustomerList() {
   const supabase = getBrowserSupabase()!;
   const [rows, setRows] = useState<Customer[] | null>(null);
   const [error, setError] = useState('');

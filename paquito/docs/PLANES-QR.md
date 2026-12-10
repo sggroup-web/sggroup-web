@@ -35,19 +35,20 @@ Para cambiar un precio o límite se cambia en **dos lugares**: la tabla `plans` 
 Supabase → **Project Settings → API Keys → Secret keys**. Copia la secret key y en Vercel → Settings → Environment Variables crea
 `SUPABASE_SECRET_KEY`. **Nunca** la pongas en el código ni la mandes por chat.
 
-### 3. Stripe (pago con tarjeta, recomendado)
-1. Crea tu cuenta en stripe.com como negocio en México. Te pide tu RFC y tu cuenta de banco (CLABE) para depositarte.
-2. **Desarrolladores → Claves de API → Clave secreta** (empieza con `sk_live_`): en Vercel, variable `STRIPE_SECRET_KEY`.
-3. **Desarrolladores → Webhooks → Agregar destino**:
-   - URL: `https://paquitolife3d.com.mx/api/stripe/webhook`
-   - Eventos: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
-     `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`.
-   - Copia el **secreto de firma** (empieza con `whsec_`) y en Vercel crea la variable `STRIPE_WEBHOOK_SECRET`.
-4. **Configuración → Facturación → Portal de clientes**: presiona "Guardar" una vez (activa el botón "Cambiar mi tarjeta").
-5. Opcional: en **Configuración → Métodos de pago** activa Apple Pay / Google Pay.
-6. Redeploy en Vercel.
+### 3. Stripe (pago con tarjeta, recomendado) — 2 minutos
+1. En Stripe, **Desarrolladores → Claves de API → Clave secreta**. Usa primero la de prueba (`sk_test_…`).
+   En Vercel crea la variable `STRIPE_SECRET_KEY` con esa clave y haz **Redeploy**.
+2. Entra a **/admin → Clientes con plan**. En el cuadro **Cobros**, presiona **"Conectar Stripe automáticamente"**.
+   La página crea sola en Stripe:
+   - el aviso de pagos (webhook);
+   - la página "Cambiar mi tarjeta".
 
-Para probar sin cobrar de verdad, usa primero las claves de prueba (`sk_test_…`) y la tarjeta 4242 4242 4242 4242.
+   El secreto del aviso se guarda en la tabla privada `app_settings`, que nadie puede leer desde la página.
+3. Prueba en **/mi-cuenta** pagando con la tarjeta 4242 4242 4242 4242 (fecha futura y cualquier CVC).
+4. Para cobrar de verdad, cambia `STRIPE_SECRET_KEY` por la clave real (`sk_live_…`), haz Redeploy y vuelve a presionar
+   el botón **"Conectar Stripe"**.
+
+(También funciona si configuras el webhook a mano en Stripe y pones `STRIPE_WEBHOOK_SECRET` en Vercel; esa variable tiene prioridad.)
 
 ### 4. Mercado Pago (opcional, además de la tarjeta)
 1. En mercadopago.com.mx/developers → **Tus integraciones → Crear aplicación** (tipo: Suscripciones).
