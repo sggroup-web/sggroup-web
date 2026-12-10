@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const { db } = ctx;
   const body = (await request.json().catch(() => ({}))) as { batch?: string; domain?: string };
   const batch = batchFrom(body.batch);
-  const domain = normalizeDomain(body.domain ?? '');
+  const domain = normalizeDomain(body.domain ?? '', { allowOwnSubdomain: true });
   if (!batch || !domain) return json({ error: 'invalid' }, 400);
 
   const { count } = await db.from('links').select('id', { count: 'exact', head: true }).eq('batch', batch).is('owner_id', null);

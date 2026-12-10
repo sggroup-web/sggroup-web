@@ -22,7 +22,7 @@ const ERRORS: Record<string, string> = {
 };
 
 const BATCH_ERRORS: Record<string, string> = {
-  invalid: 'Ese dominio no es válido. Escríbelo así: qr.negocio.com',
+  invalid: 'Ese dominio no es válido. Escríbelo así: qr.negocio.com o krollo.paquitolife3d.com.mx',
   in_use: 'Ese dominio ya está conectado en otro lote, en la cuenta de un cliente o en otro sitio.',
   domains_off: 'Falta activar la conexión de dominios: agrega VERCEL_API_TOKEN y VERCEL_PROJECT_ID en Vercel (ver docs/PLANES-QR.md).',
   server_key: 'Falta la clave secreta de Supabase en Vercel (SUPABASE_SECRET_KEY).',
@@ -74,7 +74,7 @@ export function DomainPanel({
 
   const connect = async (e: React.FormEvent) => {
     e.preventDefault();
-    const d = normalizeDomain(input);
+    const d = normalizeDomain(input, { allowOwnSubdomain: forBatch });
     if (!d) return setError(errors.invalid);
     setBusy(true);
     setError('');
@@ -112,6 +112,9 @@ export function DomainPanel({
               Puedes hacerlo aunque los llaveros ya estén impresos: los que ya imprimiste siguen funcionando con{' '}
               <strong>paquitolife3d.com.mx</strong> (esa dirección va dentro del QR y no se puede cambiar), y los que imprimas
               de nuevo o el NFC que vuelvas a grabar usarán su dominio.
+              <br />
+              ¿El cliente no tiene dominio? Usa uno gratis con su nombre dentro del tuyo, por ejemplo{' '}
+              <strong>krollo.paquitolife3d.com.mx</strong>: el registro DNS lo agregas tú en Hostinger.
             </p>
           ) : (
             <p className="myqr__muted">

@@ -15,11 +15,16 @@ export function isMainHost(host: string) {
   );
 }
 
-/** "https://QR.MiNegocio.com/abc" → "qr.minegocio.com". null si no es un dominio válido para un cliente. */
-export function normalizeDomain(input: string): string | null {
+/**
+ * "https://QR.MiNegocio.com/abc" → "qr.minegocio.com". null si no es un dominio válido.
+ * Los subdominios de paquitolife3d.com.mx (ej. krollo.paquitolife3d.com.mx) solo los puede usar
+ * el administrador para un lote (allowOwnSubdomain); los clientes con plan usan su propio dominio.
+ */
+export function normalizeDomain(input: string, { allowOwnSubdomain = false } = {}): string | null {
   let v = input.trim().toLowerCase();
   v = v.replace(/^[a-z]+:\/\//, '').split(/[/?#]/)[0].replace(/\.$/, '');
   if (v.length > 253 || !DOMAIN_RE.test(v)) return null;
-  if (isMainHost(v) || v.endsWith(`.${SITE.domain}`) || v.endsWith('.vercel.app')) return null;
+  if (isMainHost(v) || v.endsWith('.vercel.app')) return null;
+  if (v.endsWith(`.${SITE.domain}`) && !allowOwnSubdomain) return null;
   return v;
 }
