@@ -82,7 +82,10 @@ export function LegalDialog() {
 function Contact() {
   return LEGAL.correo ? (
     <>
-      escribiendo a <a href={`mailto:${LEGAL.correo}`}>{LEGAL.correo}</a>
+      escribiendo a <a href={`mailto:${LEGAL.correo}`}>{LEGAL.correo}</a> o por{' '}
+      <a href={waLink(`Hola ${SITE.name}, tengo una solicitud sobre mis datos personales.`)} target="_blank" rel="noopener noreferrer">
+        WhatsApp ({SITE.whatsappDisplay})
+      </a>
     </>
   ) : (
     <>
@@ -108,6 +111,12 @@ function Privacy() {
         )}
         {LEGAL.domicilio && <>, con domicilio en {LEGAL.domicilio}</>}, es responsable del uso y protección de tus datos personales, conforme a
         la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
+        {LEGAL.correo && (
+          <>
+            {' '}
+            Correo de contacto: <a href={`mailto:${LEGAL.correo}`}>{LEGAL.correo}</a>.
+          </>
+        )}
       </p>
 
       <h2>2. Qué datos usamos</h2>

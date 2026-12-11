@@ -7,7 +7,7 @@ export const LEGAL = {
   /** Domicilio para oír y recibir notificaciones (la ley lo pide en el aviso de privacidad). */
   domicilio: null as string | null,
   /** Correo para solicitudes de privacidad (derechos ARCO). Si es null se usa WhatsApp. */
-  correo: null as string | null,
+  correo: 'fsanchezg@sggroupsolutions.com' as string | null,
   /** Fecha de la última actualización de los textos. */
   actualizado: '11 de diciembre de 2026',
 };
