@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEGAL } from '@/lib/legal';
-import { PLANS } from '@/lib/plans';
+import { FREE_QR_LIMIT, PLANS } from '@/lib/plans';
 import { SITE, waLink } from '@/lib/site';
 import './hub.css';
 
@@ -207,16 +207,20 @@ function Terms() {
         <li>Guarda tu PIN: quien lo tenga puede cambiar a dónde lleva tu llavero. Si lo pierdes, escríbenos y lo revisamos.</li>
       </ul>
 
-      <h2>3. Planes mensuales</h2>
+      <h2>3. Plan gratis y planes mensuales</h2>
       <ul>
+        <li>
+          Toda cuenta incluye {FREE_QR_LIMIT} QR gratis con un destino cada uno, sin tarjeta y sin fecha de vencimiento. Podemos cambiar o
+          retirar el plan gratis avisando con anticipación.
+        </li>
         <li>
           Precios en pesos mexicanos por mes ({prices}). El cobro es automático cada mes a la tarjeta o cuenta que registres, hasta que lo
           canceles.
         </li>
         <li>Puedes cancelar cuando quieras desde «Mi cuenta». No hay reembolsos por meses ya pagados o parciales.</li>
         <li>
-          Si cancelas o un pago no pasa, los QR de tu plan dejan de funcionar hasta que lo reactives. Tus QR no se borran: al reactivar vuelven
-          a funcionar igual.
+          Si cancelas o un pago no pasa, solo siguen funcionando tus primeros {FREE_QR_LIMIT} QR (los del plan gratis); los demás se detienen
+          hasta que reactives un plan. Tus QR no se borran: al reactivar vuelven a funcionar igual.
         </li>
         <li>Si cambiamos los precios te avisaremos antes de tu siguiente cobro.</li>
       </ul>

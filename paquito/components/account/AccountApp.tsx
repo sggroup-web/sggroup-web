@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import { WA_DEFAULT, waLink } from '@/lib/site';
-import { PLANS, formatMxn, planById, type PlanId } from '@/lib/plans';
+import { FREE_QR_LIMIT, PLANS, formatMxn, planById, type PlanId } from '@/lib/plans';
+import { UpgradePromo } from './UpgradePromo';
 import type { LinkRow, LinkStats } from '@/lib/links';
 import { QrPanel, type CustomerLink } from './QrPanel';
 import { DomainPanel, type DomainRow } from './DomainPanel';
@@ -35,7 +36,7 @@ export function AccountApp({ plan = null, paid = false, recovery = false }: Acco
   const [state, setState] = useState<'loading' | 'out' | 'in' | 'recovery'>(recovery ? 'recovery' : 'loading');
 
   useEffect(() => {
-    if (planById(plan)) sessionStorage.setItem(PLAN_KEY, plan!);
+    if (planById(plan) || plan === 'gratis') sessionStorage.setItem(PLAN_KEY, plan!);
 
     const supabase = getBrowserSupabase();
     if (!supabase) return;
@@ -104,10 +105,12 @@ function AuthForm() {
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
-  const chosen = typeof window !== 'undefined' ? planById(sessionStorage.getItem(PLAN_KEY)) : null;
+  const stored = typeof window !== 'undefined' ? sessionStorage.getItem(PLAN_KEY) : null;
+  const chosen = planById(stored);
+  const free = stored === 'gratis';
 
   useEffect(() => {
-    if (chosen) setMode('signup');
+    if (chosen || free) setMode('signup');
     // Solo al abrir la página.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -147,6 +150,8 @@ function AuthForm() {
       <section className="myqr-intro">
         <h2>Tus QR editables</h2>
         <p>Crea tus códigos QR, ponlos donde quieras y cambia a dónde llevan cuando quieras, sin volver a imprimirlos.</p>
+        {free && <p className="myqr-badge">Plan gratis: {FREE_QR_LIMIT} QR editables, sin tarjeta</p>}
+        {!free && !chosen && <p className="myqr__muted myqr__small">Al crear tu cuenta tienes {FREE_QR_LIMIT} QR gratis.</p>}
         {chosen && (
           <p className="myqr-badge">
             Elegiste el plan {chosen.name} · {formatMxn(chosen.price)} al mes
@@ -263,6 +268,13 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [waitingPayment, setWaitingPayment] = useState(false);
+  // Lista de planes abierta. Se abre sola si viene de «Elegir plan» o si su plan se pausó/canceló.
+  const [picking, setPicking] = useState(false);
+  const pickerRef = useRef<HTMLElement>(null);
+  const showPlans = useCallback(() => {
+    setPicking(true);
+    requestAnimationFrame(() => pickerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, []);
 
   const load = useCallback(async () => {
     const [s, l, st, d] = await Promise.all([
@@ -286,7 +298,10 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
   }, [supabase, uid]);
 
   useEffect(() => {
-    load();
+    load().then((s) => {
+      const wantsPlan = Boolean(planById(sessionStorage.getItem(PLAN_KEY)));
+      if (s?.status !== 'authorized' && (wantsPlan || s)) setPicking(true);
+    });
   }, [load]);
 
   // Al volver de Mercado Pago (?pago=1) el aviso de pago puede tardar unos segundos: revisamos varias veces.
@@ -314,58 +329,63 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
     );
 
   const plan = sub ? planById(sub.plan_id) : null;
-  const active = sub?.status === 'authorized' && plan;
+  const active = sub?.status === 'authorized' && plan ? plan : null;
 
   return (
     <>
-      <PlanStatus session={session} sub={sub} count={links.length} waiting={waitingPayment} onChanged={load} />
-      {active && (
-        <>
-          <QrPanel
-            uid={uid}
-            links={links}
-            limit={plan.qrLimit}
-            domain={domain?.verified ? domain.domain : null}
-            allowPage={plan.linkPage}
-            onChanged={load}
-          />
-          {plan.customDomain && <DomainPanel session={session} initial={domain} onChanged={load} />}
-        </>
-      )}
-      {!active && links.length > 0 && (
-        <p className="myqr-error">
-          Tienes {links.length} QR guardados, pero están detenidos porque tu plan no está activo. Al activarlo vuelven a funcionar igual que antes.
-        </p>
-      )}
+      <PlanStatus
+        ref={pickerRef}
+        session={session}
+        sub={sub}
+        count={links.length}
+        waiting={waitingPayment}
+        picking={picking}
+        setPicking={setPicking}
+        onChanged={load}
+      />
+      <QrPanel
+        uid={uid}
+        links={links}
+        limit={active ? active.qrLimit : FREE_QR_LIMIT}
+        free={!active}
+        domain={active?.customDomain && domain?.verified ? domain.domain : null}
+        allowPage={Boolean(active?.linkPage)}
+        onShowPlans={showPlans}
+        onChanged={load}
+      />
+      {!(active?.linkPage && active.customDomain) && <UpgradePromo plan={active?.id ?? null} onShowPlans={showPlans} />}
+      {active?.customDomain && <DomainPanel session={session} initial={domain} onChanged={load} />}
     </>
   );
 }
 
 function PlanStatus({
+  ref,
   session,
   sub,
   count,
   waiting,
+  picking,
+  setPicking,
   onChanged,
 }: {
+  ref: React.Ref<HTMLElement>;
   session: Session;
   sub: Subscription | null;
   count: number;
   waiting: boolean;
+  picking: boolean;
+  setPicking: (v: boolean | ((v: boolean) => boolean)) => void;
   onChanged: () => void;
 }) {
   const plan = sub ? planById(sub.plan_id) : null;
   const active = sub?.status === 'authorized' && plan;
-  const [picking, setPicking] = useState(!active);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    setPicking(!active);
-  }, [active]);
-
   const cancel = async () => {
-    if (!confirm('¿Seguro que quieres cancelar tu plan? Tus QR dejarán de funcionar y ya no se te cobrará.')) return;
+    if (!confirm(`¿Seguro que quieres cancelar tu plan? Ya no se te cobrará. Solo seguirán funcionando tus ${FREE_QR_LIMIT} primeros QR (plan gratis).`))
+      return;
     setBusy(true);
     setError('');
     const r = await api(session, '/api/suscripcion', { method: 'DELETE' });
@@ -388,7 +408,7 @@ function PlanStatus({
   };
 
   return (
-    <section className="myqr-card account-plan" aria-labelledby="plan-title">
+    <section ref={ref} className="myqr-card account-plan" aria-labelledby="plan-title">
       {active ? (
         <>
           <p className="eyebrow">Tu plan</p>
@@ -436,18 +456,46 @@ function PlanStatus({
         </>
       ) : (
         <>
-          <h2 id="plan-title">{waiting ? 'Estamos confirmando tu pago…' : 'Elige tu plan'}</h2>
+          {waiting ? (
+            <h2 id="plan-title">Estamos confirmando tu pago…</h2>
+          ) : (
+            <>
+              <p className="eyebrow">Tu plan</p>
+              <h2 id="plan-title">
+                Gratis <span className="account-plan__state account-plan__state--ok">Activo</span>
+              </h2>
+              <dl className="myqr-now">
+                <div>
+                  <dt>Códigos QR</dt>
+                  <dd>
+                    {Math.min(count, FREE_QR_LIMIT)} de {FREE_QR_LIMIT}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Mensualidad</dt>
+                  <dd className="account-plan__small">$0</dd>
+                </div>
+              </dl>
+            </>
+          )}
           {waiting ? (
             <p className="myqr__muted">Esto tarda unos segundos. No cierres esta página.</p>
           ) : sub?.status === 'pending' ? (
             <p className="myqr__muted">Tu pago todavía está pendiente. Si ya pagaste, espera unos minutos y recarga la página.</p>
           ) : sub && plan ? (
             <p className="myqr__muted">
-              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}. Elige un plan para volver a activar
-              tus QR.
+              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}: solo funcionan tus{' '}
+              {FREE_QR_LIMIT} primeros QR. Elige un plan para volver a activar todos.
             </p>
           ) : (
-            <p className="myqr__muted">Paga mes con mes con tarjeta o Mercado Pago. Cancela cuando quieras.</p>
+            <p className="myqr__muted">Un destino por QR. ¿Necesitas más QR, una página con varios botones o tu propio dominio? Elige un plan.</p>
+          )}
+          {!waiting && (
+            <div className="account__row">
+              <button type="button" className="btn btn--primary btn--sm" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+                {picking ? 'Cerrar planes' : 'Ver planes'}
+              </button>
+            </div>
           )}
         </>
       )}

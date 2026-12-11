@@ -33,6 +33,8 @@ export function QrPanel({
   limit,
   domain,
   allowPage,
+  free,
+  onShowPlans,
   onChanged,
 }: {
   uid: string;
@@ -41,11 +43,19 @@ export function QrPanel({
   domain: string | null;
   /** Su plan incluye la página con varios botones (Negocio, Marca propia). */
   allowPage: boolean;
+  /** Sin plan de pago: está en el plan gratis. */
+  free: boolean;
+  onShowPlans: () => void;
   onChanged: () => Promise<unknown>;
 }) {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
   const full = links.length >= limit;
+  // Funcionan los QR más antiguos hasta el límite del plan (igual que en la base de datos).
+  const working = useMemo(() => {
+    const sorted = [...links].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    return new Set(sorted.slice(0, limit).map((l) => l.id));
+  }, [links, limit]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -72,7 +82,14 @@ export function QrPanel({
           {creating ? 'Cancelar' : '+ Nuevo QR'}
         </button>
       </div>
-      {full && <p className="myqr__muted myqr__small">Llegaste al límite de tu plan. Cambia de plan para crear más.</p>}
+      {full && (
+        <p className="myqr__muted myqr__small">
+          {free ? `Tu plan gratis incluye ${limit} QR.` : 'Llegaste al límite de tu plan.'}{' '}
+          <button type="button" className="account__link" onClick={onShowPlans}>
+            {free ? 'Ver planes para crear más' : 'Cambia de plan para crear más'}
+          </button>
+        </p>
+      )}
 
       {creating && (
         <NewQr
@@ -105,7 +122,7 @@ export function QrPanel({
       <ul className="account-qrs__list">
         {shown.map((l) => (
           <li key={l.id}>
-            <QrItem link={l} domain={domain} allowPage={allowPage} onChanged={onChanged} />
+            <QrItem link={l} domain={domain} allowPage={allowPage} stopped={!working.has(l.id)} onShowPlans={onShowPlans} onChanged={onChanged} />
           </li>
         ))}
       </ul>
@@ -187,11 +204,16 @@ function QrItem({
   link,
   domain,
   allowPage,
+  stopped,
+  onShowPlans,
   onChanged,
 }: {
   link: CustomerLink;
   domain: string | null;
   allowPage: boolean;
+  /** No entra en el límite de su plan: no funciona al escanearlo. */
+  stopped: boolean;
+  onShowPlans: () => void;
   onChanged: () => Promise<unknown>;
 }) {
   const id = useId();
@@ -246,7 +268,7 @@ function QrItem({
   const file = slugifyCode(link.title) || link.code;
 
   return (
-    <article className={`myqr-card account-qr${link.active ? '' : ' is-paused'}`}>
+    <article className={`myqr-card account-qr${link.active && !stopped ? '' : ' is-paused'}`}>
       <div className="account-qr__top">
         <img
           className="account-qr__img"
@@ -258,6 +280,7 @@ function QrItem({
         <div className="account-qr__info">
           <h3 className="account__h3">
             {link.title} {!link.active && <span className="account-plan__state">En pausa</span>}
+            {stopped && <span className="account-plan__state">Detenido</span>}
           </h3>
           <p className="account-qr__dest">
             Lleva a: <strong>{describeTarget(link.destination, link.page)}</strong>
@@ -269,6 +292,15 @@ function QrItem({
           </p>
         </div>
       </div>
+
+      {stopped && (
+        <p className="myqr-error account-qr__stopped">
+          Este QR no funciona porque tu plan no lo incluye.{' '}
+          <button type="button" className="account__link" onClick={onShowPlans}>
+            Ver planes
+          </button>
+        </p>
+      )}
 
       <div className="account__row">
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>

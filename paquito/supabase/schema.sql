@@ -523,7 +523,15 @@ drop policy if exists "batch_domains_admin_read" on public.batch_domains;
 create policy "batch_domains_admin_read" on public.batch_domains
   for select to authenticated using (public.is_admin());
 
--- Cuántos QR puede tener un cliente ahora mismo (0 si no tiene plan activo).
+-- Plan gratis: toda cuenta puede tener 2 QR con un solo destino (sin página de enlaces ni dominio propio).
+-- Si cambias este número, cámbialo también en lib/plans.ts (FREE_QR_LIMIT).
+create or replace function public.free_qr_limit()
+returns int
+language sql immutable
+set search_path = ''
+as $$ select 2 $$;
+
+-- Cuántos QR puede tener un cliente ahora mismo (los del plan gratis si no tiene plan activo).
 create or replace function public.customer_qr_limit(p_user uuid)
 returns int
 language sql stable security definer
@@ -532,7 +540,21 @@ as $$
   select coalesce((
     select p.qr_limit from public.subscriptions s join public.plans p on p.id = s.plan_id
     where s.user_id = p_user and s.status = 'authorized'
-  ), 0);
+  ), public.free_qr_limit());
+$$;
+
+-- ¿Este QR de cliente entra en su límite? Funcionan sus QR más antiguos hasta el límite de su plan
+-- (ej. si cancela un plan de 50, siguen funcionando sus 2 primeros: los del plan gratis).
+create or replace function public.customer_link_in_limit(p_link uuid)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select (
+    select count(*) from public.links o
+    where o.owner_id = l.owner_id and (o.created_at, o.id) < (l.created_at, l.id)
+  ) < public.customer_qr_limit(l.owner_id)
+  from public.links l where l.id = p_link;
 $$;
 
 -- ¿El plan activo del cliente incluye dominio propio?
@@ -627,10 +649,12 @@ begin
   -- Evita que dos altas al mismo tiempo se pasen del límite.
   perform pg_advisory_xact_lock(hashtext('qr_limit:' || new.owner_id::text));
   v_limit := public.customer_qr_limit(new.owner_id);
-  if v_limit = 0 then
-    raise exception 'Necesitas un plan activo para crear códigos QR' using errcode = 'P0001', hint = 'no_plan';
-  end if;
   if (select count(*) from public.links where owner_id = new.owner_id) >= v_limit then
+    if v_limit = public.free_qr_limit() and not exists (
+      select 1 from public.subscriptions where user_id = new.owner_id and status = 'authorized'
+    ) then
+      raise exception 'El plan gratis incluye % QR. Elige un plan para crear más.', v_limit using errcode = 'P0001', hint = 'limit';
+    end if;
     raise exception 'Llegaste al límite de % QR de tu plan', v_limit using errcode = 'P0001', hint = 'limit';
   end if;
   return new;
@@ -642,7 +666,7 @@ create trigger links_customer_limit
   for each row execute function public.enforce_customer_qr_limit();
 
 -- resolve_link ahora también recibe el dominio (p_host) cuando el QR es de "Marca propia".
--- Los enlaces de clientes solo funcionan mientras su plan esté activo.
+-- Los enlaces de clientes funcionan mientras entren en el límite de su plan (o de los 2 QR del plan gratis).
 drop function if exists public.resolve_link(text, text, text);
 drop function if exists public.resolve_link(text, text, text, text);
 create function public.resolve_link(
@@ -679,7 +703,7 @@ begin
     return;
   end if;
 
-  v_active := l.active and (l.owner_id is null or public.customer_qr_limit(l.owner_id) > 0);
+  v_active := l.active and (l.owner_id is null or public.customer_link_in_limit(l.id));
 
   if v_active then
     insert into public.link_scans (link_id, source, device)
@@ -815,6 +839,7 @@ grant execute on function public.resolve_link(text, text, text, text) to anon, a
 revoke all on function public.customer_qr_limit(uuid) from public, anon, authenticated;
 revoke all on function public.customer_has_domain_plan(uuid) from public, anon, authenticated;
 revoke all on function public.enforce_customer_qr_limit() from public, anon, authenticated;
+revoke all on function public.customer_link_in_limit(uuid) from public, anon, authenticated;
 revoke all on function public.sync_subscription(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
 grant execute on function public.sync_subscription(uuid, text, text, text, text, timestamptz) to service_role;
 revoke all on function public.admin_customers() from public, anon;

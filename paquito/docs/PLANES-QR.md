@@ -121,3 +121,12 @@ así las tarjetitas y QR que ya están impresos siguen funcionando.
 - Fotos: se recortan en el celular (logo 400×400, portada 1200×400) y se suben por `/api/imagen` a Supabase Storage
   (carpeta pública `link-images`, máx. 700 KB, WebP/JPG). Se guardan solo las últimas fotos de cada llavero/cuenta; las que
   están en uso nunca se borran.
+
+## Plan gratis (2 QR)
+
+- Toda cuenta tiene **2 QR gratis**, con un solo destino cada uno (sin «Varios enlaces», fotos ni dominio propio). Sin tarjeta.
+- El número está en `free_qr_limit()` (Supabase) y `FREE_QR_LIMIT` (lib/plans.ts): si lo cambias, cámbialo en los dos.
+- Funcionan los QR más antiguos hasta el límite del plan: si alguien cancela un plan de 50, siguen funcionando sus 2 primeros
+  y los demás se marcan «Detenido» en su cuenta (no se borran).
+- En «Mi cuenta» aparece un anuncio animado (UpgradePromo) con ejemplos: página con varios botones, dominio propio y QR impreso en 3D.
+- En la página principal, sección Planes, está el recuadro «Empieza con 2 QR gratis» (#mi-qr&plan=gratis abre el registro).

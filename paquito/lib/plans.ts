@@ -60,6 +60,10 @@ export const PLANS: Plan[] = [
   },
 ];
 
+/** Plan gratis: cualquier cuenta tiene estos QR, con un solo destino cada uno. Igual que free_qr_limit() en Supabase. */
+export const FREE_QR_LIMIT = 2;
+export const FREE_FEATURES = [`${FREE_QR_LIMIT} códigos QR editables`, 'Un destino por QR (WhatsApp, redes o cualquier enlace)', 'Cambia el destino cuando quieras', 'Sin tarjeta'];
+
 export const planById = (id: string | null | undefined) => PLANS.find((p) => p.id === id) ?? null;
 
 export const formatMxn = (n: number) => `$${n.toLocaleString('es-MX')}`;

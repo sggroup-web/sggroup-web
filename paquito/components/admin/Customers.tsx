@@ -110,7 +110,7 @@ function CustomerList() {
               </td>
               <td>{planById(c.plan_id)?.name ?? '—'}</td>
               <td>
-                {c.status ? STATUS[c.status] ?? c.status : 'Sin plan'}
+                {c.status ? STATUS[c.status] ?? c.status : 'Gratis (2 QR)'}
                 {c.status && <small className="admin__muted"> · {c.provider ? PROVIDER[c.provider] : 'a mano'}</small>}
               </td>
               <td>{c.qr_count}</td>

@@ -1,5 +1,5 @@
 import { Icon } from './Icon';
-import { PLANS, formatMxn } from '@/lib/plans';
+import { FREE_FEATURES, FREE_QR_LIMIT, PLANS, formatMxn } from '@/lib/plans';
 
 /** Planes de QR dinámicos para clientes (suscripción mensual). */
 export function Planes() {
@@ -11,9 +11,21 @@ export function Planes() {
           Tus propios <span className="hl">QR editables</span>, cada mes
         </h2>
         <p className="planes__lead">
-          Crea tus códigos QR desde tu cuenta, ponlos en tus productos, menús o empaques y cambia a dónde llevan cuando
-          quieras, sin volver a imprimirlos.
+          Crea tus códigos QR desde tu cuenta, ponlos en tus productos, menús o empaques y cambia a dónde llevan cuando quieras, sin volver a
+          imprimirlos.
         </p>
+      </div>
+
+      <div className="planes__free reveal">
+        <div>
+          <p className="planes__free-tag">Gratis</p>
+          <h3 className="planes__free-title">Empieza con {FREE_QR_LIMIT} QR gratis</h3>
+          <p className="planes__free-list">{FREE_FEATURES.join(' · ')}</p>
+        </div>
+        <a className="btn btn--primary" href="#mi-qr&plan=gratis">
+          Crear mis QR gratis
+          <Icon name="arrow" />
+        </a>
       </div>
 
       <ul className="planes__grid">
@@ -39,8 +51,7 @@ export function Planes() {
       </ul>
 
       <p className="planes__note reveal">
-        Pago mensual con tarjeta o Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta?{' '}
-        <a href="#mi-qr&cuenta">Entra aquí</a>.
+        Pago mensual con tarjeta o Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta? <a href="#mi-qr&cuenta">Entra aquí</a>.
       </p>
     </section>
   );
