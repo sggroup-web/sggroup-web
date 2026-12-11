@@ -33,6 +33,12 @@ type Settings = {
 };
 type Piece = {
   name: string;
+  /** single = una pieza por impresión; batch = un lote (varias piezas en una cama). */
+  mode: 'single' | 'batch';
+  /** Lote: cuántas piezas salen de la cama. */
+  batchQty: number;
+  /** Lote: minutos de diseño/preparación, una sola vez por lote. */
+  designMin: number;
   grams: number;
   hours: number;
   minutes: number;
@@ -69,7 +75,19 @@ const DEFAULTS: Settings = {
   isrOwnRate: 1,
   quoteDays: 15,
 };
-const EMPTY_PIECE: Piece = { name: '', grams: 10, hours: 0, minutes: 40, workMin: 5, extras: { nfc: 1, argolla: 1, bolsa: 1 }, other: 0, prices: [] };
+const EMPTY_PIECE: Piece = {
+  name: '',
+  mode: 'single',
+  batchQty: 12,
+  designMin: 30,
+  grams: 10,
+  hours: 0,
+  minutes: 40,
+  workMin: 5,
+  extras: { nfc: 1, argolla: 1, bolsa: 1 },
+  other: 0,
+  prices: [],
+};
 
 const SETTINGS_KEY = 'pl3d-calc-settings';
 const PIECES_KEY = 'pl3d-calc-pieces';
@@ -91,14 +109,17 @@ function load<T extends object>(key: string, fallback: T): T {
   }
 }
 
+/** Costo de UNA pieza. En un lote, lo de la cama (filamento, luz, desgaste) y el diseño se reparten entre las piezas. */
 export function costOf(piece: Piece, s: Settings) {
-  const hours = piece.hours + piece.minutes / 60;
-  const material = piece.grams * (s.spoolPrice / (s.spoolGrams || 1));
+  const batch = piece.mode === 'batch';
+  const n = batch ? Math.max(1, piece.batchQty) : 1;
+  const hours = (piece.hours + piece.minutes / 60) / n;
+  const material = (piece.grams / n) * (s.spoolPrice / (s.spoolGrams || 1));
   const power = hours * s.powerPerHour;
   const wear = hours * (s.printerPrice / (s.printerHours || 1));
   const fails = ((material + power + wear) * s.failPct) / 100;
   const extras = s.extras.reduce((sum, e) => sum + (piece.extras[e.id] ?? 0) * (e.packPrice / (e.packQty || 1)), 0) + piece.other;
-  const work = (piece.workMin / 60) * s.hourly;
+  const work = ((piece.workMin + (batch ? piece.designMin / n : 0)) / 60) * s.hourly;
   const total = material + power + wear + fails + extras + work;
   return { material, power, wear, fails, extras, work, total };
 }
@@ -175,6 +196,7 @@ export function CostCalculator() {
   const set = (patch: Partial<Settings>) => setS((x) => ({ ...x, ...patch }));
   const setP = (patch: Partial<Piece>) => setPiece((x) => ({ ...x, ...patch }));
   const c = useMemo(() => costOf(piece, s), [piece, s]);
+  const batch = piece.mode === 'batch';
   const sugg = suggested(c.total, s);
   const own = piece.prices.length > 0;
   const setPrice = (i: number, patch: Partial<PriceTier>) => setP({ prices: piece.prices.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
@@ -189,23 +211,57 @@ export function CostCalculator() {
   return (
     <div className="calc">
       <div className="admin-card">
-        <h2 className="admin-card__title">Calcular una pieza</h2>
+        <h2 className="admin-card__title">Calcular</h2>
+        <div className="calc__mode" role="radiogroup" aria-label="Qué vas a calcular">
+          <button type="button" role="radio" aria-checked={!batch} className={!batch ? 'is-on' : ''} onClick={() => setP({ mode: 'single' })}>
+            <strong>1 pieza</strong>
+            <span>Un llavero o una pieza sola</span>
+          </button>
+          <button type="button" role="radio" aria-checked={batch} className={batch ? 'is-on' : ''} onClick={() => setP({ mode: 'batch' })}>
+            <strong>Lote</strong>
+            <span>Varias piezas en una misma cama</span>
+          </button>
+        </div>
         <p className="admin__muted">
-          Copia los gramos y el tiempo que te dice Bambu Studio al preparar la impresión (si imprimes varias piezas en una cama, divide entre cuántas
-          salen).
+          {batch
+            ? 'Copia los gramos y el tiempo que te dice Bambu Studio para TODA la cama, y cuántas piezas salen. Se reparte solo entre las piezas.'
+            : 'Copia los gramos y el tiempo que te dice Bambu Studio para esta pieza.'}
         </p>
         <div className="field">
           <label htmlFor={nameId}>Nombre</label>
           <input id={nameId} value={piece.name} onChange={(e) => setP({ name: e.target.value })} placeholder="Ej. Llavero NFC personalizado" />
         </div>
+        {batch && (
+          <div className="calc__row">
+            <NumField
+              label="Piezas que salen en la cama"
+              value={piece.batchQty}
+              onChange={(batchQty) => setP({ batchQty: Math.max(1, Math.round(batchQty)) })}
+              step="1"
+              suffix="pzs"
+            />
+            <NumField
+              label="Diseño y preparación (una vez por lote)"
+              value={piece.designMin}
+              onChange={(designMin) => setP({ designMin })}
+              step="1"
+              suffix="min"
+            />
+          </div>
+        )}
         <div className="calc__row">
-          <NumField label="Gramos de filamento" value={piece.grams} onChange={(grams) => setP({ grams })} suffix="g" />
+          <NumField
+            label={batch ? 'Gramos de toda la cama' : 'Gramos de filamento'}
+            value={piece.grams}
+            onChange={(grams) => setP({ grams })}
+            suffix="g"
+          />
           <NumField label="Horas" value={piece.hours} onChange={(hours) => setP({ hours })} step="1" suffix="h" />
           <NumField label="Minutos" value={piece.minutes} onChange={(minutes) => setP({ minutes })} step="1" suffix="min" />
         </div>
         <div className="calc__row">
           <NumField
-            label="Tu trabajo (diseño, soportes, NFC, empacar)"
+            label={batch ? 'Tu trabajo por cada pieza (soportes, NFC, empacar)' : 'Tu trabajo (diseño, soportes, NFC, empacar)'}
             value={piece.workMin}
             onChange={(workMin) => setP({ workMin })}
             step="1"
@@ -261,6 +317,18 @@ export function CostCalculator() {
             </tr>
           </tbody>
         </table>
+        {batch && (
+          <div className="calc__batch">
+            <p>
+              Lote de <strong>{piece.batchQty} piezas</strong>: te cuesta <strong>{money(c.total * piece.batchQty)}</strong> en total.
+            </p>
+            <p>
+              Si lo vendes completo a {money(priceFor(piece, piece.batchQty, s))} c/u: cobras{' '}
+              <strong>{money(priceFor(piece, piece.batchQty, s) * piece.batchQty)}</strong> y ganas{' '}
+              <strong>{money((priceFor(piece, piece.batchQty, s) - c.total) * piece.batchQty)}</strong>.
+            </p>
+          </div>
+        )}
 
         <h3 className="calc__sub">{own ? 'Tus precios' : 'Precios sugeridos'}</h3>
         <table className="calc__table calc__tiers">
@@ -381,7 +449,10 @@ export function CostCalculator() {
                 const cost = costOf(p, s).total;
                 return (
                   <tr key={p.name}>
-                    <td>{p.name}</td>
+                    <td>
+                      {p.name}
+                      <span className="calc__tag">{p.mode === 'batch' ? `Lote de ${p.batchQty}` : '1 pieza'}</span>
+                    </td>
                     <td>{money(cost)}</td>
                     <td className="calc__pricelist">
                       {[...tiersOf(p, s)]
