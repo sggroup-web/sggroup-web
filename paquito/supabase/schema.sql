@@ -78,8 +78,6 @@ alter table public.links drop constraint if exists links_destination_format;
 alter table public.links add constraint links_destination_format check (
   destination is null or (destination ~* '^https?://[^[:space:]]+$' and char_length(destination) <= 2048)
 );
-alter table public.links drop constraint if exists links_destination_required;
-alter table public.links add constraint links_destination_required check (self_service or destination is not null);
 -- PIN de 8 caracteres sin letras ni números confusos (sin 0, O, 1, I, L).
 alter table public.links drop constraint if exists links_pin_format;
 alter table public.links add constraint links_pin_format check (pin is null or pin ~ '^[2-9A-HJKMNP-Z]{8}$');
@@ -92,6 +90,41 @@ create index if not exists links_batch_idx on public.links (batch) where batch i
 alter table public.links add column if not exists copies int not null default 1;
 alter table public.links drop constraint if exists links_copies_range;
 alter table public.links add constraint links_copies_range check (copies between 1 and 1000);
+
+-- Página de enlaces: en vez de llevar a UN lugar, el QR abre una mini página con varios botones
+-- (WhatsApp, Instagram, menú…). Se guarda aquí; si hay página, destination queda vacío.
+create or replace function public.link_page_valid(p jsonb)
+returns boolean
+language sql immutable
+set search_path = ''
+as $$
+  select p is null or (
+    jsonb_typeof(p) = 'object'
+    and pg_column_size(p) < 8000
+    and jsonb_typeof(p -> 'title') = 'string' and char_length(p ->> 'title') between 1 and 60
+    and (p -> 'bio' is null or (jsonb_typeof(p -> 'bio') = 'string' and char_length(p ->> 'bio') <= 160))
+    and coalesce(p ->> 'theme', 'azul') in ('azul', 'negro', 'claro', 'amarillo')
+    and jsonb_typeof(p -> 'buttons') = 'array'
+    and jsonb_array_length(p -> 'buttons') between 1 and 8
+    and not exists (
+      select 1 from jsonb_array_elements(p -> 'buttons') b
+      where not (
+        jsonb_typeof(b) = 'object'
+        and jsonb_typeof(b -> 'label') = 'string' and char_length(b ->> 'label') between 1 and 40
+        and jsonb_typeof(b -> 'url') = 'string' and (b ->> 'url') ~* '^https?://[^[:space:]]+$'
+        and char_length(b ->> 'url') <= 2048
+        and coalesce(b ->> 'kind', 'link') in ('whatsapp', 'instagram', 'tiktok', 'facebook', 'link')
+      )
+    )
+  );
+$$;
+alter table public.links add column if not exists page jsonb;
+alter table public.links drop constraint if exists links_page_valid;
+alter table public.links add constraint links_page_valid check (public.link_page_valid(page));
+alter table public.links drop constraint if exists links_page_or_destination;
+alter table public.links add constraint links_page_or_destination check (page is null or destination is null);
+alter table public.links drop constraint if exists links_destination_required;
+alter table public.links add constraint links_destination_required check (self_service or destination is not null or page is not null);
 
 create or replace function public.touch_updated_at()
 returns trigger
@@ -233,9 +266,10 @@ begin
 end;
 $$;
 
--- Para la página /mi-qr: entra con código + PIN y ve su destino actual.
-create or replace function public.self_link_get(p_code text, p_pin text)
-returns table (status text, destination text, scans int, claimed_at timestamptz)
+-- Panel «Mi QR»: entra con código + PIN y ve su destino actual (o su página de enlaces).
+drop function if exists public.self_link_get(text, text);
+create function public.self_link_get(p_code text, p_pin text)
+returns table (status text, destination text, page jsonb, scans int, claimed_at timestamptz)
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -246,11 +280,11 @@ declare
 begin
   select c.status, c.link_id into v_status, v_id from public.self_link_check(p_code, p_pin) c;
   if v_status <> 'ok' then
-    return query select v_status, null::text, null::int, null::timestamptz;
+    return query select v_status, null::text, null::jsonb, null::int, null::timestamptz;
     return;
   end if;
   return query
-    select 'ok'::text, l.destination,
+    select 'ok'::text, l.destination, l.page,
       (select count(*)::int from public.link_scans s where s.link_id = l.id),
       l.claimed_at
     from public.links l where l.id = v_id;
@@ -276,7 +310,31 @@ begin
     return 'invalid';
   end if;
   update public.links
-    set destination = v_dest, claimed_at = coalesce(claimed_at, now())
+    set destination = v_dest, page = null, claimed_at = coalesce(claimed_at, now())
+    where id = v_id;
+  return 'ok';
+end;
+$$;
+
+-- Panel «Mi QR»: guarda una página de enlaces (varios botones) en lugar de un solo destino.
+create or replace function public.self_link_set_page(p_code text, p_pin text, p_page jsonb)
+returns text
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_status text;
+  v_id uuid;
+begin
+  select c.status, c.link_id into v_status, v_id from public.self_link_check(p_code, p_pin) c;
+  if v_status <> 'ok' then
+    return v_status;
+  end if;
+  if p_page is null or not public.link_page_valid(p_page) then
+    return 'invalid';
+  end if;
+  update public.links
+    set page = p_page, destination = null, claimed_at = coalesce(claimed_at, now())
     where id = v_id;
   return 'ok';
 end;
@@ -332,6 +390,8 @@ revoke all on function public.self_link_get(text, text) from public;
 revoke all on function public.self_link_set(text, text, text) from public;
 grant execute on function public.self_link_get(text, text) to anon, authenticated;
 grant execute on function public.self_link_set(text, text, text) to anon, authenticated;
+revoke all on function public.self_link_set_page(text, text, jsonb) from public;
+grant execute on function public.self_link_set_page(text, text, jsonb) to anon, authenticated;
 revoke all on function public.create_link_batch(text, int, int) from public, anon;
 grant execute on function public.create_link_batch(text, int, int) to authenticated;
 
@@ -472,7 +532,7 @@ alter table public.links add column if not exists owner_id uuid references auth.
 create index if not exists links_owner_idx on public.links (owner_id) where owner_id is not null;
 alter table public.links drop constraint if exists links_owner_plain;
 alter table public.links add constraint links_owner_plain check (
-  owner_id is null or (not self_service and batch is null and pin is null and destination is not null)
+  owner_id is null or (not self_service and batch is null and pin is null and (destination is not null or page is not null))
 );
 
 drop policy if exists "links_owner_select" on public.links;
@@ -533,7 +593,7 @@ create function public.resolve_link(
   p_device text default 'otro',
   p_host text default null
 )
-returns table (destination text, active boolean, setup boolean)
+returns table (destination text, active boolean, setup boolean, page jsonb)
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -576,7 +636,8 @@ begin
   return query select
     case when v_active then l.destination end,
     v_active,
-    v_active and l.self_service and l.destination is null;
+    v_active and l.self_service and l.destination is null and l.page is null,
+    case when v_active then l.page end;
 end;
 $$;
 

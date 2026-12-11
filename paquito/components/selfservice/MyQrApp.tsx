@@ -3,12 +3,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { getBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import { CODE_PATTERN, formatPin, normalizePin } from '@/lib/links';
-import { buildDestination, describeDestination, parseDestination, type DestinationDraft } from '@/lib/destinations';
+import { buildTarget, describeTarget, parseTarget, type Target, type TargetDraft } from '@/lib/destinations';
+import { cleanPage, type LinkPage } from '@/lib/link-page';
 import { DestinationFields } from './DestinationFields';
 import { SITE, WA_DEFAULT, waLink } from '@/lib/site';
 
 type Creds = { code: string; pin: string };
-type Info = { destination: string | null; scans: number };
+type Info = { destination: string | null; page: LinkPage | null; scans: number };
 
 /** Solo si la persona marca "Recordar en este celular". */
 const STORE_KEY = 'paquito-mi-qr';
@@ -86,7 +87,7 @@ export function MyQrApp({ code = '', isNew: isNewProp = false }: { code?: string
         ) : booting ? (
           <p className="myqr__muted">Cargando…</p>
         ) : creds && info ? (
-          <Editor creds={creds} info={info} onSaved={(destination) => setInfo({ ...info, destination })} />
+          <Editor creds={creds} info={info} onSaved={(t) => setInfo({ ...info, ...t })} />
         ) : (
           <Login
             initialCode={initialCode}
@@ -109,7 +110,7 @@ async function getInfo(c: Creds): Promise<{ status: 'ok'; info: Info } | { statu
   if (error) return { status: 'error' };
   const row = Array.isArray(data) ? data[0] : null;
   if (!row || row.status !== 'ok') return { status: row?.status ?? 'error' };
-  return { status: 'ok', info: { destination: row.destination ?? null, scans: row.scans ?? 0 } };
+  return { status: 'ok', info: { destination: row.destination ?? null, page: cleanPage(row.page), scans: row.scans ?? 0 } };
 }
 
 function Login({
@@ -154,7 +155,7 @@ function Login({
             <strong>Escribe tu código y PIN.</strong> Vienen en la tarjetita de tu llavero.
           </li>
           <li>
-            <strong>Elige a dónde lleva:</strong> tu WhatsApp, Instagram, TikTok, Facebook o cualquier enlace.
+            <strong>Elige a dónde lleva:</strong> tu WhatsApp, Instagram, TikTok, Facebook, cualquier enlace o una página con varios botones.
           </li>
           <li>
             <strong>Guarda y pruébalo</strong> escaneándolo con la cámara de tu celular.
@@ -214,8 +215,8 @@ function Login({
   );
 }
 
-function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (destination: string) => void }) {
-  const [draft, setDraft] = useState<DestinationDraft>(() => parseDestination(info.destination));
+function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (target: Target) => void }) {
+  const [draft, setDraft] = useState<TargetDraft>(() => parseTarget(info.destination, info.page));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -226,7 +227,7 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
     if (saved) okRef.current?.focus();
   }, [saved]);
 
-  const update = (patch: Partial<DestinationDraft>) => {
+  const update = (patch: Partial<TargetDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setSaved(false);
     setError('');
@@ -234,16 +235,18 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    const result = buildDestination(draft);
+    const result = buildTarget(draft);
     if ('error' in result) return setError(result.error);
     setBusy(true);
     const supabase = getBrowserSupabase()!;
-    const { data, error } = await supabase.rpc('self_link_set', { p_code: creds.code, p_pin: creds.pin, p_destination: result.url });
+    const { data, error } = result.page
+      ? await supabase.rpc('self_link_set_page', { p_code: creds.code, p_pin: creds.pin, p_page: result.page })
+      : await supabase.rpc('self_link_set', { p_code: creds.code, p_pin: creds.pin, p_destination: result.destination });
     setBusy(false);
     if (error) return setError('No pudimos guardar. Revisa tu internet e intenta de nuevo.');
     if (data !== 'ok') return setError(MESSAGES[data as string] ?? 'No pudimos guardar. Intenta de nuevo.');
     setSaved(true);
-    onSaved(result.url);
+    onSaved(result);
   };
 
   return (
@@ -252,11 +255,11 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
         <p className="myqr-code">
           Llavero <strong>{creds.code}</strong> · PIN {formatPin(creds.pin)}
         </p>
-        <h2>{info.destination ? 'Cambia a dónde lleva tu llavero' : '¿A dónde quieres que lleve tu llavero?'}</h2>
+        <h2>{info.destination || info.page ? 'Cambia a dónde lleva tu llavero' : '¿A dónde quieres que lleve tu llavero?'}</h2>
         <dl className="myqr-now">
           <div>
             <dt>Ahora lleva a</dt>
-            <dd>{describeDestination(info.destination)}</dd>
+            <dd>{describeTarget(info.destination, info.page)}</dd>
           </div>
           <div>
             <dt>Escaneos</dt>
@@ -275,11 +278,11 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
         )}
         {saved && (
           <p className="myqr-ok" role="status" tabIndex={-1} ref={okRef}>
-            ¡Listo! Tu llavero ya lleva a <strong>{describeDestination(info.destination)}</strong>. Escanéalo con tu celular para probarlo.
+            ¡Listo! Tu llavero ya lleva a <strong>{describeTarget(info.destination, info.page)}</strong>. Escanéalo con tu celular para probarlo.
           </p>
         )}
 
-        <button type="submit" className="btn btn--primary btn--block" disabled={busy || !draft.value.trim()}>
+        <button type="submit" className="btn btn--primary btn--block" disabled={busy || (draft.kind !== 'page' && !draft.value.trim())}>
           {busy ? 'Guardando…' : 'Guardar'}
         </button>
       </form>

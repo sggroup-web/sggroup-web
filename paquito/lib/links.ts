@@ -1,3 +1,4 @@
+import type { LinkPage } from './link-page';
 import { SITE } from './site';
 
 export type LinkRow = {
@@ -7,6 +8,8 @@ export type LinkRow = {
   client: string | null;
   /** null = llavero de cliente que todavía no se configura. */
   destination: string | null;
+  /** Página de enlaces (varios botones). Si existe, destination es null. */
+  page: LinkPage | null;
   active: boolean;
   notes: string | null;
   created_at: string;

@@ -83,7 +83,7 @@ export function Dashboard() {
       .sort((a, b) => (view === 'mine' ? 0 : a.title.localeCompare(b.title, 'es', { numeric: true })));
     if (!q) return inView;
     return inView.filter((l) =>
-      [l.title, l.client ?? '', l.code, l.destination ?? '', l.pin ?? ''].some((v) => v.toLowerCase().includes(q)),
+      [l.title, l.client ?? '', l.code, l.destination ?? '', l.page?.title ?? '', l.pin ?? ''].some((v) => v.toLowerCase().includes(q)),
     );
   }, [links, query, view]);
 

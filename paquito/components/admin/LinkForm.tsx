@@ -1,13 +1,18 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { CODE_PATTERN, normalizeDestination, slugifyCode, type LinkRow } from '@/lib/links';
+import { CODE_PATTERN, slugifyCode, type LinkRow } from '@/lib/links';
 import { SITE } from '@/lib/site';
+import { buildTarget, parseTarget, type TargetDraft } from '@/lib/destinations';
+import type { LinkPage } from '@/lib/link-page';
+import { DestinationFields } from '@/components/selfservice/DestinationFields';
+import '@/components/hub/myqr.css';
 
 export type LinkFormValues = {
   title: string;
   client: string | null;
   destination: string | null;
+  page: LinkPage | null;
   notes: string | null;
   code?: string;
   copies?: number;
@@ -29,21 +34,26 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
   const id = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<TargetDraft>(() => parseTarget(initial?.destination ?? null, initial?.page ?? null));
+  // Vacío = sin destino (solo se permite en llaveros que configura el cliente).
+  const empty = draft.kind === 'page' ? !draft.page.title.trim() && draft.page.buttons.every((b) => !b.draft.value.trim()) : !draft.value.trim();
 
   const handle = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const text = (k: string) => String(fd.get(k) ?? '').trim();
 
-    const rawDestination = text('destination');
-    const destination = rawDestination ? normalizeDestination(rawDestination) : null;
-    if (rawDestination && !destination) return setError('El destino debe ser un enlace válido, por ejemplo instagram.com/tu.negocio');
-    if (!destination && !destinationOptional) return setError('Escribe a dónde debe llevar, por ejemplo instagram.com/tu.negocio');
+    let target: { destination: string | null; page: LinkPage | null } = { destination: null, page: null };
+    if (!empty) {
+      const built = buildTarget(draft);
+      if ('error' in built) return setError(built.error);
+      target = built;
+    } else if (!destinationOptional) return setError('Escribe a dónde debe llevar, por ejemplo tu Instagram o tu WhatsApp.');
 
     const values: LinkFormValues = {
       title: text('title'),
       client: text('client') || null,
-      destination,
+      ...target,
       notes: text('notes') || null,
     };
     if (!values.title) return setError('Ponle un nombre al enlace.');
@@ -78,19 +88,16 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
         </label>
         <input id={`${id}-client`} name="client" defaultValue={initial?.client ?? ''} placeholder="Ej. Barber 1930" maxLength={120} />
       </div>
-      <div className="field field--wide">
-        <label htmlFor={`${id}-dest`}>
-          ¿A dónde debe llevar? {destinationOptional && <span className="opt">(vacío = lo configura el cliente)</span>}
-        </label>
-        <input
-          id={`${id}-dest`}
-          name="destination"
-          defaultValue={initial?.destination ?? ''}
-          placeholder="instagram.com/tu.negocio, wa.me/52…, tu menú o tus reseñas de Google"
-          inputMode="url"
-          autoCapitalize="off"
-          autoCorrect="off"
-          required={!destinationOptional}
+      <div className="field--wide link-form__target">
+        {destinationOptional && (
+          <p className="field__hint">Si lo dejas vacío, lo configura el cliente con su código y PIN.</p>
+        )}
+        <DestinationFields
+          draft={draft}
+          onChange={(p) => {
+            setDraft((d) => ({ ...d, ...p }));
+            setError('');
+          }}
         />
       </div>
       {allowCode && (

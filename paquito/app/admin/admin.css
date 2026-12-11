@@ -645,3 +645,11 @@
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.link-form__target {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}

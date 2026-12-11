@@ -3,7 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { CODE_PATTERN, shortUrl, slugifyCode, type LinkRow, type LinkStats } from '@/lib/links';
-import { buildDestination, describeDestination, parseDestination, type DestinationDraft } from '@/lib/destinations';
+import { buildTarget, describeTarget, parseTarget, type TargetDraft } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import { DestinationFields, prettyUrl } from '@/components/selfservice/DestinationFields';
 
@@ -21,7 +21,7 @@ function dbMessage(err: { code?: string; message: string }) {
   return 'No pudimos guardar. Revisa tu internet e intenta de nuevo.';
 }
 
-const EMPTY: DestinationDraft = { kind: 'whatsapp', value: '', message: '' };
+const empty = (): TargetDraft => parseTarget(null, null);
 
 export function QrPanel({
   uid,
@@ -43,7 +43,7 @@ export function QrPanel({
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return links;
-    return links.filter((l) => [l.title, l.code, l.destination ?? ''].some((v) => v.toLowerCase().includes(q)));
+    return links.filter((l) => [l.title, l.code, l.destination ?? '', l.page?.title ?? ''].some((v) => v.toLowerCase().includes(q)));
   }, [links, query]);
 
   return (
@@ -106,21 +106,21 @@ function NewQr({ uid, onCreated }: { uid: string; onCreated: () => void }) {
   const id = useId();
   const [title, setTitle] = useState('');
   const [code, setCode] = useState('');
-  const [draft, setDraft] = useState<DestinationDraft>(EMPTY);
+  const [draft, setDraft] = useState<TargetDraft>(empty);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return setError('Ponle un nombre a tu QR (ej. “Menú de la sucursal centro”).');
-    const dest = buildDestination(draft);
+    const dest = buildTarget(draft);
     if ('error' in dest) return setError(dest.error);
     const slug = slugifyCode(code);
     if (code.trim() && !CODE_PATTERN.test(slug)) return setError('El código corto debe tener de 3 a 32 letras, números o guiones.');
 
     setBusy(true);
     setError('');
-    const values: Record<string, unknown> = { title: title.trim(), destination: dest.url, owner_id: uid };
+    const values: Record<string, unknown> = { title: title.trim(), destination: dest.destination, page: dest.page, owner_id: uid };
     if (slug) values.code = slug;
     const { error } = await getBrowserSupabase()!.from('links').insert(values);
     setBusy(false);
@@ -169,7 +169,7 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(link.title);
-  const [draft, setDraft] = useState<DestinationDraft>(() => parseDestination(link.destination));
+  const [draft, setDraft] = useState<TargetDraft>(() => parseTarget(link.destination, link.page));
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const url = qrUrl(link.code, domain);
@@ -180,10 +180,10 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return setError('Ponle un nombre a tu QR.');
-    const dest = buildDestination(draft);
+    const dest = buildTarget(draft);
     if ('error' in dest) return setError(dest.error);
     setBusy(true);
-    const { error } = await supabase.from('links').update({ title: title.trim(), destination: dest.url }).eq('id', link.id);
+    const { error } = await supabase.from('links').update({ title: title.trim(), destination: dest.destination, page: dest.page }).eq('id', link.id);
     setBusy(false);
     if (error) return setError(dbMessage(error));
     setEditing(false);
@@ -219,7 +219,7 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
             {link.title} {!link.active && <span className="account-plan__state">En pausa</span>}
           </h3>
           <p className="account-qr__dest">
-            Lleva a: <strong>{describeDestination(link.destination)}</strong>
+            Lleva a: <strong>{describeTarget(link.destination, link.page)}</strong>
           </p>
           <p className="myqr__muted myqr__small account-qr__url">{prettyUrl(url)}</p>
           <p className="myqr__muted myqr__small">

@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useMemo, useState } from 'react';
 import { strToU8, zipSync } from 'fflate';
 import { formatPin, shortUrl } from '@/lib/links';
-import { describeDestination } from '@/lib/destinations';
+import { describeTarget, hasTarget } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
 import { LinkCard } from './LinkCard';
@@ -37,7 +37,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
 
   const stats = useMemo(
     () => ({
-      configured: links.filter((l) => l.destination).length,
+      configured: links.filter(hasTarget).length,
       keychains: links.reduce((n, l) => n + l.copies, 0),
       scans: links.reduce((n, l) => n + (l.stats?.total ?? 0), 0),
     }),
@@ -60,8 +60,8 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
           String(l.copies),
           qrUrl(l.code),
           qrUrl(l.code, 'nfc'),
-          !l.active ? 'en pausa' : l.destination ? 'configurado' : 'sin configurar',
-          l.destination ?? '',
+          !l.active ? 'en pausa' : hasTarget(l) ? 'configurado' : 'sin configurar',
+          l.destination ?? (l.page ? describeTarget(null, l.page) : ''),
         ]
           .map(csvCell)
           .join(','),
@@ -142,11 +142,11 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
                   </td>
                   <td>{l.copies}</td>
                   <td>
-                    <span className={`status ${!l.active ? 'status--dev' : l.destination ? 'status--ok' : 'status--ext'}`}>
-                      {!l.active ? 'En pausa' : l.destination ? 'Configurado' : 'Sin configurar'}
+                    <span className={`status ${!l.active ? 'status--dev' : hasTarget(l) ? 'status--ok' : 'status--ext'}`}>
+                      {!l.active ? 'En pausa' : hasTarget(l) ? 'Configurado' : 'Sin configurar'}
                     </span>
                   </td>
-                  <td className="batch__dest">{l.destination ? describeDestination(l.destination) : '—'}</td>
+                  <td className="batch__dest">{hasTarget(l) ? describeTarget(l.destination, l.page) : '—'}</td>
                   <td>{l.stats?.total ?? 0}</td>
                   <td>
                     <button

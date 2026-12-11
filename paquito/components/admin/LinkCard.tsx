@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { formatPin, shortUrl } from '@/lib/links';
+import { describeTarget, hasTarget } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
 import { friendlyError } from './Dashboard';
@@ -85,8 +86,8 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
               </p>
             )}
           </div>
-          <span className={`status ${link.active ? (link.destination ? 'status--ok' : 'status--ext') : 'status--dev'}`}>
-            {!link.active ? 'En pausa' : link.destination ? 'Activo' : 'Sin configurar'}
+          <span className={`status ${link.active ? (hasTarget(link) ? 'status--ok' : 'status--ext') : 'status--dev'}`}>
+            {!link.active ? 'En pausa' : hasTarget(link) ? 'Activo' : 'Sin configurar'}
           </span>
         </header>
 
@@ -104,7 +105,11 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
               <div>
                 <dt>Lleva a</dt>
                 <dd>
-                  {link.destination ? (
+                  {link.page ? (
+                    <a href={qrUrl} target="_blank" rel="noopener noreferrer" className="link-card__dest">
+                      {describeTarget(null, link.page)}
+                    </a>
+                  ) : link.destination ? (
                     <a href={link.destination} target="_blank" rel="noopener noreferrer" className="link-card__dest">
                       {link.destination}
                     </a>

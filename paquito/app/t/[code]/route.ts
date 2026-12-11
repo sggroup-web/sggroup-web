@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
+import { cleanPage, linkPageResponse } from '@/lib/link-page';
 import { CODE_PATTERN, selfServiceUrl } from '@/lib/links';
 
 // Redirección dinámica: paquitolife3d.com.mx/t/<código> → destino guardado en Supabase.
@@ -45,6 +46,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) 
     res.headers.set('Cache-Control', 'no-store');
     return res;
   }
+
+  // Página de enlaces: se muestra aquí mismo en vez de redirigir.
+  const page = row?.page ? cleanPage(row.page) : null;
+  if (page) return linkPageResponse(page, { withBrand: true });
 
   const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return unavailable(request);

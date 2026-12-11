@@ -1,4 +1,5 @@
 import { normalizeDestination } from './links';
+import { PAGE_LIMITS, cleanPage, type LinkPage, type PageTheme } from './link-page';
 
 /**
  * Tipos de destino que el comprador puede elegir en el panel «Mi QR».
@@ -121,3 +122,87 @@ export function describeDestination(url: string | null): string {
       return url.replace(/^https?:\/\/(www\.)?/, '');
   }
 }
+
+/* ───────────── Destino completo: un solo enlace o una página de enlaces ───────────── */
+
+export type TargetKind = DestinationKind | 'page';
+export type PageButtonDraft = { label: string; draft: DestinationDraft };
+export type PageDraft = { title: string; bio: string; theme: PageTheme; buttons: PageButtonDraft[] };
+/** Lo que se edita en el formulario: kind 'page' usa `page`; los demás, value/message como siempre. */
+export type TargetDraft = { kind: TargetKind; value: string; message: string; page: PageDraft };
+export type Target = { destination: string; page: null } | { destination: null; page: LinkPage };
+
+export const PAGE_KIND = {
+  id: 'page' as const,
+  label: 'Varios enlaces',
+  hint: 'Al escanear se abre una mini página con varios botones: WhatsApp, Instagram, menú, ubicación…',
+};
+
+/** Nombre que lleva el botón si la persona no escribe otro. */
+export const DEFAULT_LABEL: Record<DestinationKind, string> = {
+  whatsapp: 'Escríbeme por WhatsApp',
+  instagram: 'Instagram',
+  tiktok: 'TikTok',
+  facebook: 'Facebook',
+  link: 'Ver página',
+};
+
+export const emptyButton = (kind: DestinationKind = 'whatsapp'): PageButtonDraft => ({ label: '', draft: { kind, value: '', message: '' } });
+export const emptyPage = (): PageDraft => ({ title: '', bio: '', theme: 'azul', buttons: [emptyButton('whatsapp'), emptyButton('instagram')] });
+
+/** Convierte el formulario en lo que se guarda: { destination } o { page }. */
+export function buildTarget(t: TargetDraft): Target | { error: string } {
+  if (t.kind !== 'page') {
+    const r = buildDestination({ kind: t.kind, value: t.value, message: t.message });
+    return 'error' in r ? r : { destination: r.url, page: null };
+  }
+  const p = t.page;
+  const title = p.title.trim();
+  if (!title) return { error: 'Escribe el título de tu página (por ejemplo, el nombre de tu negocio).' };
+  if (title.length > PAGE_LIMITS.title) return { error: `El título puede tener hasta ${PAGE_LIMITS.title} letras.` };
+  if (p.bio.trim().length > PAGE_LIMITS.bio) return { error: `La descripción puede tener hasta ${PAGE_LIMITS.bio} letras.` };
+  const filled = p.buttons.filter((b) => b.draft.value.trim());
+  if (!filled.length) return { error: 'Agrega al menos un botón con su enlace.' };
+  if (filled.length > PAGE_LIMITS.buttons) return { error: `Puedes poner hasta ${PAGE_LIMITS.buttons} botones.` };
+  const buttons: LinkPage['buttons'] = [];
+  for (const [i, b] of filled.entries()) {
+    const r = buildDestination(b.draft);
+    if ('error' in r) return { error: `Botón ${i + 1}: ${r.error}` };
+    const label = b.label.trim() || DEFAULT_LABEL[b.draft.kind];
+    if (label.length > PAGE_LIMITS.label) return { error: `Botón ${i + 1}: el texto puede tener hasta ${PAGE_LIMITS.label} letras.` };
+    buttons.push({ label, url: r.url, kind: b.draft.kind });
+  }
+  const page = cleanPage({ title, bio: p.bio.trim(), theme: p.theme, buttons });
+  return page ? { destination: null, page } : { error: 'Revisa los datos de tu página.' };
+}
+
+/** Lee lo guardado para precargar el formulario. */
+export function parseTarget(destination: string | null, page: LinkPage | null): TargetDraft {
+  if (page) {
+    return {
+      kind: 'page',
+      value: '',
+      message: '',
+      page: {
+        title: page.title,
+        bio: page.bio ?? '',
+        theme: page.theme,
+        buttons: page.buttons.map((b) => {
+          const draft = parseDestination(b.url);
+          // Si el enlace parece de otro tipo (ej. un "link" que en realidad es wa.me), respetamos el que eligió.
+          return { label: b.label === DEFAULT_LABEL[b.kind] ? '' : b.label, draft: draft.kind === b.kind ? draft : { kind: b.kind, value: b.url, message: '' } };
+        }),
+      },
+    };
+  }
+  return { ...parseDestination(destination), page: emptyPage() };
+}
+
+/** Texto corto: "WhatsApp 55 1234 5678" o "Página «Tacos Paco» con 3 botones". */
+export function describeTarget(destination: string | null, page: LinkPage | null): string {
+  if (page) return `Página «${page.title}» con ${page.buttons.length} ${page.buttons.length === 1 ? 'botón' : 'botones'}`;
+  return describeDestination(destination);
+}
+
+/** ¿Ya tiene a dónde llevar? */
+export const hasTarget = (l: { destination: string | null; page?: LinkPage | null }) => Boolean(l.destination || l.page);

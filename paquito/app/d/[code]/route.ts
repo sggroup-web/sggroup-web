@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
+import { cleanPage, linkPageResponse } from '@/lib/link-page';
 import { CODE_PATTERN } from '@/lib/links';
 import { isMainHost } from '@/lib/domains';
 import { SITE } from '@/lib/site';
@@ -39,6 +40,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/d/[code]'>) 
     res.headers.set('Cache-Control', 'no-store');
     return res;
   }
+  // Página de enlaces: se muestra aquí mismo en vez de redirigir.
+  const page = row?.page ? cleanPage(row.page) : null;
+  if (page) return linkPageResponse(page, { withBrand: false });
+
   const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return home(request);
 
