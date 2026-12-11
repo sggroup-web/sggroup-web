@@ -8,10 +8,12 @@ import { LinkCard } from './LinkCard';
 import { BatchForm } from './BatchForm';
 import { BatchView } from './BatchView';
 import { Customers } from './Customers';
+import { CostCalculator } from './CostCalculator';
 
 /** "mine" = enlaces normales; "__clientes" = clientes con plan; cualquier otro valor es el nombre de un lote. */
 type View = 'mine' | string;
 const CUSTOMERS = '__clientes';
+const CALC = '__calculadora';
 
 export type LinkWithStats = LinkRow & { stats: LinkStats | null };
 
@@ -168,6 +170,9 @@ export function Dashboard() {
         <button type="button" role="tab" aria-selected={view === CUSTOMERS} className="chip" onClick={() => setView(CUSTOMERS)}>
           Clientes con plan
         </button>
+        <button type="button" role="tab" aria-selected={view === CALC} className="chip" onClick={() => setView(CALC)}>
+          Calculadora de precios
+        </button>
       </div>
 
       {loading && <p className="admin__muted">Cargando enlaces…</p>}
@@ -176,17 +181,19 @@ export function Dashboard() {
           No se pudieron cargar los enlaces: {loadError}
         </p>
       )}
-      {view !== CUSTOMERS && !loading && !loadError && links.length === 0 && (
+      {view !== CUSTOMERS && view !== CALC && !loading && !loadError && links.length === 0 && (
         <div className="admin-card admin-empty">
           <img src="/brand/paquito.webp" alt="" width={311} height={420} />
           <p>Todavía no hay enlaces. Crea el primero con “+ Nuevo enlace”.</p>
         </div>
       )}
-      {view !== CUSTOMERS && !loading && links.length > 0 && filtered.length === 0 && (
+      {view !== CUSTOMERS && view !== CALC && !loading && links.length > 0 && filtered.length === 0 && (
         <p className="admin__muted">{query ? `Ningún enlace coincide con “${query}”.` : 'Aquí todavía no hay enlaces.'}</p>
       )}
 
-      {view === CUSTOMERS ? (
+      {view === CALC ? (
+        <CostCalculator />
+      ) : view === CUSTOMERS ? (
         <Customers />
       ) : view === 'mine' ? (
         <ul className="link-list">

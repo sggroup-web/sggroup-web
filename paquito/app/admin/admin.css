@@ -659,3 +659,93 @@
   margin-bottom: 0;
   box-shadow: none;
 }
+
+/* Calculadora de precios */
+.calc {
+  display: grid;
+  gap: 16px;
+}
+.calc__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.calc__num {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.calc__input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.calc__input input {
+  flex: 1;
+  min-width: 0;
+}
+.calc__input span {
+  color: var(--muted, #5b6070);
+  font-weight: 600;
+}
+.calc__extras {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.calc__extras legend {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.calc__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.calc__table th,
+.calc__table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line, #e3e5ea);
+  text-align: left;
+}
+.calc__table td:last-child,
+.calc__table th:last-child {
+  text-align: right;
+}
+.calc__total td {
+  font-weight: 800;
+  font-size: 1.1rem;
+  border-bottom: 0;
+}
+.calc__retail {
+  margin: 14px 0;
+  font-size: 1.1rem;
+}
+.calc__retail strong {
+  font-size: 1.4rem;
+}
+.calc__sub {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+}
+.calc__tiers .is-low td {
+  color: #b42318;
+}
+.calc__warn {
+  font-weight: 700;
+}
+.calc__actions {
+  white-space: nowrap;
+}
+.calc__settings summary {
+  cursor: pointer;
+}
+.calc__settings[open] summary {
+  margin-bottom: 12px;
+}
+.calc__settings .calc__row {
+  margin-bottom: 10px;
+}
