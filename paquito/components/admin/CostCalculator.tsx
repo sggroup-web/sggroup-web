@@ -31,7 +31,7 @@ const DEFAULTS: Settings = {
   spoolGrams: 1000,
   printerPrice: 27000,
   printerHours: 5000,
-  powerPerHour: 0.5,
+  powerPerHour: 2.5,
   failPct: 10,
   hourly: 60,
   markup: 2.5,
