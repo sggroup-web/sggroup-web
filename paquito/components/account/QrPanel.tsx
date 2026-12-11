@@ -6,6 +6,10 @@ import { CODE_PATTERN, shortUrl, slugifyCode, type LinkRow, type LinkStats } fro
 import { buildTarget, describeTarget, parseTarget, type TargetDraft } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import { DestinationFields, prettyUrl } from '@/components/selfservice/DestinationFields';
+import { UploadAuthContext } from '@/components/selfservice/ImageUpload';
+
+const SESSION = { kind: 'session' } as const;
+const PAGE_NOTE = '¿Quieres una página con varios botones, tu logo y portada? Viene en los planes Negocio y Marca propia.';
 
 export type CustomerLink = LinkRow & { stats: LinkStats | null };
 
@@ -28,12 +32,15 @@ export function QrPanel({
   links,
   limit,
   domain,
+  allowPage,
   onChanged,
 }: {
   uid: string;
   links: CustomerLink[];
   limit: number;
   domain: string | null;
+  /** Su plan incluye la página con varios botones (Negocio, Marca propia). */
+  allowPage: boolean;
   onChanged: () => Promise<unknown>;
 }) {
   const [creating, setCreating] = useState(false);
@@ -50,7 +57,10 @@ export function QrPanel({
     <section className="account-qrs" aria-labelledby="qrs-title">
       <div className="account-qrs__head">
         <h2 id="qrs-title" className="account__h2">
-          Tus códigos QR <span className="myqr__muted">({links.length} de {limit})</span>
+          Tus códigos QR{' '}
+          <span className="myqr__muted">
+            ({links.length} de {limit})
+          </span>
         </h2>
         <button
           type="button"
@@ -67,6 +77,7 @@ export function QrPanel({
       {creating && (
         <NewQr
           uid={uid}
+          allowPage={allowPage}
           onCreated={async () => {
             setCreating(false);
             await onChanged();
@@ -94,7 +105,7 @@ export function QrPanel({
       <ul className="account-qrs__list">
         {shown.map((l) => (
           <li key={l.id}>
-            <QrItem link={l} domain={domain} onChanged={onChanged} />
+            <QrItem link={l} domain={domain} allowPage={allowPage} onChanged={onChanged} />
           </li>
         ))}
       </ul>
@@ -102,7 +113,7 @@ export function QrPanel({
   );
 }
 
-function NewQr({ uid, onCreated }: { uid: string; onCreated: () => void }) {
+function NewQr({ uid, allowPage, onCreated }: { uid: string; allowPage: boolean; onCreated: () => void }) {
   const id = useId();
   const [title, setTitle] = useState('');
   const [code, setCode] = useState('');
@@ -120,7 +131,12 @@ function NewQr({ uid, onCreated }: { uid: string; onCreated: () => void }) {
 
     setBusy(true);
     setError('');
-    const values: Record<string, unknown> = { title: title.trim(), destination: dest.destination, page: dest.page, owner_id: uid };
+    const values: Record<string, unknown> = {
+      title: title.trim(),
+      destination: dest.destination,
+      page: dest.page,
+      owner_id: uid,
+    };
     if (slug) values.code = slug;
     const { error } = await getBrowserSupabase()!.from('links').insert(values);
     setBusy(false);
@@ -135,7 +151,9 @@ function NewQr({ uid, onCreated }: { uid: string; onCreated: () => void }) {
         <label htmlFor={`${id}-title`}>Nombre (solo lo ves tú)</label>
         <input id={`${id}-title`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Ej. Menú sucursal centro" />
       </div>
-      <DestinationFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
+      <UploadAuthContext.Provider value={SESSION}>
+        <DestinationFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} allowPage={allowPage} pageNote={PAGE_NOTE} />
+      </UploadAuthContext.Provider>
       <details className="account-adv">
         <summary>Código corto personalizado (opcional)</summary>
         <div className="field">
@@ -165,7 +183,17 @@ function NewQr({ uid, onCreated }: { uid: string; onCreated: () => void }) {
   );
 }
 
-function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: string | null; onChanged: () => Promise<unknown> }) {
+function QrItem({
+  link,
+  domain,
+  allowPage,
+  onChanged,
+}: {
+  link: CustomerLink;
+  domain: string | null;
+  allowPage: boolean;
+  onChanged: () => Promise<unknown>;
+}) {
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(link.title);
@@ -183,7 +211,14 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
     const dest = buildTarget(draft);
     if ('error' in dest) return setError(dest.error);
     setBusy(true);
-    const { error } = await supabase.from('links').update({ title: title.trim(), destination: dest.destination, page: dest.page }).eq('id', link.id);
+    const { error } = await supabase
+      .from('links')
+      .update({
+        title: title.trim(),
+        destination: dest.destination,
+        page: dest.page,
+      })
+      .eq('id', link.id);
     setBusy(false);
     if (error) return setError(dbMessage(error));
     setEditing(false);
@@ -213,7 +248,13 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
   return (
     <article className={`myqr-card account-qr${link.active ? '' : ' is-paused'}`}>
       <div className="account-qr__top">
-        <img className="account-qr__img" src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} alt={`Código QR de ${link.title}`} width={96} height={96} />
+        <img
+          className="account-qr__img"
+          src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`}
+          alt={`Código QR de ${link.title}`}
+          width={96}
+          height={96}
+        />
         <div className="account-qr__info">
           <h3 className="account__h3">
             {link.title} {!link.active && <span className="account-plan__state">En pausa</span>}
@@ -224,8 +265,7 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
           <p className="myqr__muted myqr__small account-qr__url">{prettyUrl(url)}</p>
           <p className="myqr__muted myqr__small">
             {link.stats?.total ?? 0} escaneos
-            {link.stats?.last_scan &&
-              ` · último ${new Date(link.stats.last_scan).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`}
+            {link.stats?.last_scan && ` · último ${new Date(link.stats.last_scan).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`}
           </p>
         </div>
       </div>
@@ -240,7 +280,14 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
         <button
           type="button"
           className="btn btn--ghost btn--sm"
-          onClick={() => downloadBlob(new Blob([buildQrSvg(url, { background: false })], { type: 'image/svg+xml' }), `qr-${file}.svg`)}
+          onClick={() =>
+            downloadBlob(
+              new Blob([buildQrSvg(url, { background: false })], {
+                type: 'image/svg+xml',
+              }),
+              `qr-${file}.svg`,
+            )
+          }
           title="Para impresión 3D o diseño (solo los cuadritos)"
         >
           SVG
@@ -259,7 +306,9 @@ function QrItem({ link, domain, onChanged }: { link: CustomerLink; domain: strin
             <label htmlFor={`${id}-title`}>Nombre</label>
             <input id={`${id}-title`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
           </div>
-          <DestinationFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} />
+          <UploadAuthContext.Provider value={SESSION}>
+            <DestinationFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} allowPage={allowPage} pageNote={PAGE_NOTE} />
+          </UploadAuthContext.Provider>
           <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
             {busy ? 'Guardando…' : 'Guardar cambios'}
           </button>

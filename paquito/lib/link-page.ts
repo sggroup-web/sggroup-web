@@ -6,15 +6,77 @@ import { SITE } from './site';
 export type PageButtonKind = 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'link';
 export type PageButton = { label: string; url: string; kind: PageButtonKind };
 export type PageTheme = 'azul' | 'negro' | 'claro' | 'amarillo';
-export type LinkPage = { title: string; bio?: string; theme: PageTheme; buttons: PageButton[] };
+export type LinkPage = {
+  title: string;
+  bio?: string;
+  theme: PageTheme;
+  buttons: PageButton[];
+  avatar?: string;
+  cover?: string;
+};
 
-export const PAGE_LIMITS = { title: 60, bio: 160, label: 40, buttons: 8 } as const;
+/** Fotos (logo y portada): se guardan en Supabase Storage, carpeta pública "link-images". Aquí solo va la ruta. */
+export const IMAGE_BUCKET = 'link-images';
+export const IMAGE_PATH_RE = /^(k|u)\/[0-9a-f-]{36}\/[a-z0-9]{16}\.(webp|jpg)$/;
+export const imageUrl = (path: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/${IMAGE_BUCKET}/${path}`;
 
-export const THEMES: { id: PageTheme; label: string; bg: string; card: string; text: string; muted: string; btn: string; btnText: string }[] = [
-  { id: 'azul', label: 'Azul', bg: '#1565d8', card: '#ffffff', text: '#ffffff', muted: 'rgba(255,255,255,.82)', btn: '#ffffff', btnText: '#0d3f8f' },
-  { id: 'negro', label: 'Negro', bg: '#121417', card: '#1e2126', text: '#ffffff', muted: 'rgba(255,255,255,.7)', btn: '#ffd23f', btnText: '#121417' },
-  { id: 'claro', label: 'Claro', bg: '#f7f7f4', card: '#ffffff', text: '#16181d', muted: '#5b6070', btn: '#16181d', btnText: '#ffffff' },
-  { id: 'amarillo', label: 'Amarillo', bg: '#ffd23f', card: '#ffffff', text: '#16181d', muted: '#4a4a3a', btn: '#16181d', btnText: '#ffd23f' },
+export const PAGE_LIMITS = {
+  title: 60,
+  bio: 160,
+  label: 40,
+  buttons: 8,
+} as const;
+
+export const THEMES: {
+  id: PageTheme;
+  label: string;
+  bg: string;
+  card: string;
+  text: string;
+  muted: string;
+  btn: string;
+  btnText: string;
+}[] = [
+  {
+    id: 'azul',
+    label: 'Azul',
+    bg: '#1565d8',
+    card: '#ffffff',
+    text: '#ffffff',
+    muted: 'rgba(255,255,255,.82)',
+    btn: '#ffffff',
+    btnText: '#0d3f8f',
+  },
+  {
+    id: 'negro',
+    label: 'Negro',
+    bg: '#121417',
+    card: '#1e2126',
+    text: '#ffffff',
+    muted: 'rgba(255,255,255,.7)',
+    btn: '#ffd23f',
+    btnText: '#121417',
+  },
+  {
+    id: 'claro',
+    label: 'Claro',
+    bg: '#f7f7f4',
+    card: '#ffffff',
+    text: '#16181d',
+    muted: '#5b6070',
+    btn: '#16181d',
+    btnText: '#ffffff',
+  },
+  {
+    id: 'amarillo',
+    label: 'Amarillo',
+    bg: '#ffd23f',
+    card: '#ffffff',
+    text: '#16181d',
+    muted: '#4a4a3a',
+    btn: '#16181d',
+    btnText: '#ffd23f',
+  },
 ];
 
 const KINDS: PageButtonKind[] = ['whatsapp', 'instagram', 'tiktok', 'facebook', 'link'];
@@ -39,11 +101,18 @@ export function cleanPage(input: unknown): LinkPage | null {
     buttons.push({ label, url, kind });
   }
   if (buttons.length < 1 || buttons.length > PAGE_LIMITS.buttons) return null;
-  return bio ? { title, bio, theme, buttons } : { title, theme, buttons };
+  const page: LinkPage = { title, theme, buttons };
+  if (bio) page.bio = bio;
+  for (const k of ['avatar', 'cover'] as const) {
+    const v = p[k];
+    if (v == null || v === '') continue;
+    if (typeof v !== 'string' || !IMAGE_PATH_RE.test(v)) return null;
+    page[k] = v;
+  }
+  return page;
 }
 
-const esc = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const ICONS: Record<PageButtonKind, string> = {
   instagram:
@@ -64,6 +133,10 @@ const ICONS: Record<PageButtonKind, string> = {
 export function renderLinkPage(page: LinkPage, { withBrand = true } = {}): string {
   const t = THEMES.find((x) => x.id === page.theme) ?? THEMES[0];
   const initial = esc([...page.title.trim()][0]?.toUpperCase() ?? '•');
+  const avatar = page.avatar
+    ? `<img class="av av--img" src="${esc(imageUrl(page.avatar))}" alt="" width="96" height="96">`
+    : `<div class="av" aria-hidden="true">${initial}</div>`;
+  const cover = page.cover ? `<div class="cv"><img src="${esc(imageUrl(page.cover))}" alt="" width="1200" height="400"></div>` : '';
   const buttons = page.buttons
     .map(
       (b) =>
@@ -75,9 +148,13 @@ export function renderLinkPage(page: LinkPage, { withBrand = true } = {}): strin
 <meta name="robots" content="noindex"><title>${esc(page.title)}</title>
 <style>
 *{box-sizing:border-box;margin:0}
-body{min-height:100svh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:${t.bg};color:${t.text};display:flex;justify-content:center;padding:48px 18px 32px}
+body{min-height:100svh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:${t.bg};color:${t.text};display:flex;justify-content:center;padding:28px 18px 32px}
 main{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
-.av{width:84px;height:84px;border-radius:50%;background:${t.btn};color:${t.btnText};display:grid;place-items:center;font-size:2.4rem;font-weight:800}
+.av{width:96px;height:96px;border-radius:50%;background:${t.btn};color:${t.btnText};display:grid;place-items:center;font-size:2.6rem;font-weight:800;border:4px solid ${t.bg};flex:none}
+.av--img{object-fit:cover;background:#fff}
+.cv{width:100%;aspect-ratio:3/1;border-radius:20px;overflow:hidden;background:rgba(0,0,0,.12)}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv+.av{margin-top:-62px}
 h1{font-size:1.6rem;line-height:1.2;word-break:break-word}
 p{color:${t.muted};line-height:1.45;word-break:break-word}
 nav{width:100%;display:grid;gap:12px;margin-top:10px}
@@ -88,12 +165,21 @@ footer{margin-top:auto;padding-top:28px;font-size:.8rem}
 footer a{color:${t.muted}}
 </style></head>
 <body><main>
-<div class="av" aria-hidden="true">${initial}</div>
+${cover}
+${avatar}
 <h1>${esc(page.title)}</h1>
 ${page.bio ? `<p>${esc(page.bio)}</p>` : ''}
 <nav>${buttons}</nav>
 ${withBrand ? `<footer><a href="${SITE.url}" rel="noopener">Hecho por ${esc(SITE.name)}</a></footer>` : ''}
 </main></body></html>`;
+}
+
+function imageOrigin() {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').origin;
+  } catch {
+    return '';
+  }
 }
 
 /** Respuesta HTTP con la página. Sin scripts ni recursos externos: la política de seguridad lo prohíbe todo menos el estilo. */
@@ -102,7 +188,7 @@ export function linkPageResponse(page: LinkPage, opts?: { withBrand?: boolean })
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; img-src data: ${imageOrigin()}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
     },

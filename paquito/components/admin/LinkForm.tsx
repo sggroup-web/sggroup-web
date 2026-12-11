@@ -6,6 +6,7 @@ import { SITE } from '@/lib/site';
 import { buildTarget, parseTarget, type TargetDraft } from '@/lib/destinations';
 import type { LinkPage } from '@/lib/link-page';
 import { DestinationFields } from '@/components/selfservice/DestinationFields';
+import { UploadAuthContext } from '@/components/selfservice/ImageUpload';
 import '@/components/hub/myqr.css';
 
 export type LinkFormValues = {
@@ -16,6 +17,8 @@ export type LinkFormValues = {
   notes: string | null;
   code?: string;
   copies?: number;
+  /** Llavero: el cliente puede armar su página con varios botones. */
+  allow_page?: boolean;
 };
 
 type Props = {
@@ -34,6 +37,7 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
   const id = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [allowPage, setAllowPage] = useState(Boolean(initial?.allow_page));
   const [draft, setDraft] = useState<TargetDraft>(() => parseTarget(initial?.destination ?? null, initial?.page ?? null));
   // Vacío = sin destino (solo se permite en llaveros que configura el cliente).
   const empty = draft.kind === 'page' ? !draft.page.title.trim() && draft.page.buttons.every((b) => !b.draft.value.trim()) : !draft.value.trim();
@@ -43,7 +47,10 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
     const fd = new FormData(e.currentTarget);
     const text = (k: string) => String(fd.get(k) ?? '').trim();
 
-    let target: { destination: string | null; page: LinkPage | null } = { destination: null, page: null };
+    let target: { destination: string | null; page: LinkPage | null } = {
+      destination: null,
+      page: null,
+    };
     if (!empty) {
       const built = buildTarget(draft);
       if ('error' in built) return setError(built.error);
@@ -61,6 +68,7 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
       const copies = Number(text('copies'));
       if (!Number.isInteger(copies) || copies < 1 || copies > 1000) return setError('Los llaveros con este QR deben ser de 1 a 1000.');
       values.copies = copies;
+      values.allow_page = allowPage;
     }
 
     if (allowCode && text('code')) {
@@ -90,15 +98,24 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
       </div>
       <div className="field--wide link-form__target">
         {destinationOptional && (
-          <p className="field__hint">Si lo dejas vacío, lo configura el cliente con su código y PIN.</p>
+          <>
+            <label className="myqr-check">
+              <input type="checkbox" checked={allowPage} onChange={(e) => setAllowPage(e.target.checked)} /> Permitir «Varios enlaces» en este llavero
+              (página con botones, logo y portada)
+            </label>
+            <p className="field__hint">Si lo dejas vacío, lo configura el cliente con su código y PIN.</p>
+          </>
         )}
-        <DestinationFields
-          draft={draft}
-          onChange={(p) => {
-            setDraft((d) => ({ ...d, ...p }));
-            setError('');
-          }}
-        />
+        <UploadAuthContext.Provider value={{ kind: 'session' }}>
+          <DestinationFields
+            draft={draft}
+            onChange={(p) => {
+              setDraft((d) => ({ ...d, ...p }));
+              setError('');
+            }}
+            allowPage={!destinationOptional || allowPage}
+          />
+        </UploadAuthContext.Provider>
       </div>
       {allowCode && (
         <div className="field">
@@ -112,15 +129,7 @@ export function LinkForm({ initial, submitLabel, onSubmit, onCancel, allowCode, 
       {destinationOptional && (
         <div className="field">
           <label htmlFor={`${id}-copies`}>Llaveros con este QR</label>
-          <input
-            id={`${id}-copies`}
-            name="copies"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={1000}
-            defaultValue={initial?.copies ?? 1}
-          />
+          <input id={`${id}-copies`} name="copies" type="number" inputMode="numeric" min={1} max={1000} defaultValue={initial?.copies ?? 1} />
           <span className="field__hint">Todos comparten código y PIN, y cambian juntos.</span>
         </div>
       )}

@@ -16,6 +16,8 @@ export type LinkRow = {
   updated_at: string;
   /** Llavero que el comprador configura con código + PIN en el panel «Mi QR». */
   self_service: boolean;
+  /** Llavero al que el admin le permitió la página con varios botones. */
+  allow_page: boolean;
   pin: string | null;
   batch: string | null;
   claimed_at: string | null;
@@ -39,8 +41,7 @@ export const CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,31}$/;
  * El panel "Mi QR" se abre encima de la página principal (no hay páginas aparte).
  * Con ?c=<código> se abre directo en ese llavero; con ?qr=1 se abre el panel.
  */
-export const selfServiceUrl = (code?: string, isNew = false) =>
-  code ? `/?c=${code}${isNew ? '&nuevo=1' : ''}` : '/?qr=1';
+export const selfServiceUrl = (code?: string, isNew = false) => (code ? `/?c=${code}${isNew ? '&nuevo=1' : ''}` : '/?qr=1');
 
 /** "K7M2QA9P" → "K7M2-QA9P" (más fácil de leer en la tarjetita). */
 export function formatPin(pin: string) {

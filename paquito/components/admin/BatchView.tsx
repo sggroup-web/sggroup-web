@@ -8,6 +8,8 @@ import { buildQrSvg, downloadBlob } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
 import { LinkCard } from './LinkCard';
 import { BatchDomain } from './BatchDomain';
+import { getBrowserSupabase } from '@/lib/supabase';
+import { friendlyError } from './Dashboard';
 
 /** Número del llavero dentro del lote: "Llaveros diciembre #007" → "007". */
 export function itemNumber(title: string) {
@@ -34,6 +36,19 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
   const onDomain = useCallback((d: string | null) => setDomain(d), []);
   const qrUrl = (code: string, source: 'qr' | 'nfc' = 'qr') =>
     domain ? `https://${domain}/${code}${source === 'nfc' ? '?n' : ''}` : shortUrl(code, source);
+
+  const [pageBusy, setPageBusy] = useState(false);
+  const [pageError, setPageError] = useState('');
+  const allowed = links.filter((l) => l.allow_page).length;
+  /** Permite (o quita) «Varios enlaces» a todos los llaveros del lote. */
+  const setBatchPage = async (value: boolean) => {
+    setPageBusy(true);
+    setPageError('');
+    const { error } = await getBrowserSupabase()!.from('links').update({ allow_page: value }).eq('batch', batch).is('owner_id', null);
+    setPageBusy(false);
+    if (error) return setPageError(friendlyError(error));
+    await onChanged();
+  };
 
   const stats = useMemo(
     () => ({
@@ -78,8 +93,8 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
         <div>
           <h2>{batch}</h2>
           <p className="admin__muted">
-            {stats.keychains} llaveros en {links.length} {links.length === 1 ? 'código' : 'códigos'} · {stats.configured}{' '}
-            configurados · {stats.scans} escaneos
+            {stats.keychains} llaveros en {links.length} {links.length === 1 ? 'código' : 'códigos'} · {stats.configured} configurados · {stats.scans}{' '}
+            escaneos
           </p>
         </div>
         <div className="batch__actions">
@@ -94,21 +109,53 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
 
       <BatchDomain batch={batch} onDomain={onDomain} />
 
+      <section className="admin-card batch-page" aria-label="Página con varios botones">
+        <p>
+          <strong>«Varios enlaces»</strong> (página con botones, logo y portada):{' '}
+          {allowed === 0
+            ? 'no permitido en este lote'
+            : allowed === links.length
+              ? 'permitido en todo el lote'
+              : `permitido en ${allowed} de ${links.length} códigos`}
+          .
+        </p>
+        <div className="batch__actions">
+          {allowed < links.length && (
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => setBatchPage(true)} disabled={pageBusy}>
+              Permitir en todo el lote
+            </button>
+          )}
+          {allowed > 0 && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setBatchPage(false)} disabled={pageBusy}>
+              Quitar a todo el lote
+            </button>
+          )}
+        </div>
+        <p className="field__hint">
+          También puedes permitirlo en un solo llavero desde «Ver» → «Editar». Si lo quitas, los que ya tenían página tendrán que elegir un solo
+          destino.
+        </p>
+        {pageError && (
+          <p className="admin-error" role="alert">
+            {pageError}
+          </p>
+        )}
+      </section>
+
       <details className="link-card__help batch__help">
         <summary>¿Cómo los preparo?</summary>
         <ol>
           <li>
-            Descarga el <strong>.zip</strong>: trae un QR en SVG por código (para importar en Bambu Studio) y una hoja con
-            código, PIN y enlace NFC de cada uno. Si el archivo dice <strong>x5</strong>, imprime ese QR en 5 llaveros.
+            Descarga el <strong>.zip</strong>: trae un QR en SVG por código (para importar en Bambu Studio) y una hoja con código, PIN y enlace NFC de
+            cada uno. Si el archivo dice <strong>x5</strong>, imprime ese QR en 5 llaveros.
           </li>
           <li>
-            Imprime las <strong>tarjetitas</strong> (una por código) en hoja carta o A4, recórtalas y entrégala con los llaveros
-            de ese número.
+            Imprime las <strong>tarjetitas</strong> (una por código) en hoja carta o A4, recórtalas y entrégala con los llaveros de ese número.
           </li>
           <li>Si llevan NFC, graba en cada etiqueta su “enlace NFC” (está en la hoja y en “Ver”).</li>
           <li>
-            El comprador escanea su llavero → como aún no está configurado, se abre <strong>Mi QR</strong> con su código ya
-            escrito → pone su PIN y elige a dónde lleva.
+            El comprador escanea su llavero → como aún no está configurado, se abre <strong>Mi QR</strong> con su código ya escrito → pone su PIN y
+            elige a dónde lleva.
           </li>
         </ol>
       </details>
@@ -149,12 +196,7 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
                   <td className="batch__dest">{hasTarget(l) ? describeTarget(l.destination, l.page) : '—'}</td>
                   <td>{l.stats?.total ?? 0}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="chip"
-                      aria-expanded={open === l.id}
-                      onClick={() => setOpen((v) => (v === l.id ? null : l.id))}
-                    >
+                    <button type="button" className="chip" aria-expanded={open === l.id} onClick={() => setOpen((v) => (v === l.id ? null : l.id))}>
                       {open === l.id ? 'Cerrar' : 'Ver'}
                     </button>
                   </td>

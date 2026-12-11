@@ -106,6 +106,9 @@ as $$
     and coalesce(p ->> 'theme', 'azul') in ('azul', 'negro', 'claro', 'amarillo')
     and jsonb_typeof(p -> 'buttons') = 'array'
     and jsonb_array_length(p -> 'buttons') between 1 and 8
+    -- Logo y portada: solo rutas de nuestra carpeta de fotos (las sube /api/imagen).
+    and (p -> 'avatar' is null or (jsonb_typeof(p -> 'avatar') = 'string' and (p ->> 'avatar') ~ '^(k|u)/[0-9a-f-]{36}/[a-z0-9]{16}\.(webp|jpg)$'))
+    and (p -> 'cover' is null or (jsonb_typeof(p -> 'cover') = 'string' and (p ->> 'cover') ~ '^(k|u)/[0-9a-f-]{36}/[a-z0-9]{16}\.(webp|jpg)$'))
     and not exists (
       select 1 from jsonb_array_elements(p -> 'buttons') b
       where not (
@@ -119,6 +122,17 @@ as $$
   );
 $$;
 alter table public.links add column if not exists page jsonb;
+-- Carpeta pública de fotos de las páginas de enlaces (logo y portada). Solo el servidor sube (con la secret key);
+-- cualquiera puede verlas, como cualquier foto de una página web. Máximo 700 KB, solo WebP o JPG.
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+    values ('link-images', 'link-images', true, 716800, array['image/webp', 'image/jpeg'])
+    on conflict (id) do update set public = true, file_size_limit = 716800, allowed_mime_types = array['image/webp', 'image/jpeg'];
+  end if;
+end;
+$$;
 alter table public.links drop constraint if exists links_page_valid;
 alter table public.links add constraint links_page_valid check (public.link_page_valid(page));
 alter table public.links drop constraint if exists links_page_or_destination;
@@ -269,7 +283,7 @@ $$;
 -- Panel «Mi QR»: entra con código + PIN y ve su destino actual (o su página de enlaces).
 drop function if exists public.self_link_get(text, text);
 create function public.self_link_get(p_code text, p_pin text)
-returns table (status text, destination text, page jsonb, scans int, claimed_at timestamptz)
+returns table (status text, destination text, page jsonb, allow_page boolean, scans int, claimed_at timestamptz)
 language plpgsql volatile security definer
 set search_path = ''
 as $$
@@ -280,11 +294,11 @@ declare
 begin
   select c.status, c.link_id into v_status, v_id from public.self_link_check(p_code, p_pin) c;
   if v_status <> 'ok' then
-    return query select v_status, null::text, null::jsonb, null::int, null::timestamptz;
+    return query select v_status, null::text, null::jsonb, null::boolean, null::int, null::timestamptz;
     return;
   end if;
   return query
-    select 'ok'::text, l.destination, l.page,
+    select 'ok'::text, l.destination, l.page, l.allow_page,
       (select count(*)::int from public.link_scans s where s.link_id = l.id),
       l.claimed_at
     from public.links l where l.id = v_id;
@@ -329,6 +343,9 @@ begin
   select c.status, c.link_id into v_status, v_id from public.self_link_check(p_code, p_pin) c;
   if v_status <> 'ok' then
     return v_status;
+  end if;
+  if not exists (select 1 from public.links where id = v_id and allow_page) then
+    return 'not_allowed';
   end if;
   if p_page is null or not public.link_page_valid(p_page) then
     return 'invalid';
@@ -418,6 +435,9 @@ insert into public.plans (id, name, price_mxn, qr_limit, custom_domain, sort) va
 on conflict (id) do update set
   name = excluded.name, price_mxn = excluded.price_mxn, qr_limit = excluded.qr_limit,
   custom_domain = excluded.custom_domain, sort = excluded.sort;
+-- Página de enlaces (varios botones, logo y portada): solo en Negocio y Marca propia.
+alter table public.plans add column if not exists link_page boolean not null default false;
+update public.plans set link_page = (id in ('negocio', 'marca'));
 
 -- Una suscripción por cliente. Solo la escriben el servidor (avisos de Stripe / Mercado Pago) o el administrador.
 create table if not exists public.subscriptions (
@@ -530,6 +550,44 @@ $$;
 -- Enlaces de clientes: owner_id = dueño. Son enlaces normales (sin PIN ni lote).
 alter table public.links add column if not exists owner_id uuid references auth.users (id) on delete cascade;
 create index if not exists links_owner_idx on public.links (owner_id) where owner_id is not null;
+
+-- ¿Este QR puede usar la página de enlaces?
+--  - QR de clientes con plan: solo si su plan activo la incluye (Negocio, Marca propia).
+--  - Llaveros con PIN: solo si el administrador la permitió en ese llavero (allow_page).
+--  - QR normales del administrador: siempre.
+alter table public.links add column if not exists allow_page boolean not null default false;
+create or replace function public.link_page_allowed(p_owner uuid, p_self_service boolean, p_allow boolean)
+returns boolean
+language sql stable security definer
+set search_path = ''
+as $$
+  select case
+    when p_owner is not null then exists (
+      select 1 from public.subscriptions s join public.plans p on p.id = s.plan_id
+      where s.user_id = p_owner and s.status = 'authorized' and p.link_page
+    )
+    else not p_self_service or p_allow
+  end;
+$$;
+create or replace function public.enforce_link_page()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if new.page is not null and (tg_op = 'INSERT' or new.page is distinct from old.page)
+     and not public.link_page_allowed(new.owner_id, new.self_service, new.allow_page) then
+    raise exception 'La página con varios botones está disponible en los planes Negocio y Marca propia.' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists links_enforce_page on public.links;
+create trigger links_enforce_page
+  before insert or update on public.links
+  for each row execute function public.enforce_link_page();
+revoke all on function public.link_page_allowed(uuid, boolean, boolean) from public, anon, authenticated;
+revoke all on function public.enforce_link_page() from public, anon, authenticated;
 alter table public.links drop constraint if exists links_owner_plain;
 alter table public.links add constraint links_owner_plain check (
   owner_id is null or (not self_service and batch is null and pin is null and (destination is not null or page is not null))
@@ -636,8 +694,10 @@ begin
   return query select
     case when v_active then l.destination end,
     v_active,
-    v_active and l.self_service and l.destination is null and l.page is null,
-    case when v_active then l.page end;
+    -- (si tenía página y ya no se le permite, también se manda a configurarlo de nuevo)
+    v_active and l.self_service and l.destination is null
+      and (l.page is null or not public.link_page_allowed(l.owner_id, l.self_service, l.allow_page)),
+    case when v_active and public.link_page_allowed(l.owner_id, l.self_service, l.allow_page) then l.page end;
 end;
 $$;
 

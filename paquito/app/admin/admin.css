@@ -653,3 +653,9 @@
   border-radius: 16px;
   background: var(--paper);
 }
+.batch-page {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 0;
+  box-shadow: none;
+}

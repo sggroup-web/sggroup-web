@@ -297,3 +297,55 @@
 .linkpage-ed__warn {
   color: #9b1c1c;
 }
+.img-field {
+  display: grid;
+  gap: 6px;
+}
+.img-field__label {
+  font-weight: 700;
+}
+.img-field__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.img-field__preview {
+  display: block;
+  object-fit: cover;
+  background: var(--paper-2);
+  border: 1.5px solid var(--line);
+}
+.img-field--avatar .img-field__preview {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+}
+.img-field--cover .img-field__preview {
+  width: 180px;
+  height: 60px;
+  border-radius: 10px;
+}
+.img-field__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.img-field__actions label {
+  cursor: pointer;
+}
+.img-field__actions label.is-busy {
+  opacity: 0.6;
+  cursor: progress;
+}
+.img-field__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.img-field__actions:has(.img-field__input:focus-visible) label {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}

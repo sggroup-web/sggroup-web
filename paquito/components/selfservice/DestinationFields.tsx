@@ -15,6 +15,7 @@ import {
 } from '@/lib/destinations';
 import { PAGE_LIMITS, THEMES } from '@/lib/link-page';
 import { Icon } from '@/components/Icon';
+import { ImageField } from './ImageUpload';
 
 const KIND_ICON: Record<TargetKind, 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'arrow' | 'menu'> = {
   whatsapp: 'whatsapp',
@@ -32,12 +33,23 @@ const KIND_ICON: Record<TargetKind, 'whatsapp' | 'instagram' | 'tiktok' | 'faceb
 export function DestinationFields({
   draft,
   onChange,
+  allowPage,
+  pageNote,
 }: {
   draft: TargetDraft;
   onChange: (patch: Partial<TargetDraft>) => void;
+  /** «Varios enlaces» solo para QR que lo tienen permitido (planes Negocio/Marca o llaveros que el admin eligió). */
+  allowPage: boolean;
+  /** Texto que se muestra cuando no está permitido (p. ej. en qué planes viene). */
+  pageNote?: React.ReactNode;
 }) {
+  // Si ya tenía página y dejó de estar permitida, se sigue mostrando para que pueda cambiarla.
+  const showPage = allowPage || draft.kind === 'page';
   const id = useId();
-  const all = [...KINDS.map((k) => ({ id: k.id as TargetKind, label: k.label })), { id: PAGE_KIND.id as TargetKind, label: PAGE_KIND.label }];
+  const all = [
+    ...KINDS.map((k) => ({ id: k.id as TargetKind, label: k.label })),
+    ...(showPage ? [{ id: PAGE_KIND.id as TargetKind, label: PAGE_KIND.label }] : []),
+  ];
 
   return (
     <>
@@ -58,11 +70,22 @@ export function DestinationFields({
         ))}
       </fieldset>
 
+      {!allowPage && draft.kind === 'page' && (
+        <p className="myqr-error" role="status">
+          Este QR ya no incluye la página con varios botones, así que por ahora no se muestra. Elige un solo destino o escríbenos.
+        </p>
+      )}
+      {!allowPage && draft.kind !== 'page' && pageNote && <p className="field__hint">{pageNote}</p>}
+
       {draft.kind === 'page' ? (
         <PageEditor page={draft.page} onChange={(page) => onChange({ page })} />
       ) : (
         <SingleFields
-          draft={{ kind: draft.kind, value: draft.value, message: draft.message }}
+          draft={{
+            kind: draft.kind,
+            value: draft.value,
+            message: draft.message,
+          }}
           onChange={(p) => onChange(p)}
           showPreview
         />
@@ -172,12 +195,21 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
         />
       </div>
 
+      <ImageField kind="avatar" value={page.avatar} onChange={(avatar) => set({ avatar })} />
+      <ImageField kind="cover" value={page.cover} onChange={(cover) => set({ cover })} />
+
       <fieldset className="linkpage-ed__themes">
         <legend>Color</legend>
         {THEMES.map((t) => (
           <label key={t.id} className={`linkpage-ed__theme${page.theme === t.id ? ' is-on' : ''}`}>
             <input type="radio" name={`${id}-theme`} value={t.id} checked={page.theme === t.id} onChange={() => set({ theme: t.id })} />
-            <span className="linkpage-ed__swatch" style={{ background: `linear-gradient(135deg, ${t.bg} 55%, ${t.btn} 55%)` }} aria-hidden="true" />
+            <span
+              className="linkpage-ed__swatch"
+              style={{
+                background: `linear-gradient(135deg, ${t.bg} 55%, ${t.btn} 55%)`,
+              }}
+              aria-hidden="true"
+            />
             {t.label}
           </label>
         ))}
@@ -189,7 +221,13 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
             <div className="linkpage-ed__bhead">
               <strong>Botón {i + 1}</strong>
               <span className="linkpage-ed__tools">
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Subir botón ${i + 1}`}>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => move(i, i - 1)}
+                  disabled={i === 0}
+                  aria-label={`Subir botón ${i + 1}`}
+                >
                   ↑
                 </button>
                 <button
@@ -217,7 +255,16 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
               <select
                 id={`${id}-k${i}`}
                 value={b.draft.kind}
-                onChange={(e) => setButton(i, { ...b, draft: { kind: e.target.value as DestinationKind, value: '', message: '' } })}
+                onChange={(e) =>
+                  setButton(i, {
+                    ...b,
+                    draft: {
+                      kind: e.target.value as DestinationKind,
+                      value: '',
+                      message: '',
+                    },
+                  })
+                }
               >
                 {KINDS.map((k) => (
                   <option key={k.id} value={k.id}>

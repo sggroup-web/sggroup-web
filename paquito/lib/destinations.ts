@@ -8,9 +8,19 @@ import { PAGE_LIMITS, cleanPage, type LinkPage, type PageTheme } from './link-pa
  */
 export type DestinationKind = 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'link';
 
-export type DestinationDraft = { kind: DestinationKind; value: string; message: string };
+export type DestinationDraft = {
+  kind: DestinationKind;
+  value: string;
+  message: string;
+};
 
-export const KINDS: { id: DestinationKind; label: string; field: string; placeholder: string; hint: string }[] = [
+export const KINDS: {
+  id: DestinationKind;
+  label: string;
+  field: string;
+  placeholder: string;
+  hint: string;
+}[] = [
   {
     id: 'whatsapp',
     label: 'WhatsApp',
@@ -18,10 +28,34 @@ export const KINDS: { id: DestinationKind; label: string; field: string; placeho
     placeholder: '55 1234 5678',
     hint: 'A 10 dígitos. Si no es de México, escríbelo con la clave del país.',
   },
-  { id: 'instagram', label: 'Instagram', field: 'Tu usuario de Instagram', placeholder: '@tu.usuario', hint: 'También puedes pegar el enlace de tu perfil.' },
-  { id: 'tiktok', label: 'TikTok', field: 'Tu usuario de TikTok', placeholder: '@tu.usuario', hint: 'También puedes pegar el enlace de tu perfil.' },
-  { id: 'facebook', label: 'Facebook', field: 'Tu página o perfil de Facebook', placeholder: 'tu.pagina o enlace', hint: 'Pega el enlace de tu perfil o escribe el nombre de tu página.' },
-  { id: 'link', label: 'Otro enlace', field: 'Enlace', placeholder: 'tupagina.com', hint: 'Cualquier página: menú, tienda, reseñas de Google, Linktree, YouTube…' },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    field: 'Tu usuario de Instagram',
+    placeholder: '@tu.usuario',
+    hint: 'También puedes pegar el enlace de tu perfil.',
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    field: 'Tu usuario de TikTok',
+    placeholder: '@tu.usuario',
+    hint: 'También puedes pegar el enlace de tu perfil.',
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    field: 'Tu página o perfil de Facebook',
+    placeholder: 'tu.pagina o enlace',
+    hint: 'Pega el enlace de tu perfil o escribe el nombre de tu página.',
+  },
+  {
+    id: 'link',
+    label: 'Otro enlace',
+    field: 'Enlace',
+    placeholder: 'tupagina.com',
+    hint: 'Cualquier página: menú, tienda, reseñas de Google, Linktree, YouTube…',
+  },
 ];
 
 const USER_RE = /^[a-z0-9._]{1,60}$/i;
@@ -57,9 +91,14 @@ export function buildDestination(d: DestinationDraft): { url: string } | { error
   switch (d.kind) {
     case 'whatsapp': {
       const n = whatsappNumber(d.value);
-      if (!n) return { error: 'Escribe tu número de WhatsApp a 10 dígitos, por ejemplo 55 1234 5678.' };
+      if (!n)
+        return {
+          error: 'Escribe tu número de WhatsApp a 10 dígitos, por ejemplo 55 1234 5678.',
+        };
       const msg = d.message.trim();
-      return { url: `https://wa.me/${n}${msg ? `?text=${encodeURIComponent(msg)}` : ''}` };
+      return {
+        url: `https://wa.me/${n}${msg ? `?text=${encodeURIComponent(msg)}` : ''}`,
+      };
     }
     case 'instagram': {
       const u = extractUser(d.value, ['instagram.com']);
@@ -96,7 +135,11 @@ export function parseDestination(url: string | null): DestinationDraft {
     const first = u.pathname.split('/').filter(Boolean)[0] ?? '';
     if (host === 'wa.me' && /^\d+$/.test(first)) {
       const local = first.startsWith('52') && first.length === 12 ? first.slice(2) : first;
-      return { kind: 'whatsapp', value: local, message: u.searchParams.get('text') ?? '' };
+      return {
+        kind: 'whatsapp',
+        value: local,
+        message: u.searchParams.get('text') ?? '',
+      };
     }
     if (host === 'instagram.com' && first) return { kind: 'instagram', value: `@${first}`, message: '' };
     if (host === 'tiktok.com' && first.startsWith('@')) return { kind: 'tiktok', value: first, message: '' };
@@ -127,9 +170,21 @@ export function describeDestination(url: string | null): string {
 
 export type TargetKind = DestinationKind | 'page';
 export type PageButtonDraft = { label: string; draft: DestinationDraft };
-export type PageDraft = { title: string; bio: string; theme: PageTheme; buttons: PageButtonDraft[] };
+export type PageDraft = {
+  title: string;
+  bio: string;
+  theme: PageTheme;
+  buttons: PageButtonDraft[];
+  avatar: string | null;
+  cover: string | null;
+};
 /** Lo que se edita en el formulario: kind 'page' usa `page`; los demás, value/message como siempre. */
-export type TargetDraft = { kind: TargetKind; value: string; message: string; page: PageDraft };
+export type TargetDraft = {
+  kind: TargetKind;
+  value: string;
+  message: string;
+  page: PageDraft;
+};
 export type Target = { destination: string; page: null } | { destination: null; page: LinkPage };
 
 export const PAGE_KIND = {
@@ -148,19 +203,39 @@ export const DEFAULT_LABEL: Record<DestinationKind, string> = {
 };
 
 export const emptyButton = (kind: DestinationKind = 'whatsapp'): PageButtonDraft => ({ label: '', draft: { kind, value: '', message: '' } });
-export const emptyPage = (): PageDraft => ({ title: '', bio: '', theme: 'azul', buttons: [emptyButton('whatsapp'), emptyButton('instagram')] });
+export const emptyPage = (): PageDraft => ({
+  title: '',
+  bio: '',
+  theme: 'azul',
+  buttons: [emptyButton('whatsapp'), emptyButton('instagram')],
+  avatar: null,
+  cover: null,
+});
 
 /** Convierte el formulario en lo que se guarda: { destination } o { page }. */
 export function buildTarget(t: TargetDraft): Target | { error: string } {
   if (t.kind !== 'page') {
-    const r = buildDestination({ kind: t.kind, value: t.value, message: t.message });
+    const r = buildDestination({
+      kind: t.kind,
+      value: t.value,
+      message: t.message,
+    });
     return 'error' in r ? r : { destination: r.url, page: null };
   }
   const p = t.page;
   const title = p.title.trim();
-  if (!title) return { error: 'Escribe el título de tu página (por ejemplo, el nombre de tu negocio).' };
-  if (title.length > PAGE_LIMITS.title) return { error: `El título puede tener hasta ${PAGE_LIMITS.title} letras.` };
-  if (p.bio.trim().length > PAGE_LIMITS.bio) return { error: `La descripción puede tener hasta ${PAGE_LIMITS.bio} letras.` };
+  if (!title)
+    return {
+      error: 'Escribe el título de tu página (por ejemplo, el nombre de tu negocio).',
+    };
+  if (title.length > PAGE_LIMITS.title)
+    return {
+      error: `El título puede tener hasta ${PAGE_LIMITS.title} letras.`,
+    };
+  if (p.bio.trim().length > PAGE_LIMITS.bio)
+    return {
+      error: `La descripción puede tener hasta ${PAGE_LIMITS.bio} letras.`,
+    };
   const filled = p.buttons.filter((b) => b.draft.value.trim());
   if (!filled.length) return { error: 'Agrega al menos un botón con su enlace.' };
   if (filled.length > PAGE_LIMITS.buttons) return { error: `Puedes poner hasta ${PAGE_LIMITS.buttons} botones.` };
@@ -169,10 +244,20 @@ export function buildTarget(t: TargetDraft): Target | { error: string } {
     const r = buildDestination(b.draft);
     if ('error' in r) return { error: `Botón ${i + 1}: ${r.error}` };
     const label = b.label.trim() || DEFAULT_LABEL[b.draft.kind];
-    if (label.length > PAGE_LIMITS.label) return { error: `Botón ${i + 1}: el texto puede tener hasta ${PAGE_LIMITS.label} letras.` };
+    if (label.length > PAGE_LIMITS.label)
+      return {
+        error: `Botón ${i + 1}: el texto puede tener hasta ${PAGE_LIMITS.label} letras.`,
+      };
     buttons.push({ label, url: r.url, kind: b.draft.kind });
   }
-  const page = cleanPage({ title, bio: p.bio.trim(), theme: p.theme, buttons });
+  const page = cleanPage({
+    title,
+    bio: p.bio.trim(),
+    theme: p.theme,
+    buttons,
+    avatar: p.avatar,
+    cover: p.cover,
+  });
   return page ? { destination: null, page } : { error: 'Revisa los datos de tu página.' };
 }
 
@@ -187,10 +272,15 @@ export function parseTarget(destination: string | null, page: LinkPage | null): 
         title: page.title,
         bio: page.bio ?? '',
         theme: page.theme,
+        avatar: page.avatar ?? null,
+        cover: page.cover ?? null,
         buttons: page.buttons.map((b) => {
           const draft = parseDestination(b.url);
           // Si el enlace parece de otro tipo (ej. un "link" que en realidad es wa.me), respetamos el que eligió.
-          return { label: b.label === DEFAULT_LABEL[b.kind] ? '' : b.label, draft: draft.kind === b.kind ? draft : { kind: b.kind, value: b.url, message: '' } };
+          return {
+            label: b.label === DEFAULT_LABEL[b.kind] ? '' : b.label,
+            draft: draft.kind === b.kind ? draft : { kind: b.kind, value: b.url, message: '' },
+          };
         }),
       },
     };

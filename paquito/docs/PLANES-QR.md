@@ -108,3 +108,16 @@ El cliente lo ve en su panel como «Lo estamos activando» y luego «Funcionando
 
 `/mi-qr`, `/mi-cuenta` y `/enlace-no-disponible` ya no son páginas: llevan solas a la página principal con el panel abierto,
 así las tarjetitas y QR que ya están impresos siguen funcionando.
+
+## Página de enlaces («Varios enlaces»)
+
+- El QR abre una mini página con hasta 8 botones, título, descripción, color, **logo** y **portada**.
+- Quién puede usarla:
+  - QR normales del admin: siempre.
+  - Llaveros con PIN: solo si el admin lo permite (casilla al editar el llavero, o «Permitir en todo el lote» en el lote).
+  - Clientes con plan: solo **Negocio** y **Marca propia** (columna `plans.link_page`). Básico no.
+- Lo revisa la base de datos (trigger `links_enforce_page`), no solo la página. Si se quita el permiso o el cliente baja a Básico,
+  la página deja de mostrarse (los llaveros vuelven a «configurar»).
+- Fotos: se recortan en el celular (logo 400×400, portada 1200×400) y se suben por `/api/imagen` a Supabase Storage
+  (carpeta pública `link-images`, máx. 700 KB, WebP/JPG). Se guardan solo las últimas fotos de cada llavero/cuenta; las que
+  están en uso nunca se borran.

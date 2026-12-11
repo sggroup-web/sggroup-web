@@ -65,22 +65,22 @@ export function AccountApp({ plan = null, paid = false, recovery = false }: Acco
         </div>
       )}
 
-        {!isSupabaseConfigured ? (
-          <div className="myqr-card">
-            <h2>Esta función aún no está disponible</h2>
-            <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
-              Escribir por WhatsApp
-            </a>
-          </div>
-        ) : state === 'loading' ? (
-          <p className="myqr__muted">Cargando…</p>
-        ) : state === 'recovery' ? (
-          <NewPassword onDone={() => setState('in')} />
-        ) : state === 'in' && session ? (
-          <Account session={session} paid={paid} />
-        ) : (
-          <AuthForm />
-        )}
+      {!isSupabaseConfigured ? (
+        <div className="myqr-card">
+          <h2>Esta función aún no está disponible</h2>
+          <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
+            Escribir por WhatsApp
+          </a>
+        </div>
+      ) : state === 'loading' ? (
+        <p className="myqr__muted">Cargando…</p>
+      ) : state === 'recovery' ? (
+        <NewPassword onDone={() => setState('in')} />
+      ) : state === 'in' && session ? (
+        <Account session={session} paid={paid} />
+      ) : (
+        <AuthForm />
+      )}
     </div>
   );
 }
@@ -321,14 +321,20 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
       <PlanStatus session={session} sub={sub} count={links.length} waiting={waitingPayment} onChanged={load} />
       {active && (
         <>
-          <QrPanel uid={uid} links={links} limit={plan.qrLimit} domain={domain?.verified ? domain.domain : null} onChanged={load} />
+          <QrPanel
+            uid={uid}
+            links={links}
+            limit={plan.qrLimit}
+            domain={domain?.verified ? domain.domain : null}
+            allowPage={plan.linkPage}
+            onChanged={load}
+          />
           {plan.customDomain && <DomainPanel session={session} initial={domain} onChanged={load} />}
         </>
       )}
       {!active && links.length > 0 && (
         <p className="myqr-error">
-          Tienes {links.length} QR guardados, pero están detenidos porque tu plan no está activo. Al activarlo vuelven a funcionar
-          igual que antes.
+          Tienes {links.length} QR guardados, pero están detenidos porque tu plan no está activo. Al activarlo vuelven a funcionar igual que antes.
         </p>
       )}
     </>
@@ -437,8 +443,8 @@ function PlanStatus({
             <p className="myqr__muted">Tu pago todavía está pendiente. Si ya pagaste, espera unos minutos y recarga la página.</p>
           ) : sub && plan ? (
             <p className="myqr__muted">
-              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}. Elige un plan para
-              volver a activar tus QR.
+              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}. Elige un plan para volver a activar
+              tus QR.
             </p>
           ) : (
             <p className="myqr__muted">Paga mes con mes con tarjeta o Mercado Pago. Cancela cuando quieras.</p>
@@ -451,9 +457,7 @@ function PlanStatus({
           {error}
         </p>
       )}
-      {picking && !waiting && (
-        <PlanPicker session={session} current={active ? plan.id : null} />
-      )}
+      {picking && !waiting && <PlanPicker session={session} current={active ? plan.id : null} />}
     </section>
   );
 }
@@ -506,14 +510,7 @@ function PlanPicker({ session, current }: { session: Session; current: PlanId | 
         <legend className="sr-only">Planes</legend>
         {PLANS.map((p) => (
           <label key={p.id} className={`account-picker__opt${choice === p.id ? ' is-on' : ''}`}>
-            <input
-              type="radio"
-              name="plan"
-              value={p.id}
-              checked={choice === p.id}
-              disabled={p.id === current}
-              onChange={() => setChoice(p.id)}
-            />
+            <input type="radio" name="plan" value={p.id} checked={choice === p.id} disabled={p.id === current} onChange={() => setChoice(p.id)} />
             <span className="account-picker__name">
               {p.name}
               {p.id === current && <em> (tu plan)</em>}

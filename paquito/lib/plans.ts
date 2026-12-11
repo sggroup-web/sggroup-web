@@ -8,6 +8,8 @@ export type Plan = {
   price: number;
   qrLimit: number;
   customDomain: boolean;
+  /** Página con varios botones, logo y portada. Debe coincidir con plans.link_page en Supabase. */
+  linkPage: boolean;
   pitch: string;
   features: string[];
   featured?: boolean;
@@ -20,6 +22,7 @@ export const PLANS: Plan[] = [
     price: 150,
     qrLimit: 10,
     customDomain: false,
+    linkPage: false,
     pitch: 'Para emprendedores y uso personal.',
     features: ['10 códigos QR editables', 'Cambia el destino cuando quieras', 'Escaneos de cada QR', 'Descarga en PNG y SVG (impresión 3D)'],
   },
@@ -29,8 +32,15 @@ export const PLANS: Plan[] = [
     price: 350,
     qrLimit: 50,
     customDomain: false,
+    linkPage: true,
     pitch: 'Para negocios con varios productos o sucursales.',
-    features: ['50 códigos QR editables', 'Todo lo del plan Básico', 'Ideal para menús, catálogos y empaques', 'Pausa y reactiva cada QR'],
+    features: [
+      '50 códigos QR editables',
+      'Todo lo del plan Básico',
+      'Página con varios botones, tu logo y portada',
+      'Ideal para menús, catálogos y empaques',
+      'Pausa y reactiva cada QR',
+    ],
     featured: true,
   },
   {
@@ -39,6 +49,7 @@ export const PLANS: Plan[] = [
     price: 600,
     qrLimit: 50,
     customDomain: true,
+    linkPage: true,
     pitch: 'Tus QR con el dominio de tu negocio.',
     features: [
       '50 códigos QR editables',

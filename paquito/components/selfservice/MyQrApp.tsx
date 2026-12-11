@@ -6,10 +6,16 @@ import { CODE_PATTERN, formatPin, normalizePin } from '@/lib/links';
 import { buildTarget, describeTarget, parseTarget, type Target, type TargetDraft } from '@/lib/destinations';
 import { cleanPage, type LinkPage } from '@/lib/link-page';
 import { DestinationFields } from './DestinationFields';
+import { UploadAuthContext } from './ImageUpload';
 import { SITE, WA_DEFAULT, waLink } from '@/lib/site';
 
 type Creds = { code: string; pin: string };
-type Info = { destination: string | null; page: LinkPage | null; scans: number };
+type Info = {
+  destination: string | null;
+  page: LinkPage | null;
+  allowPage: boolean;
+  scans: number;
+};
 
 /** Solo si la persona marca "Recordar en este celular". */
 const STORE_KEY = 'paquito-mi-qr';
@@ -20,6 +26,7 @@ const MESSAGES: Record<string, string> = {
   locked: 'Demasiados intentos. Por seguridad, espera 15 minutos y vuelve a intentarlo.',
   paused: 'Este llavero está en pausa. Escríbenos por WhatsApp y lo revisamos.',
   invalid: 'Ese enlace no es válido. Revísalo e intenta de nuevo.',
+  not_allowed: 'Este llavero no incluye la página con varios botones. Elige un solo destino.',
 };
 
 /** Contenido de "Tengo un llavero" dentro del panel «Mi QR» de la página principal. */
@@ -76,29 +83,29 @@ export function MyQrApp({ code = '', isNew: isNewProp = false }: { code?: string
         </div>
       )}
 
-        {!isSupabaseConfigured ? (
-          <div className="myqr-card">
-            <h2>Esta función aún no está disponible</h2>
-            <p>Escríbenos por WhatsApp y configuramos tu llavero por ti.</p>
-            <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
-              Escribir por WhatsApp
-            </a>
-          </div>
-        ) : booting ? (
-          <p className="myqr__muted">Cargando…</p>
-        ) : creds && info ? (
-          <Editor creds={creds} info={info} onSaved={(t) => setInfo({ ...info, ...t })} />
-        ) : (
-          <Login
-            initialCode={initialCode}
-            isNew={isNew}
-            onEnter={(c, i, remember) => {
-              if (remember) localStorage.setItem(STORE_KEY, JSON.stringify(c));
-              setCreds(c);
-              setInfo(i);
-            }}
-          />
-        )}
+      {!isSupabaseConfigured ? (
+        <div className="myqr-card">
+          <h2>Esta función aún no está disponible</h2>
+          <p>Escríbenos por WhatsApp y configuramos tu llavero por ti.</p>
+          <a className="btn btn--primary" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
+            Escribir por WhatsApp
+          </a>
+        </div>
+      ) : booting ? (
+        <p className="myqr__muted">Cargando…</p>
+      ) : creds && info ? (
+        <Editor creds={creds} info={info} onSaved={(t) => setInfo({ ...info, ...t })} />
+      ) : (
+        <Login
+          initialCode={initialCode}
+          isNew={isNew}
+          onEnter={(c, i, remember) => {
+            if (remember) localStorage.setItem(STORE_KEY, JSON.stringify(c));
+            setCreds(c);
+            setInfo(i);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -106,22 +113,25 @@ export function MyQrApp({ code = '', isNew: isNewProp = false }: { code?: string
 async function getInfo(c: Creds): Promise<{ status: 'ok'; info: Info } | { status: string }> {
   const supabase = getBrowserSupabase();
   if (!supabase) return { status: 'error' };
-  const { data, error } = await supabase.rpc('self_link_get', { p_code: c.code, p_pin: c.pin });
+  const { data, error } = await supabase.rpc('self_link_get', {
+    p_code: c.code,
+    p_pin: c.pin,
+  });
   if (error) return { status: 'error' };
   const row = Array.isArray(data) ? data[0] : null;
   if (!row || row.status !== 'ok') return { status: row?.status ?? 'error' };
-  return { status: 'ok', info: { destination: row.destination ?? null, page: cleanPage(row.page), scans: row.scans ?? 0 } };
+  return {
+    status: 'ok',
+    info: {
+      destination: row.destination ?? null,
+      page: cleanPage(row.page),
+      allowPage: row.allow_page === true,
+      scans: row.scans ?? 0,
+    },
+  };
 }
 
-function Login({
-  initialCode,
-  isNew,
-  onEnter,
-}: {
-  initialCode: string;
-  isNew: boolean;
-  onEnter: (c: Creds, info: Info, remember: boolean) => void;
-}) {
+function Login({ initialCode, isNew, onEnter }: { initialCode: string; isNew: boolean; onEnter: (c: Creds, info: Info, remember: boolean) => void }) {
   const id = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -129,7 +139,9 @@ function Login({
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const code = String(fd.get('code') ?? '').trim().toLowerCase();
+    const code = String(fd.get('code') ?? '')
+      .trim()
+      .toLowerCase();
     const pin = normalizePin(String(fd.get('pin') ?? ''));
     if (!CODE_PATTERN.test(code)) return setError('Escribe el código de tu tarjetita.');
     if (pin.length !== 8) return setError('El PIN tiene 8 letras y números, por ejemplo K7M2-QA9P.');
@@ -240,8 +252,16 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
     setBusy(true);
     const supabase = getBrowserSupabase()!;
     const { data, error } = result.page
-      ? await supabase.rpc('self_link_set_page', { p_code: creds.code, p_pin: creds.pin, p_page: result.page })
-      : await supabase.rpc('self_link_set', { p_code: creds.code, p_pin: creds.pin, p_destination: result.destination });
+      ? await supabase.rpc('self_link_set_page', {
+          p_code: creds.code,
+          p_pin: creds.pin,
+          p_page: result.page,
+        })
+      : await supabase.rpc('self_link_set', {
+          p_code: creds.code,
+          p_pin: creds.pin,
+          p_destination: result.destination,
+        });
     setBusy(false);
     if (error) return setError('No pudimos guardar. Revisa tu internet e intenta de nuevo.');
     if (data !== 'ok') return setError(MESSAGES[data as string] ?? 'No pudimos guardar. Intenta de nuevo.');
@@ -269,7 +289,9 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
       </section>
 
       <form className="myqr-card" onSubmit={save} noValidate>
-        <DestinationFields draft={draft} onChange={update} />
+        <UploadAuthContext.Provider value={{ kind: 'pin', code: creds.code, pin: creds.pin }}>
+          <DestinationFields draft={draft} onChange={update} allowPage={info.allowPage} />
+        </UploadAuthContext.Provider>
 
         {error && (
           <p className="myqr-error" role="alert">
