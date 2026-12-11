@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useDeferredValue, useId, useMemo } from 'react';
 import {
   DEFAULT_LABEL,
   KINDS,
@@ -13,11 +13,11 @@ import {
   type TargetDraft,
   type TargetKind,
 } from '@/lib/destinations';
-import { PAGE_LIMITS, THEMES } from '@/lib/link-page';
+import { PAGE_LIMITS, THEMES, pageColors, renderLinkPage, themeById, type LinkPage, type PageTheme } from '@/lib/link-page';
 import { Icon } from '@/components/Icon';
 import { ImageField } from './ImageUpload';
 
-const KIND_ICON: Record<TargetKind, 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'arrow' | 'menu'> = {
+const KIND_ICON: Partial<Record<TargetKind, 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'arrow' | 'menu'>> = {
   whatsapp: 'whatsapp',
   instagram: 'instagram',
   tiktok: 'tiktok',
@@ -47,7 +47,7 @@ export function DestinationFields({
   const showPage = allowPage || draft.kind === 'page';
   const id = useId();
   const all = [
-    ...KINDS.map((k) => ({ id: k.id as TargetKind, label: k.label })),
+    ...KINDS.filter((k) => !k.pageOnly).map((k) => ({ id: k.id as TargetKind, label: k.label })),
     ...(showPage ? [{ id: PAGE_KIND.id as TargetKind, label: PAGE_KIND.label }] : []),
   ];
 
@@ -64,7 +64,7 @@ export function DestinationFields({
               checked={draft.kind === k.id}
               onChange={() => onChange({ kind: k.id, value: '', message: '' })}
             />
-            <Icon name={KIND_ICON[k.id]} size={20} />
+            <Icon name={KIND_ICON[k.id] ?? 'arrow'} size={20} />
             {k.label}
           </label>
         ))}
@@ -183,6 +183,18 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
         />
       </div>
       <div className="field">
+        <label htmlFor={`${id}-handle`}>
+          Línea debajo del nombre <span className="opt">(opcional)</span>
+        </label>
+        <input
+          id={`${id}-handle`}
+          value={page.handle}
+          onChange={(e) => set({ handle: e.target.value })}
+          maxLength={PAGE_LIMITS.handle}
+          placeholder="Ej. @tacosdonpaco"
+        />
+      </div>
+      <div className="field">
         <label htmlFor={`${id}-bio`}>
           Descripción <span className="opt">(opcional)</span>
         </label>
@@ -197,23 +209,6 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
 
       <ImageField kind="avatar" value={page.avatar} onChange={(avatar) => set({ avatar })} />
       <ImageField kind="cover" value={page.cover} onChange={(cover) => set({ cover })} />
-
-      <fieldset className="linkpage-ed__themes">
-        <legend>Color</legend>
-        {THEMES.map((t) => (
-          <label key={t.id} className={`linkpage-ed__theme${page.theme === t.id ? ' is-on' : ''}`}>
-            <input type="radio" name={`${id}-theme`} value={t.id} checked={page.theme === t.id} onChange={() => set({ theme: t.id })} />
-            <span
-              className="linkpage-ed__swatch"
-              style={{
-                background: `linear-gradient(135deg, ${t.bg} 55%, ${t.btn} 55%)`,
-              }}
-              aria-hidden="true"
-            />
-            {t.label}
-          </label>
-        ))}
-      </fieldset>
 
       <ol className="linkpage-ed__buttons">
         {page.buttons.map((b, i) => (
@@ -286,6 +281,18 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
                 placeholder={DEFAULT_LABEL[b.draft.kind]}
               />
             </div>
+            <div className="field">
+              <label htmlFor={`${id}-s${i}`}>
+                Texto pequeño <span className="opt">(opcional)</span>
+              </label>
+              <input
+                id={`${id}-s${i}`}
+                value={b.sub}
+                onChange={(e) => setButton(i, { ...b, sub: e.target.value })}
+                maxLength={PAGE_LIMITS.sub}
+                placeholder={SUB_HINT[b.draft.kind]}
+              />
+            </div>
           </li>
         ))}
       </ol>
@@ -296,7 +303,114 @@ function PageEditor({ page, onChange }: { page: PageDraft; onChange: (page: Page
         </button>
       )}
       <p className="field__hint">Los botones vacíos no se guardan. Máximo {PAGE_LIMITS.buttons}.</p>
+
+      <DesignPicker page={page} set={set} />
     </div>
+  );
+}
+
+const SUB_HINT: Record<DestinationKind, string> = {
+  whatsapp: 'Ej. Pedidos y cotizaciones',
+  instagram: 'Ej. Fotos de nuestros trabajos',
+  tiktok: 'Ej. Videos diarios',
+  facebook: 'Ej. Página oficial',
+  youtube: 'Ej. Videos musicales',
+  linkedin: 'Ej. Perfil profesional',
+  pinterest: 'Ej. Ideas e inspiración',
+  link: 'Ej. Menú completo',
+};
+
+/** Página de ejemplo para las miniaturas de cada diseño. */
+const SAMPLE: Omit<LinkPage, 'theme'> = {
+  title: 'Tu nombre',
+  handle: '@tunegocio',
+  buttons: [
+    { kind: 'whatsapp', label: 'WhatsApp', sub: 'Escríbenos', url: '#' },
+    { kind: 'instagram', label: 'Instagram', sub: 'Fotos', url: '#' },
+    { kind: 'facebook', label: 'Facebook', sub: 'Página', url: '#' },
+    { kind: 'tiktok', label: 'TikTok', sub: 'Videos', url: '#' },
+  ],
+};
+
+/** Lo que se está editando, como página (aunque falten datos), para la vista previa. */
+function previewPage(page: PageDraft): LinkPage {
+  const buttons = page.buttons
+    .filter((b) => b.draft.value.trim() || b.label.trim())
+    .map((b) => ({ kind: b.draft.kind, label: b.label.trim() || DEFAULT_LABEL[b.draft.kind], sub: b.sub.trim() || undefined, url: '#' }));
+  return {
+    title: page.title.trim() || 'Tu nombre',
+    handle: page.handle.trim() || undefined,
+    bio: page.bio.trim() || undefined,
+    theme: page.theme,
+    colors: page.colors,
+    mono: page.mono,
+    avatar: page.avatar ?? undefined,
+    cover: page.cover ?? undefined,
+    buttons: buttons.length ? buttons : SAMPLE.buttons,
+  };
+}
+
+/** Elegir uno de los 7 diseños, cambiar sus colores y ver cómo queda. */
+function DesignPicker({ page, set }: { page: PageDraft; set: (patch: Partial<PageDraft>) => void }) {
+  const id = useId();
+  const theme = themeById(page.theme);
+  const { bg, accent } = pageColors(page);
+  const thumbs = useMemo(
+    () => Object.fromEntries(THEMES.map((t) => [t.id, renderLinkPage({ ...SAMPLE, theme: t.id }, { withBrand: false, preview: true })])),
+    [],
+  );
+  const html = useDeferredValue(renderLinkPage(previewPage(page), { preview: true }));
+  const custom = Boolean(page.colors.bg || page.colors.accent || page.mono);
+
+  return (
+    <>
+      <fieldset className="linkpage-ed__designs">
+        <legend>Diseño</legend>
+        {THEMES.map((t) => (
+          <label key={t.id} className={`linkpage-ed__design${page.theme === t.id ? ' is-on' : ''}`}>
+            <input
+              type="radio"
+              name={`${id}-theme`}
+              value={t.id}
+              checked={page.theme === t.id}
+              onChange={() => set({ theme: t.id as PageTheme, colors: {}, mono: false })}
+            />
+            <span className="linkpage-ed__thumb" aria-hidden="true">
+              <iframe srcDoc={thumbs[t.id]} sandbox="" tabIndex={-1} title="" loading="lazy" />
+            </span>
+            {t.label}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="linkpage-ed__colors">
+        <legend>Colores</legend>
+        <label className="linkpage-ed__color">
+          <input type="color" value={bg} onChange={(e) => set({ colors: { ...page.colors, bg: e.target.value } })} />
+          Fondo
+        </label>
+        <label className="linkpage-ed__color">
+          <input type="color" value={accent} onChange={(e) => set({ colors: { ...page.colors, accent: e.target.value } })} />
+          Detalles
+        </label>
+        {theme.brandable && (
+          <label className="linkpage-ed__mono">
+            <input type="checkbox" checked={page.mono} onChange={(e) => set({ mono: e.target.checked })} />
+            Todos los botones del color de detalles
+          </label>
+        )}
+        {custom && (
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => set({ colors: {}, mono: false })}>
+            Volver a los colores de {theme.label}
+          </button>
+        )}
+      </fieldset>
+
+      <div className="linkpage-ed__preview">
+        <strong>Así se verá al escanear</strong>
+        <iframe srcDoc={html} sandbox="" title="Vista previa de tu página" />
+      </div>
+    </>
   );
 }
 

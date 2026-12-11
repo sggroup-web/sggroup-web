@@ -1,12 +1,12 @@
 import { normalizeDestination } from './links';
-import { PAGE_LIMITS, cleanPage, type LinkPage, type PageTheme } from './link-page';
+import { PAGE_LIMITS, cleanPage, type LinkPage, type PageColors, type PageTheme } from './link-page';
 
 /**
  * Tipos de destino que el comprador puede elegir en el panel «Mi QR».
  * Cada uno sabe convertir lo que escribe la persona (número, @usuario o enlace) en un enlace https,
  * y al revés: leer un enlace guardado para mostrarlo de nuevo en el formulario.
  */
-export type DestinationKind = 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'link';
+export type DestinationKind = 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'youtube' | 'linkedin' | 'pinterest' | 'link';
 
 export type DestinationDraft = {
   kind: DestinationKind;
@@ -20,6 +20,8 @@ export const KINDS: {
   field: string;
   placeholder: string;
   hint: string;
+  /** Solo como botón dentro de «Varios enlaces». */
+  pageOnly?: boolean;
 }[] = [
   {
     id: 'whatsapp',
@@ -50,6 +52,30 @@ export const KINDS: {
     hint: 'Pega el enlace de tu perfil o escribe el nombre de tu página.',
   },
   {
+    id: 'youtube',
+    label: 'YouTube',
+    field: 'Tu canal de YouTube',
+    placeholder: '@tu.canal o enlace',
+    hint: 'Escribe tu @canal o pega el enlace de tu canal o video.',
+    pageOnly: true,
+  },
+  {
+    id: 'linkedin',
+    label: 'LinkedIn',
+    field: 'Tu perfil de LinkedIn',
+    placeholder: 'enlace de tu perfil',
+    hint: 'Pega el enlace de tu perfil o de tu empresa.',
+    pageOnly: true,
+  },
+  {
+    id: 'pinterest',
+    label: 'Pinterest',
+    field: 'Tu usuario de Pinterest',
+    placeholder: '@tu.usuario',
+    hint: 'También puedes pegar el enlace de tu perfil.',
+    pageOnly: true,
+  },
+  {
     id: 'link',
     label: 'Otro enlace',
     field: 'Enlace',
@@ -76,6 +102,15 @@ function extractUser(input: string, hosts: string[]): string | null {
   }
   v = v.replace(/^@+/, '');
   return USER_RE.test(v) ? v : null;
+}
+
+/** Si es un enlace de uno de esos sitios, lo devuelve listo (https). */
+function siteLink(input: string, hosts: string[]): string | null {
+  if (!/[./]/.test(input) || /^@/.test(input)) return null;
+  const url = normalizeDestination(input);
+  if (!url) return null;
+  const host = new URL(url).hostname.replace(/^(www|m)\./, '');
+  return hosts.some((h) => host === h || host.endsWith(`.${h}`)) ? url.replace(/^http:/, 'https:') : null;
 }
 
 /** Deja solo dígitos; 10 dígitos se toman como número de México (52). */
@@ -116,6 +151,27 @@ export function buildDestination(d: DestinationDraft): { url: string } | { error
       }
       const u = extractUser(v, ['facebook.com']);
       return u ? { url: `https://www.facebook.com/${u}` } : { error: 'Pega el enlace de tu perfil o página de Facebook.' };
+    }
+    case 'youtube': {
+      const v = d.value.trim();
+      const link = siteLink(v, ['youtube.com', 'youtu.be']);
+      if (link) return { url: link };
+      const u = extractUser(v.replace(/^@/, ''), []);
+      return u ? { url: `https://www.youtube.com/@${u}` } : { error: 'Escribe tu @canal de YouTube o pega el enlace.' };
+    }
+    case 'linkedin': {
+      const v = d.value.trim();
+      const link = siteLink(v, ['linkedin.com']);
+      if (link) return { url: link };
+      const u = /^[a-z0-9-]{3,100}$/i.test(v.replace(/^@/, '')) ? v.replace(/^@/, '') : null;
+      return u ? { url: `https://www.linkedin.com/in/${u}` } : { error: 'Pega el enlace de tu perfil de LinkedIn.' };
+    }
+    case 'pinterest': {
+      const v = d.value.trim();
+      const link = siteLink(v, ['pinterest.com', 'pinterest.com.mx', 'pin.it']);
+      if (link) return { url: link };
+      const u = extractUser(v, []);
+      return u ? { url: `https://www.pinterest.com/${u}` } : { error: 'Escribe tu usuario de Pinterest, por ejemplo @tu.usuario' };
     }
     case 'link': {
       const url = normalizeDestination(d.value);
@@ -169,11 +225,14 @@ export function describeDestination(url: string | null): string {
 /* ───────────── Destino completo: un solo enlace o una página de enlaces ───────────── */
 
 export type TargetKind = DestinationKind | 'page';
-export type PageButtonDraft = { label: string; draft: DestinationDraft };
+export type PageButtonDraft = { label: string; sub: string; draft: DestinationDraft };
 export type PageDraft = {
   title: string;
+  handle: string;
   bio: string;
   theme: PageTheme;
+  colors: PageColors;
+  mono: boolean;
   buttons: PageButtonDraft[];
   avatar: string | null;
   cover: string | null;
@@ -199,14 +258,20 @@ export const DEFAULT_LABEL: Record<DestinationKind, string> = {
   instagram: 'Instagram',
   tiktok: 'TikTok',
   facebook: 'Facebook',
+  youtube: 'YouTube',
+  linkedin: 'LinkedIn',
+  pinterest: 'Pinterest',
   link: 'Ver página',
 };
 
-export const emptyButton = (kind: DestinationKind = 'whatsapp'): PageButtonDraft => ({ label: '', draft: { kind, value: '', message: '' } });
+export const emptyButton = (kind: DestinationKind = 'whatsapp'): PageButtonDraft => ({ label: '', sub: '', draft: { kind, value: '', message: '' } });
 export const emptyPage = (): PageDraft => ({
   title: '',
+  handle: '',
   bio: '',
-  theme: 'azul',
+  theme: 'limpio',
+  colors: {},
+  mono: false,
   buttons: [emptyButton('whatsapp'), emptyButton('instagram')],
   avatar: null,
   cover: null,
@@ -232,6 +297,10 @@ export function buildTarget(t: TargetDraft): Target | { error: string } {
     return {
       error: `El título puede tener hasta ${PAGE_LIMITS.title} letras.`,
     };
+  if (p.handle.trim().length > PAGE_LIMITS.handle)
+    return {
+      error: `La línea debajo del nombre puede tener hasta ${PAGE_LIMITS.handle} letras.`,
+    };
   if (p.bio.trim().length > PAGE_LIMITS.bio)
     return {
       error: `La descripción puede tener hasta ${PAGE_LIMITS.bio} letras.`,
@@ -248,12 +317,20 @@ export function buildTarget(t: TargetDraft): Target | { error: string } {
       return {
         error: `Botón ${i + 1}: el texto puede tener hasta ${PAGE_LIMITS.label} letras.`,
       };
-    buttons.push({ label, url: r.url, kind: b.draft.kind });
+    const sub = b.sub.trim();
+    if (sub.length > PAGE_LIMITS.sub)
+      return {
+        error: `Botón ${i + 1}: el texto pequeño puede tener hasta ${PAGE_LIMITS.sub} letras.`,
+      };
+    buttons.push({ label, sub, url: r.url, kind: b.draft.kind });
   }
   const page = cleanPage({
     title,
+    handle: p.handle.trim(),
     bio: p.bio.trim(),
     theme: p.theme,
+    colors: p.colors,
+    mono: p.mono,
     buttons,
     avatar: p.avatar,
     cover: p.cover,
@@ -262,7 +339,9 @@ export function buildTarget(t: TargetDraft): Target | { error: string } {
 }
 
 /** Lee lo guardado para precargar el formulario. */
-export function parseTarget(destination: string | null, page: LinkPage | null): TargetDraft {
+export function parseTarget(destination: string | null, saved: LinkPage | null): TargetDraft {
+  // cleanPage también traduce los colores de la primera versión (azul, negro…) a los diseños nuevos.
+  const page = saved ? (cleanPage(saved) ?? saved) : null;
   if (page) {
     return {
       kind: 'page',
@@ -270,8 +349,11 @@ export function parseTarget(destination: string | null, page: LinkPage | null): 
       message: '',
       page: {
         title: page.title,
+        handle: page.handle ?? '',
         bio: page.bio ?? '',
         theme: page.theme,
+        colors: page.colors ?? {},
+        mono: page.mono ?? false,
         avatar: page.avatar ?? null,
         cover: page.cover ?? null,
         buttons: page.buttons.map((b) => {
@@ -279,6 +361,7 @@ export function parseTarget(destination: string | null, page: LinkPage | null): 
           // Si el enlace parece de otro tipo (ej. un "link" que en realidad es wa.me), respetamos el que eligió.
           return {
             label: b.label === DEFAULT_LABEL[b.kind] ? '' : b.label,
+            sub: b.sub ?? '',
             draft: draft.kind === b.kind ? draft : { kind: b.kind, value: b.url, message: '' },
           };
         }),

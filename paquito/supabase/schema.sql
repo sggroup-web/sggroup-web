@@ -103,7 +103,16 @@ as $$
     and pg_column_size(p) < 8000
     and jsonb_typeof(p -> 'title') = 'string' and char_length(p ->> 'title') between 1 and 60
     and (p -> 'bio' is null or (jsonb_typeof(p -> 'bio') = 'string' and char_length(p ->> 'bio') <= 160))
-    and coalesce(p ->> 'theme', 'azul') in ('azul', 'negro', 'claro', 'amarillo')
+    -- 7 diseños (los 4 primeros nombres se siguen aceptando: la página los traduce).
+    and coalesce(p ->> 'theme', 'limpio') in ('plata', 'limpio', 'pop', 'dorado', 'acuarela', 'neon', 'cristal', 'azul', 'negro', 'claro', 'amarillo')
+    and (p -> 'handle' is null or (jsonb_typeof(p -> 'handle') = 'string' and char_length(p ->> 'handle') <= 40))
+    -- Colores que elige la persona: solo #rrggbb.
+    and (p -> 'colors' is null or (
+      jsonb_typeof(p -> 'colors') = 'object'
+      and (p -> 'colors' -> 'bg' is null or (jsonb_typeof(p -> 'colors' -> 'bg') = 'string' and (p -> 'colors' ->> 'bg') ~* '^#[0-9a-f]{6}$'))
+      and (p -> 'colors' -> 'accent' is null or (jsonb_typeof(p -> 'colors' -> 'accent') = 'string' and (p -> 'colors' ->> 'accent') ~* '^#[0-9a-f]{6}$'))
+    ))
+    and (p -> 'mono' is null or jsonb_typeof(p -> 'mono') = 'boolean')
     and jsonb_typeof(p -> 'buttons') = 'array'
     and jsonb_array_length(p -> 'buttons') between 1 and 8
     -- Logo y portada: solo rutas de nuestra carpeta de fotos (las sube /api/imagen).
@@ -116,7 +125,8 @@ as $$
         and jsonb_typeof(b -> 'label') = 'string' and char_length(b ->> 'label') between 1 and 40
         and jsonb_typeof(b -> 'url') = 'string' and (b ->> 'url') ~* '^https?://[^[:space:]]+$'
         and char_length(b ->> 'url') <= 2048
-        and coalesce(b ->> 'kind', 'link') in ('whatsapp', 'instagram', 'tiktok', 'facebook', 'link')
+        and (b -> 'sub' is null or (jsonb_typeof(b -> 'sub') = 'string' and char_length(b ->> 'sub') <= 40))
+        and coalesce(b ->> 'kind', 'link') in ('whatsapp', 'instagram', 'tiktok', 'facebook', 'youtube', 'linkedin', 'pinterest', 'link')
       )
     )
   );
