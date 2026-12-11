@@ -1,0 +1,266 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LEGAL } from '@/lib/legal';
+import { PLANS } from '@/lib/plans';
+import { SITE, waLink } from '@/lib/site';
+import './hub.css';
+
+type Doc = 'privacidad' | 'terminos';
+const DOCS: Record<Doc, string> = { privacidad: 'Aviso de privacidad', terminos: 'Términos y condiciones' };
+
+const readDoc = (): Doc | null => {
+  const h = window.location.hash.slice(1);
+  return h === 'privacidad' || h === 'terminos' ? h : null;
+};
+
+/** Aviso de privacidad y Términos: se abren encima de la página principal con #privacidad y #terminos. */
+export function LegalDialog() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [doc, setDoc] = useState<Doc | null>(null);
+  // Dirección de donde se abrió (p. ej. #mi-qr), para regresar ahí al cerrar.
+  const back = useRef('');
+
+  useEffect(() => {
+    const check = (e?: HashChangeEvent) => {
+      const next = readDoc();
+      if (next && e) {
+        const old = new URL(e.oldURL).hash;
+        if (!/^#(privacidad|terminos)$/.test(old)) back.current = old;
+      }
+      setDoc(next);
+    };
+    check();
+    window.addEventListener('hashchange', check);
+    return () => window.removeEventListener('hashchange', check);
+  }, []);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (doc && !d.open) d.showModal();
+    if (!doc && d.open) d.close();
+    if (doc) {
+      d.scrollTop = 0;
+      document.documentElement.style.overflow = 'hidden';
+    } else if (!d.ownerDocument.querySelector('dialog[open]')) {
+      document.documentElement.style.overflow = '';
+    }
+  }, [doc]);
+
+  const close = useCallback(() => {
+    setDoc(null);
+    if (readDoc()) window.history.replaceState(null, '', `/${back.current}`);
+    back.current = '';
+  }, []);
+
+  return (
+    <dialog ref={ref} className="hub legal" aria-labelledby="legal-title" onClose={() => doc && close()}>
+      {doc && (
+        <>
+          <header className="hub__top">
+            <img src="/brand/logo.webp" alt="" width={921} height={402} />
+            <span className="hub__title">{DOCS[doc]}</span>
+            <button type="button" className="hub__close" onClick={close} aria-label="Cerrar y volver a la página">
+              ×
+            </button>
+          </header>
+          <article className="legal__body">
+            <h1 id="legal-title">{DOCS[doc]}</h1>
+            <p className="legal__date">Última actualización: {LEGAL.actualizado}</p>
+            {doc === 'privacidad' ? <Privacy /> : <Terms />}
+            <p className="legal__switch">
+              {doc === 'privacidad' ? <a href="#terminos">Ver Términos y condiciones</a> : <a href="#privacidad">Ver Aviso de privacidad</a>}
+            </p>
+          </article>
+        </>
+      )}
+    </dialog>
+  );
+}
+
+function Contact() {
+  return LEGAL.correo ? (
+    <>
+      escribiendo a <a href={`mailto:${LEGAL.correo}`}>{LEGAL.correo}</a>
+    </>
+  ) : (
+    <>
+      escribiéndonos por{' '}
+      <a href={waLink(`Hola ${SITE.name}, tengo una solicitud sobre mis datos personales.`)} target="_blank" rel="noopener noreferrer">
+        WhatsApp ({SITE.whatsappDisplay})
+      </a>
+    </>
+  );
+}
+
+function Privacy() {
+  return (
+    <>
+      <h2>1. Quién es responsable de tus datos</h2>
+      <p>
+        {LEGAL.responsable ? (
+          <>
+            <strong>{LEGAL.responsable}</strong>, con el nombre comercial <strong>{SITE.name}</strong>
+          </>
+        ) : (
+          <strong>{SITE.name}</strong>
+        )}
+        {LEGAL.domicilio && <>, con domicilio en {LEGAL.domicilio}</>}, es responsable del uso y protección de tus datos personales, conforme a
+        la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
+      </p>
+
+      <h2>2. Qué datos usamos</h2>
+      <ul>
+        <li>
+          <strong>Si creas una cuenta:</strong> tu correo electrónico y tu contraseña (la contraseña se guarda cifrada; nadie, ni nosotros, puede
+          leerla).
+        </li>
+        <li>
+          <strong>Si contratas un plan:</strong> el plan elegido, su estado y fechas de cobro. Los datos de tu tarjeta los captura y guarda
+          directamente Stripe o Mercado Pago; nosotros no los vemos ni los guardamos.
+        </li>
+        <li>
+          <strong>Tus códigos QR y llaveros:</strong> el nombre que les pongas, a dónde llevan (tu WhatsApp, redes, enlaces o página de enlaces)
+          y, si usas un dominio propio, ese dominio.
+        </li>
+        <li>
+          <strong>Escaneos:</strong> cuando alguien escanea un QR guardamos solo la fecha y hora, si fue con QR o NFC y el tipo de celular (iPhone,
+          Android u otro). No guardamos la dirección IP, la ubicación ni quién lo escaneó.
+        </li>
+        <li>
+          <strong>Si nos escribes</strong> por el formulario o por WhatsApp: lo que tú nos compartas (nombre, pedido, fechas). El formulario no se
+          guarda en la página: solo abre WhatsApp con tu mensaje.
+        </li>
+      </ul>
+      <p>No pedimos datos sensibles (salud, religión, origen, etc.). Por favor no los pongas en tus QR ni en tus mensajes.</p>
+
+      <h2>3. Para qué los usamos</h2>
+      <ul>
+        <li>Darte acceso a tu cuenta y hacer que tus QR y llaveros funcionen.</li>
+        <li>Cobrar tu plan y avisarte de pagos, renovaciones o problemas con tu cuenta.</li>
+        <li>Mostrarte cuántas veces se escanean tus QR.</li>
+        <li>Atender tus pedidos, cotizaciones y dudas.</li>
+      </ul>
+      <p>
+        No vendemos ni rentamos tus datos, y no los usamos para publicidad. Si algún día quisiéramos usarlos para algo distinto, te lo pediremos
+        antes.
+      </p>
+
+      <h2>4. Con quién se comparten</h2>
+      <p>Solo con los servicios que necesitamos para que la página funcione, que tratan los datos por nuestra cuenta:</p>
+      <ul>
+        <li>
+          <strong>Supabase</strong> (base de datos y cuentas) y <strong>Vercel</strong> (servidores de la página). Sus servidores pueden estar
+          fuera de México.
+        </li>
+        <li>
+          <strong>Stripe</strong> y <strong>Mercado Pago</strong>, para cobrar los planes.
+        </li>
+      </ul>
+      <p>Fuera de eso, solo los compartiríamos si una autoridad competente lo pide conforme a la ley.</p>
+
+      <h2>5. Cookies y almacenamiento en tu celular</h2>
+      <p>
+        No usamos cookies de publicidad ni de rastreo. El navegador guarda tu sesión para que no tengas que entrar cada vez, y, solo si marcas
+        «Recordar en este celular», el código y PIN de tu llavero. Puedes borrarlos cerrando sesión o con el botón «Salir» del llavero. Stripe y
+        Mercado Pago pueden usar sus propias cookies en sus páginas de pago.
+      </p>
+
+      <h2>6. Cuánto tiempo los guardamos</h2>
+      <p>
+        Mientras tengas tu cuenta o tus QR. Si borras un QR, se borran también sus escaneos. Si pides borrar tu cuenta, eliminamos tus datos,
+        salvo lo que la ley nos obligue a conservar (por ejemplo, datos de cobros para temas fiscales).
+      </p>
+
+      <h2>7. Tus derechos (ARCO)</h2>
+      <p>
+        Puedes pedir <strong>acceder</strong> a tus datos, <strong>corregirlos</strong>, <strong>cancelarlos</strong> (borrarlos) u{' '}
+        <strong>oponerte</strong> a su uso, así como retirar tu consentimiento, <Contact />. Dinos tu nombre, el correo de tu cuenta o el código
+        de tu llavero, y qué necesitas. Te respondemos en un máximo de 20 días hábiles.
+      </p>
+
+      <h2>8. Cambios a este aviso</h2>
+      <p>Si cambia, lo publicaremos aquí mismo con su nueva fecha.</p>
+    </>
+  );
+}
+
+function Terms() {
+  const prices = PLANS.map((p) => `${p.name} $${p.price}`).join(', ');
+  return (
+    <>
+      <p>
+        Al usar {SITE.domain}, configurar un llavero o crear una cuenta, aceptas estos términos. Si no estás de acuerdo, por favor no uses el
+        servicio.
+      </p>
+
+      <h2>1. Qué ofrecemos</h2>
+      <p>
+        Impresión 3D personalizada, llaveros y exhibidores con QR y NFC, y QR dinámicos: códigos cuyo destino (WhatsApp, redes, enlaces o una
+        página de enlaces) puedes cambiar cuando quieras sin reimprimir.
+      </p>
+
+      <h2>2. Llaveros con código y PIN</h2>
+      <ul>
+        <li>El QR de tu llavero funciona sin pago mensual. Lo configuras con el código y PIN de tu tarjetita.</li>
+        <li>Guarda tu PIN: quien lo tenga puede cambiar a dónde lleva tu llavero. Si lo pierdes, escríbenos y lo revisamos.</li>
+      </ul>
+
+      <h2>3. Planes mensuales</h2>
+      <ul>
+        <li>
+          Precios en pesos mexicanos por mes ({prices}). El cobro es automático cada mes a la tarjeta o cuenta que registres, hasta que lo
+          canceles.
+        </li>
+        <li>Puedes cancelar cuando quieras desde «Mi cuenta». No hay reembolsos por meses ya pagados o parciales.</li>
+        <li>
+          Si cancelas o un pago no pasa, los QR de tu plan dejan de funcionar hasta que lo reactives. Tus QR no se borran: al reactivar vuelven
+          a funcionar igual.
+        </li>
+        <li>Si cambiamos los precios te avisaremos antes de tu siguiente cobro.</li>
+      </ul>
+
+      <h2>4. Dominio propio (plan Marca propia)</h2>
+      <ul>
+        <li>
+          Si ya tienes un dominio, tú lo pagas y renuevas con tu proveedor, y agregas el registro que te indicamos. Si tu dominio vence o cambias
+          ese registro, tus QR con ese dominio dejan de funcionar.
+        </li>
+        <li>
+          Si no tienes dominio, podemos asignarte una dirección como <em>tunegocio.{SITE.domain}</em> sin costo extra mientras tu plan esté
+          activo. Esa dirección es nuestra y la podemos retirar si el plan se cancela.
+        </li>
+      </ul>
+
+      <h2>5. Uso permitido</h2>
+      <p>
+        Eres responsable de a dónde llevan tus QR y de lo que pones en tu página de enlaces. No se permite usarlos para engaños, robo de datos,
+        virus, contenido ilegal, que viole derechos de otros o que suplante a alguien. Si lo detectamos, podemos pausar ese QR o la cuenta.
+      </p>
+
+      <h2>6. Funcionamiento del servicio</h2>
+      <p>
+        Hacemos lo posible para que tus QR funcionen siempre, pero pueden existir fallas o mantenimientos de nuestros proveedores que no
+        dependen de nosotros. No respondemos por lo que pase en las páginas a las que llevan tus QR.
+      </p>
+
+      <h2>7. Piezas impresas</h2>
+      <p>
+        Los detalles, tiempos y precio de cada pieza se acuerdan contigo por WhatsApp antes de fabricarla. Al ser piezas personalizadas, solo
+        aceptamos cambios por defectos de fabricación.
+      </p>
+
+      <h2>8. Ley aplicable</h2>
+      <p>
+        Estos términos se rigen por las leyes de México. Si tienes una queja, escríbenos primero y la resolvemos juntos; también puedes acudir a
+        la Profeco.
+      </p>
+
+      <h2>9. Contacto</h2>
+      <p>
+        Cualquier duda, <Contact />.
+      </p>
+    </>
+  );
+}

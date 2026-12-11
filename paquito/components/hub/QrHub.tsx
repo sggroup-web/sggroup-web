@@ -77,6 +77,10 @@ export function QrHub() {
   // Al cargar la página y cuando cambian el #: botones "Mi QR", "Elegir plan", botón Atrás.
   useEffect(() => {
     const check = () => {
+      // Aviso de privacidad / Términos se abren encima: el panel se queda como está.
+      if (/^#(privacidad|terminos)$/.test(window.location.hash)) return;
+      // Regresar de ellos (botón Atrás) a #mi-qr no debe reiniciar lo que el cliente iba escribiendo.
+      if (dialogRef.current?.open && window.location.hash === HASH && !window.location.search) return;
       const o = readOpening();
       if (o) open(o);
       else setOpening(null);

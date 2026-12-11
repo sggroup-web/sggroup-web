@@ -192,6 +192,11 @@ function AuthForm() {
             {info}
           </p>
         )}
+        {mode === 'signup' && (
+          <p className="myqr__muted myqr__small">
+            Al crear tu cuenta aceptas los <a href="#terminos">Términos y condiciones</a> y el <a href="#privacidad">Aviso de privacidad</a>.
+          </p>
+        )}
         <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
           {busy ? 'Un momento…' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Crear cuenta' : 'Enviarme el correo'}
         </button>
