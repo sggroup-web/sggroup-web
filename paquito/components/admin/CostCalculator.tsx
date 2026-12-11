@@ -1,16 +1,19 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
+import { downloadQuotePdf, money, quoteTotals, type Invoice } from '@/lib/quote-pdf';
 
 /*
  * Calculadora de costos y precios (solo admin).
- * Pones los gramos y el tiempo que dice el programa de impresión (Bambu Studio),
- * eliges qué extras lleva la pieza y te dice cuánto te cuesta, el precio sugerido y los precios de mayoreo.
- * Todo se guarda en este navegador (no en la base de datos): tus costos y tus productos guardados.
+ * 1. Pones los gramos y el tiempo que dice Bambu Studio, y qué extras lleva la pieza: te dice cuánto te cuesta.
+ * 2. Pones TUS precios por cantidad (1 pieza, 2, 30+…) y te dice cuánto ganas en cada uno.
+ * 3. Armas una cotización con tus piezas guardadas y la descargas en PDF (con o sin IVA y retención de ISR).
+ * Todo se guarda en este navegador (no en la base de datos).
  */
 
 type Extra = { id: string; name: string; packPrice: number; packQty: number };
 type Tier = { min: number; off: number };
+type PriceTier = { min: number; price: number };
 type Settings = {
   spoolPrice: number;
   spoolGrams: number;
@@ -23,8 +26,23 @@ type Settings = {
   floor: number;
   extras: Extra[];
   tiers: Tier[];
+  ivaRate: number;
+  isrRetRate: number;
+  isrOwnRate: number;
+  quoteDays: number;
 };
-type Piece = { name: string; grams: number; hours: number; minutes: number; workMin: number; extras: Record<string, number>; other: number };
+type Piece = {
+  name: string;
+  grams: number;
+  hours: number;
+  minutes: number;
+  workMin: number;
+  extras: Record<string, number>;
+  other: number;
+  /** Tus precios por cantidad. Vacío = se usan los sugeridos. */
+  prices: PriceTier[];
+};
+type Line = { name: string; qty: number; unit: number | null };
 
 const DEFAULTS: Settings = {
   spoolPrice: 350,
@@ -46,13 +64,17 @@ const DEFAULTS: Settings = {
     { min: 50, off: 30 },
     { min: 100, off: 40 },
   ],
+  ivaRate: 16,
+  isrRetRate: 1.25,
+  isrOwnRate: 1,
+  quoteDays: 15,
 };
-const EMPTY_PIECE: Piece = { name: '', grams: 10, hours: 0, minutes: 40, workMin: 5, extras: { nfc: 1, argolla: 1, bolsa: 1 }, other: 0 };
+const EMPTY_PIECE: Piece = { name: '', grams: 10, hours: 0, minutes: 40, workMin: 5, extras: { nfc: 1, argolla: 1, bolsa: 1 }, other: 0, prices: [] };
 
 const SETTINGS_KEY = 'pl3d-calc-settings';
 const PIECES_KEY = 'pl3d-calc-pieces';
+const FOLIO_KEY = 'pl3d-calc-folio';
 
-const money = (n: number) => `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** Precios de venta redondeados a $5 (se ven más limpios). */
 const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
 const num = (v: string) => {
@@ -60,7 +82,7 @@ const num = (v: string) => {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 };
 
-function load<T>(key: string, fallback: T): T {
+function load<T extends object>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
@@ -79,6 +101,20 @@ export function costOf(piece: Piece, s: Settings) {
   const work = (piece.workMin / 60) * s.hourly;
   const total = material + power + wear + fails + extras + work;
   return { material, power, wear, fails, extras, work, total };
+}
+
+/** Precios sugeridos: costo × margen, y descuentos de mayoreo. */
+function suggested(cost: number, s: Settings): PriceTier[] {
+  const retail = round5(cost * s.markup);
+  return [{ min: 1, price: retail }, ...s.tiers.map((t) => ({ min: t.min, price: round5(retail * (1 - t.off / 100)) }))];
+}
+const tiersOf = (p: Piece, s: Settings) => (p.prices?.length ? p.prices : suggested(costOf(p, s).total, s));
+/** Precio por pieza según la cantidad: el escalón más alto que alcanza. */
+export function priceFor(p: Piece, qty: number, s: Settings) {
+  const tiers = [...tiersOf(p, s)].sort((a, b) => a.min - b.min);
+  let price = tiers[0]?.price ?? 0;
+  for (const t of tiers) if (qty >= t.min) price = t.price;
+  return price;
 }
 
 function NumField({
@@ -106,6 +142,12 @@ function NumField({
   );
 }
 
+function verdict(price: number, cost: number, floor: number) {
+  if (price < cost) return { cls: 'is-loss', text: 'pierdes' };
+  if (price < cost * floor) return { cls: 'is-low', text: 'muy bajo' };
+  return { cls: 'is-ok', text: 'bien' };
+}
+
 export function CostCalculator() {
   const [s, setS] = useState<Settings>(DEFAULTS);
   const [piece, setPiece] = useState<Piece>(EMPTY_PIECE);
@@ -116,7 +158,8 @@ export function CostCalculator() {
   useEffect(() => {
     setS(load(SETTINGS_KEY, DEFAULTS));
     try {
-      setSaved(JSON.parse(localStorage.getItem(PIECES_KEY) ?? '[]'));
+      const list = JSON.parse(localStorage.getItem(PIECES_KEY) ?? '[]') as Piece[];
+      setSaved(list.map((p) => ({ ...EMPTY_PIECE, ...p, prices: p.prices ?? [] })));
     } catch {
       setSaved([]);
     }
@@ -132,13 +175,15 @@ export function CostCalculator() {
   const set = (patch: Partial<Settings>) => setS((x) => ({ ...x, ...patch }));
   const setP = (patch: Partial<Piece>) => setPiece((x) => ({ ...x, ...patch }));
   const c = useMemo(() => costOf(piece, s), [piece, s]);
-  const retail = round5(c.total * s.markup);
-  const minPrice = c.total * s.floor;
+  const sugg = suggested(c.total, s);
+  const own = piece.prices.length > 0;
+  const setPrice = (i: number, patch: Partial<PriceTier>) => setP({ prices: piece.prices.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
 
   const save = () => {
     const name = piece.name.trim() || `Pieza ${saved.length + 1}`;
-    setSaved((list) => [...list.filter((p) => p.name !== name), { ...piece, name }]);
-    setP({ name });
+    const prices = [...piece.prices].sort((a, b) => a.min - b.min);
+    setSaved((list) => [...list.filter((p) => p.name !== name), { ...piece, name, prices }]);
+    setP({ name, prices });
   };
 
   return (
@@ -151,7 +196,7 @@ export function CostCalculator() {
         </p>
         <div className="field">
           <label htmlFor={nameId}>Nombre</label>
-          <input id={nameId} value={piece.name} onChange={(e) => setP({ name: e.target.value })} placeholder="Ej. Llavero NFC Barber" />
+          <input id={nameId} value={piece.name} onChange={(e) => setP({ name: e.target.value })} placeholder="Ej. Llavero NFC personalizado" />
         </div>
         <div className="calc__row">
           <NumField label="Gramos de filamento" value={piece.grams} onChange={(grams) => setP({ grams })} suffix="g" />
@@ -160,7 +205,7 @@ export function CostCalculator() {
         </div>
         <div className="calc__row">
           <NumField
-            label="Tu trabajo (quitar soportes, NFC, empacar)"
+            label="Tu trabajo (diseño, soportes, NFC, empacar)"
             value={piece.workMin}
             onChange={(workMin) => setP({ workMin })}
             step="1"
@@ -217,45 +262,106 @@ export function CostCalculator() {
           </tbody>
         </table>
 
-        <p className="calc__retail">
-          Precio al público sugerido: <strong>{money(retail)}</strong>
-          <span className="admin__muted"> (ganas {money(retail - c.total)} por pieza)</span>
-        </p>
-
-        <h3 className="calc__sub">Mayoreo</h3>
+        <h3 className="calc__sub">{own ? 'Tus precios' : 'Precios sugeridos'}</h3>
         <table className="calc__table calc__tiers">
           <thead>
             <tr>
-              <th>Piezas</th>
-              <th>Descuento</th>
+              <th>Desde</th>
               <th>Precio c/u</th>
               <th>Ganas c/u</th>
+              <th>¿Cómo va?</th>
+              {own && <th />}
             </tr>
           </thead>
           <tbody>
-            {s.tiers.map((t) => {
-              const price = round5(retail * (1 - t.off / 100));
-              const low = price < minPrice;
+            {(own ? piece.prices : sugg).map((t, i) => {
+              const v = verdict(t.price, c.total, s.floor);
               return (
-                <tr key={t.min} className={low ? 'is-low' : ''}>
-                  <td>{t.min}+</td>
-                  <td>{t.off}%</td>
-                  <td>{money(price)}</td>
+                <tr key={i} className={v.cls}>
                   <td>
-                    {money(price - c.total)}
-                    {low && <span className="calc__warn"> · muy bajo</span>}
+                    {own ? (
+                      <span className="calc__input calc__cell">
+                        <input
+                          type="number"
+                          min={1}
+                          step="1"
+                          value={t.min}
+                          onChange={(e) => setPrice(i, { min: Math.max(1, Math.round(num(e.target.value))) })}
+                          aria-label={`Desde cuántas piezas (fila ${i + 1})`}
+                        />
+                        <span>pzs</span>
+                      </span>
+                    ) : (
+                      `${t.min}${t.min > 1 ? '+' : ''} pz${t.min > 1 ? 's' : ''}`
+                    )}
                   </td>
+                  <td>
+                    {own ? (
+                      <span className="calc__input calc__cell">
+                        <span>$</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="any"
+                          value={t.price}
+                          onChange={(e) => setPrice(i, { price: num(e.target.value) })}
+                          aria-label={`Precio por pieza (fila ${i + 1})`}
+                        />
+                      </span>
+                    ) : (
+                      money(t.price)
+                    )}
+                  </td>
+                  <td>{money(t.price - c.total)}</td>
+                  <td>
+                    <span className="calc__badge">{v.text}</span>
+                  </td>
+                  {own && (
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => setP({ prices: piece.prices.filter((_, j) => j !== i) })}
+                        aria-label={`Quitar fila ${i + 1}`}
+                      >
+                        ✕
+                      </button>
+                    </td>
+                  )}
                 </tr>
               );
             })}
           </tbody>
         </table>
         <p className="admin__muted">
-          «Muy bajo» = menos de {s.floor} veces tu costo ({money(minPrice)}). Ahí casi no ganas si algo sale mal.
+          «Muy bajo» = menos de {s.floor} veces tu costo ({money(c.total * s.floor)}). «Pierdes» = debajo de lo que te cuesta.
         </p>
-        <button type="button" className="btn btn--sm" onClick={save}>
-          Guardar esta pieza
-        </button>
+        <div className="calc__buttons">
+          {own ? (
+            <>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  const last = piece.prices[piece.prices.length - 1];
+                  setP({ prices: [...piece.prices, { min: (last?.min ?? 0) + 10, price: last?.price ?? sugg[0].price }] });
+                }}
+              >
+                + Agregar precio
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setP({ prices: [] })}>
+                Usar los sugeridos
+              </button>
+            </>
+          ) : (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setP({ prices: sugg })}>
+              Poner mis propios precios
+            </button>
+          )}
+          <button type="button" className="btn btn--sm" onClick={save}>
+            Guardar esta pieza
+          </button>
+        </div>
       </div>
 
       {saved.length > 0 && (
@@ -266,7 +372,7 @@ export function CostCalculator() {
               <tr>
                 <th>Pieza</th>
                 <th>Costo</th>
-                <th>Público</th>
+                <th>Precios</th>
                 <th />
               </tr>
             </thead>
@@ -277,7 +383,12 @@ export function CostCalculator() {
                   <tr key={p.name}>
                     <td>{p.name}</td>
                     <td>{money(cost)}</td>
-                    <td>{money(round5(cost * s.markup))}</td>
+                    <td className="calc__pricelist">
+                      {[...tiersOf(p, s)]
+                        .sort((a, b) => a.min - b.min)
+                        .map((t) => `${t.min}${t.min > 1 ? '+' : ''}: ${money(t.price)}`)
+                        .join(' · ')}
+                    </td>
                     <td className="calc__actions">
                       <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPiece(p)}>
                         Abrir
@@ -296,12 +407,14 @@ export function CostCalculator() {
               })}
             </tbody>
           </table>
-          <p className="admin__muted">Si cambias tus costos abajo, estos precios se recalculan solos.</p>
+          <p className="admin__muted">Si cambias tus costos abajo, los costos se recalculan solos (tus precios se quedan como los pusiste).</p>
         </div>
       )}
 
+      <QuoteBuilder pieces={saved} s={s} />
+
       <details className="admin-card calc__settings">
-        <summary className="admin-card__title">Mis costos (cámbialos cuando suban los precios)</summary>
+        <summary className="admin-card__title">Mis costos e impuestos (cámbialos cuando suban los precios)</summary>
         <div className="calc__row">
           <NumField label="Precio del rollo" value={s.spoolPrice} onChange={(spoolPrice) => set({ spoolPrice })} suffix="$" />
           <NumField label="Gramos del rollo" value={s.spoolGrams} onChange={(spoolGrams) => set({ spoolGrams })} suffix="g" />
@@ -322,8 +435,8 @@ export function CostCalculator() {
           <NumField label="Lo que quieres ganar por hora de trabajo" value={s.hourly} onChange={(hourly) => set({ hourly })} suffix="$" />
         </div>
         <div className="calc__row">
-          <NumField label="Precio al público = costo ×" value={s.markup} onChange={(markup) => set({ markup })} step="0.1" />
-          <NumField label="Mayoreo nunca debajo de costo ×" value={s.floor} onChange={(floor) => set({ floor })} step="0.1" />
+          <NumField label="Precio sugerido = costo ×" value={s.markup} onChange={(markup) => set({ markup })} step="0.1" />
+          <NumField label="Avisar «muy bajo» debajo de costo ×" value={s.floor} onChange={(floor) => set({ floor })} step="0.1" />
         </div>
 
         <h3 className="calc__sub">Extras</h3>
@@ -359,7 +472,7 @@ export function CostCalculator() {
           + Agregar extra
         </button>
 
-        <h3 className="calc__sub">Descuentos de mayoreo</h3>
+        <h3 className="calc__sub">Descuentos de los precios sugeridos</h3>
         {s.tiers.map((t, i) => (
           <div key={i} className="calc__row">
             <NumField
@@ -376,10 +489,266 @@ export function CostCalculator() {
             />
           </div>
         ))}
+
+        <h3 className="calc__sub">Impuestos y cotizaciones</h3>
+        <div className="calc__row">
+          <NumField label="IVA" value={s.ivaRate} onChange={(ivaRate) => set({ ivaRate })} suffix="%" />
+          <NumField label="Retención de ISR (cliente empresa)" value={s.isrRetRate} onChange={(isrRetRate) => set({ isrRetRate })} suffix="%" />
+          <NumField label="Tu ISR aproximado" value={s.isrOwnRate} onChange={(isrOwnRate) => set({ isrOwnRate })} suffix="%" />
+          <NumField label="Días que vale la cotización" value={s.quoteDays} onChange={(quoteDays) => set({ quoteDays })} step="1" />
+        </div>
+        <p className="admin__muted">
+          Valores para RESICO (persona física): IVA 16%; si te factura una empresa te retiene 1.25% de ISR; tu ISR va de 1% a 2.5% según lo que vendas
+          al mes. Confírmalos con tu contador.
+        </p>
         <button type="button" className="btn btn--ghost btn--sm account__danger" onClick={() => setS(DEFAULTS)}>
           Volver a los valores iniciales
         </button>
       </details>
+    </div>
+  );
+}
+
+/** Armar una cotización con las piezas guardadas y descargarla en PDF. */
+function QuoteBuilder({ pieces, s }: { pieces: Piece[]; s: Settings }) {
+  const id = useId();
+  const [client, setClient] = useState('');
+  const [company, setCompany] = useState('');
+  const [rfc, setRfc] = useState('');
+  const [notes, setNotes] = useState('');
+  const [lines, setLines] = useState<Line[]>([]);
+  const [invoice, setInvoice] = useState<Invoice>('none');
+  const [retain, setRetain] = useState(false);
+  const [internal, setInternal] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const byName = (n: string) => pieces.find((p) => p.name === n);
+  const ready = lines
+    .map((l) => {
+      const p = byName(l.name);
+      return p ? { piece: p, name: l.name, qty: l.qty, unit: l.unit ?? priceFor(p, l.qty, s) } : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => Boolean(x && x.qty > 0));
+  const totals = quoteTotals({ lines: ready, invoice, ivaRate: s.ivaRate, retainIsr: invoice !== 'none' && retain, isrRetRate: s.isrRetRate });
+  const setLine = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+
+  if (!pieces.length) {
+    return (
+      <div className="admin-card">
+        <h2 className="admin-card__title">Cotización en PDF</h2>
+        <p className="admin__muted">Guarda primero una pieza con «Guardar esta pieza» y aquí podrás armar la cotización.</p>
+      </div>
+    );
+  }
+
+  const download = async () => {
+    setError('');
+    if (!ready.length) return setError('Agrega al menos una pieza con cantidad.');
+    setBusy(true);
+    try {
+      const n = Number(localStorage.getItem(FOLIO_KEY) ?? '0') + 1;
+      localStorage.setItem(FOLIO_KEY, String(n));
+      const today = new Date();
+      const folio = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}-${String(n).padStart(3, '0')}`;
+      await downloadQuotePdf({
+        folio,
+        date: today,
+        days: s.quoteDays,
+        client: client.trim(),
+        company: company.trim(),
+        rfc: rfc.trim(),
+        notes,
+        lines: ready.map(({ name, qty, unit }) => ({ name, qty, unit })),
+        invoice,
+        ivaRate: s.ivaRate,
+        retainIsr: invoice !== 'none' && retain,
+        isrRetRate: s.isrRetRate,
+        internal: internal ? { costs: ready.map((l) => costOf(l.piece, s)), isrOwnRate: s.isrOwnRate } : undefined,
+      });
+    } catch (e) {
+      setError(`No se pudo hacer el PDF: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="admin-card calc__quote">
+      <h2 className="admin-card__title">Cotización en PDF</h2>
+      <div className="calc__row">
+        <div className="field calc__num">
+          <label htmlFor={`${id}-c`}>Cliente</label>
+          <input id={`${id}-c`} value={client} onChange={(e) => setClient(e.target.value)} placeholder="Ej. Juan Pérez" />
+        </div>
+        <div className="field calc__num">
+          <label htmlFor={`${id}-e`}>
+            Empresa <span className="opt">(opcional)</span>
+          </label>
+          <input id={`${id}-e`} value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Ej. Barber 1930" />
+        </div>
+        <div className="field calc__num">
+          <label htmlFor={`${id}-r`}>
+            RFC <span className="opt">(opcional)</span>
+          </label>
+          <input id={`${id}-r`} value={rfc} onChange={(e) => setRfc(e.target.value)} maxLength={13} autoCapitalize="characters" />
+        </div>
+      </div>
+
+      <table className="calc__table calc__lines">
+        <thead>
+          <tr>
+            <th>Pieza</th>
+            <th>Cantidad</th>
+            <th>Precio c/u</th>
+            <th>Importe</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l, i) => {
+            const p = byName(l.name);
+            const auto = p ? priceFor(p, l.qty, s) : 0;
+            const unit = l.unit ?? auto;
+            return (
+              <tr key={i}>
+                <td>
+                  <select value={l.name} onChange={(e) => setLine(i, { name: e.target.value, unit: null })} aria-label={`Pieza ${i + 1}`}>
+                    {!p && <option value={l.name}>{l.name} (ya no existe)</option>}
+                    {pieces.map((x) => (
+                      <option key={x.name} value={x.name}>
+                        {x.name}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  <input
+                    className="calc__qty"
+                    type="number"
+                    min={1}
+                    step="1"
+                    value={l.qty}
+                    onChange={(e) => setLine(i, { qty: Math.max(0, Math.round(num(e.target.value))) })}
+                    aria-label={`Cantidad ${i + 1}`}
+                  />
+                </td>
+                <td>
+                  <span className="calc__input calc__cell">
+                    <span>$</span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={unit}
+                      onChange={(e) => setLine(i, { unit: num(e.target.value) })}
+                      aria-label={`Precio por pieza ${i + 1}`}
+                    />
+                  </span>
+                  {l.unit != null && l.unit !== auto && (
+                    <button type="button" className="calc__link" onClick={() => setLine(i, { unit: null })}>
+                      usar {money(auto)}
+                    </button>
+                  )}
+                </td>
+                <td>{money(unit * l.qty)}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => setLines((ls) => ls.filter((_, j) => j !== i))}
+                    aria-label={`Quitar pieza ${i + 1}`}
+                  >
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <button
+        type="button"
+        className="btn btn--ghost btn--sm"
+        onClick={() => setLines((ls) => [...ls, { name: pieces[0].name, qty: 1, unit: null }])}
+      >
+        + Agregar pieza
+      </button>
+      <p className="admin__muted">El precio sale solo según la cantidad (tus precios por cantidad); puedes cambiarlo para esta cotización.</p>
+
+      <fieldset className="calc__invoice">
+        <legend>¿Lleva factura?</legend>
+        <label>
+          <input type="radio" name={`${id}-inv`} checked={invoice === 'none'} onChange={() => setInvoice('none')} /> Sin factura (sin IVA)
+        </label>
+        <label>
+          <input type="radio" name={`${id}-inv`} checked={invoice === 'add'} onChange={() => setInvoice('add')} /> Con factura: sumar IVA {s.ivaRate}%
+          a mis precios
+        </label>
+        <label>
+          <input type="radio" name={`${id}-inv`} checked={invoice === 'included'} onChange={() => setInvoice('included')} /> Con factura: mis precios
+          ya incluyen IVA
+        </label>
+        {invoice !== 'none' && (
+          <label className="calc__check">
+            <input type="checkbox" checked={retain} onChange={(e) => setRetain(e.target.checked)} /> El cliente es empresa (persona moral) y me
+            retiene ISR {s.isrRetRate}%
+          </label>
+        )}
+      </fieldset>
+
+      <div className="field">
+        <label htmlFor={`${id}-n`}>
+          Notas para el cliente <span className="opt">(opcional, una por línea)</span>
+        </label>
+        <textarea
+          id={`${id}-n`}
+          rows={3}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={'Ej. Tiempo de entrega: 7 días hábiles después de aprobar el diseño.\nAnticipo del 50% para iniciar.'}
+        />
+      </div>
+
+      <table className="calc__table calc__sum">
+        <tbody>
+          {invoice !== 'none' && (
+            <>
+              <tr>
+                <td>Subtotal</td>
+                <td>{money(totals.subtotal)}</td>
+              </tr>
+              <tr>
+                <td>IVA {s.ivaRate}%</td>
+                <td>{money(totals.iva)}</td>
+              </tr>
+              {totals.isr > 0 && (
+                <tr>
+                  <td>Retención ISR {s.isrRetRate}%</td>
+                  <td>-{money(totals.isr)}</td>
+                </tr>
+              )}
+            </>
+          )}
+          <tr className="calc__total">
+            <td>Total</td>
+            <td>{money(totals.total)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <label className="calc__check">
+        <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Agregar una hoja con mi desglose de costos y
+        ganancia (solo para mí, no se la mandes al cliente)
+      </label>
+      {error && (
+        <p className="admin-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="button" className="btn" onClick={download} disabled={busy}>
+        {busy ? 'Haciendo el PDF…' : 'Descargar PDF'}
+      </button>
     </div>
   );
 }
