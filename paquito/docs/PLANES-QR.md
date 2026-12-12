@@ -130,3 +130,15 @@ así las tarjetitas y QR que ya están impresos siguen funcionando.
   y los demás se marcan «Detenido» en su cuenta (no se borran).
 - En «Mi cuenta» aparece un anuncio animado (UpgradePromo) con ejemplos: página con varios botones, dominio propio y QR impreso en 3D.
 - En la página principal, sección Planes, está el recuadro «Empieza con 2 QR gratis» (#mi-qr&plan=gratis abre el registro).
+
+## Seguridad (QR bloqueados y sitios prohibidos)
+
+- En el admin, pestaña **Seguridad**: buscar un QR por código o enlace, bloquearlo/desbloquearlo, ver los últimos QR de clientes y llaveros, y la lista de sitios prohibidos.
+- Un QR bloqueado (`links.blocked_at`) deja de funcionar al escanearlo; el cliente ve «Bloqueado» con el motivo y no puede quitarlo (trigger `enforce_link_safety`).
+- Los QR de clientes y llaveros no pueden llevar a sitios de `blocked_domains` (ni subdominios) ni a direcciones IP. Si se agrega un sitio después, esos QR dejan de funcionar (`resolve_link`). Los QR propios del admin no se revisan.
+- Viene con acortadores (bit.ly, tinyurl…) y sitios para espiar IPs ya prohibidos.
+- Quien escanea puede reportar: enlace «Reportar» en las páginas de enlaces y «Reportar un QR sospechoso» en el pie de la página principal (abren WhatsApp).
+
+## QR de prueba en la página principal
+
+- Código `demo` (QR propio del admin) con una página de varios botones. Aparece en la sección de planes («Pruébalo ahora»). Se edita en el admin como cualquier QR: diseño, logo, portada y botones.

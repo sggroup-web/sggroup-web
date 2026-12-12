@@ -1,5 +1,11 @@
 import { Icon } from './Icon';
 import { FREE_FEATURES, FREE_QR_LIMIT, PLANS, formatMxn } from '@/lib/plans';
+import { SITE } from '@/lib/site';
+import { buildQrSvg } from '@/lib/qr';
+
+// QR de prueba: lleva a una página de ejemplo con varios botones (código «demo», se edita en el admin).
+const DEMO_URL = `${SITE.url}/t/demo`;
+const DEMO_SVG = buildQrSvg(DEMO_URL, { margin: 1 });
 
 /** Planes de QR dinámicos para clientes (suscripción mensual). */
 export function Planes() {
@@ -26,6 +32,21 @@ export function Planes() {
           Crear mis QR gratis
           <Icon name="arrow" />
         </a>
+      </div>
+
+      <div className="planes__demo reveal">
+        <div className="planes__demo-qr" role="img" aria-label="Código QR de prueba" dangerouslySetInnerHTML={{ __html: DEMO_SVG }} />
+        <div>
+          <p className="planes__free-tag">Pruébalo ahora</p>
+          <h3 className="planes__free-title">Escanea este QR con tu celular</h3>
+          <p className="planes__free-list">
+            Así se ve un QR con varios botones: WhatsApp, Instagram, TikTok y más, con el diseño y colores que tú elijas.
+          </p>
+          <a className="btn btn--ghost planes__demo-open" href="/t/demo" target="_blank" rel="noopener">
+            Ábrelo aquí
+            <Icon name="arrow" />
+          </a>
+        </div>
       </div>
 
       <ul className="planes__grid">

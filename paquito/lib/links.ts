@@ -18,6 +18,9 @@ export type LinkRow = {
   self_service: boolean;
   /** Llavero al que el admin le permitió la página con varios botones. */
   allow_page: boolean;
+  /** Bloqueado por el administrador (seguridad). Solo él lo puede quitar. */
+  blocked_at: string | null;
+  blocked_reason: string | null;
   pin: string | null;
   batch: string | null;
   claimed_at: string | null;

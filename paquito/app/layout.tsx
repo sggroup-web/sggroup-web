@@ -4,6 +4,7 @@ import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import '@fontsource-variable/manrope';
 import './globals.css';
+import { Analytics } from '@vercel/analytics/next';
 import { SITE, SOCIALS } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Saltar al contenido
         </a>
         {children}
+        {/* Visitas anónimas (Vercel Web Analytics, sin cookies). Solo cuenta si se activa en el panel de Vercel. */}
+        <Analytics />
       </body>
     </html>
   );

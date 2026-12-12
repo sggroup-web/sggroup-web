@@ -3,7 +3,7 @@
 // Este archivo la valida también aquí y la dibuja como HTML simple, sin JavaScript.
 // Hay 7 diseños (plata, limpio, divertido, dorado, acuarela, neón, cristal); en cada uno
 // la persona puede cambiar el color de fondo y el de los detalles sin perder el estilo.
-import { SITE } from './site';
+import { SITE, waLink } from './site';
 
 export type PageButtonKind = 'whatsapp' | 'instagram' | 'tiktok' | 'facebook' | 'youtube' | 'linkedin' | 'pinterest' | 'link';
 export type PageButton = { label: string; sub?: string; url: string; kind: PageButtonKind };
@@ -333,7 +333,7 @@ export function pageColors(page: Pick<LinkPage, 'theme' | 'colors'>) {
  * withBrand: muestra "Hecho por Paquito life 3D" (se oculta en dominios propios: ahí se ve solo la marca del cliente).
  * preview: para la vista previa del editor (los botones no llevan a ningún lado).
  */
-export function renderLinkPage(page: LinkPage, { withBrand = true, preview = false } = {}): string {
+export function renderLinkPage(page: LinkPage, { withBrand = true, preview = false, reportCode = '' } = {}): string {
   const t = themeById(page.theme);
   const { bg, accent } = pageColors(page);
   // En Cristal el fondo es una mezcla del color de fondo y el de detalles.
@@ -403,7 +403,15 @@ ${avatar}
 ${page.handle ? `<p class="hd">${esc(page.handle)}</p>` : ''}
 ${page.bio ? `<p class="bio">${esc(page.bio)}</p>` : ''}
 <nav>${buttons}</nav>
-${withBrand ? `<footer><a${preview ? '' : ` href="${SITE.url}" rel="noopener"`}>Hecho por ${esc(SITE.name)}</a></footer>` : ''}
+${
+  withBrand
+    ? `<footer><a${preview ? '' : ` href="${SITE.url}" rel="noopener"`}>Hecho por ${esc(SITE.name)}</a>${
+        reportCode && !preview
+          ? ` · <a href="${esc(waLink(`Hola ${SITE.name}, quiero reportar el QR ${reportCode}: lleva a algo sospechoso.`))}" rel="noopener noreferrer">Reportar</a>`
+          : ''
+      }</footer>`
+    : ''
+}
 </main></body></html>`;
 }
 
@@ -416,7 +424,7 @@ function imageOrigin() {
 }
 
 /** Respuesta HTTP con la página. Sin scripts ni recursos externos: la política de seguridad lo prohíbe todo menos el estilo. */
-export function linkPageResponse(page: LinkPage, opts?: { withBrand?: boolean }) {
+export function linkPageResponse(page: LinkPage, opts?: { withBrand?: boolean; reportCode?: string }) {
   return new Response(renderLinkPage(page, opts), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

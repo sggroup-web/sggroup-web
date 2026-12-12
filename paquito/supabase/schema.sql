@@ -713,7 +713,10 @@ begin
     return;
   end if;
 
-  v_active := l.active and (l.owner_id is null or public.customer_link_in_limit(l.id));
+  v_active := l.active and (l.owner_id is null or public.customer_link_in_limit(l.id))
+    -- Seguridad: QR bloqueado por el administrador, o de un cliente que lleva a un sitio prohibido.
+    and l.blocked_at is null
+    and ((l.owner_id is null and not l.self_service) or public.link_block_reason(l.destination, l.page) is null);
 
   if v_active then
     insert into public.link_scans (link_id, source, device)
@@ -874,3 +877,127 @@ create table if not exists public.app_settings (
 alter table public.app_settings enable row level security;
 revoke all on public.app_settings from anon, authenticated;
 grant select, insert, update, delete on public.app_settings to service_role;
+
+
+-- 10. SEGURIDAD: QR BLOQUEADOS Y SITIOS PROHIBIDOS --------------------------------
+-- Como cualquiera puede crear QR gratis, alguien podría usarlos para estafas. Si pasa, Google puede marcar
+-- todo el dominio como peligroso y dejarían de funcionar los QR de todos. Por eso:
+--  * El administrador puede bloquear cualquier QR (blocked_at). Solo él lo bloquea o desbloquea.
+--  * Hay una lista de sitios prohibidos: los QR de clientes y llaveros no pueden llevar ahí,
+--    y si un sitio se agrega después, esos QR dejan de funcionar al escanearlos.
+--  * Los enlaces a direcciones IP (ej. http://123.45.67.8) no se permiten a clientes.
+alter table public.links add column if not exists blocked_at timestamptz;
+alter table public.links add column if not exists blocked_reason text;
+
+create table if not exists public.blocked_domains (
+  domain text primary key check (domain ~ '^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$'),
+  reason text not null default 'sitio no permitido' check (char_length(reason) between 1 and 120),
+  created_at timestamptz not null default now()
+);
+alter table public.blocked_domains enable row level security;
+drop policy if exists "blocked_domains_admin_all" on public.blocked_domains;
+create policy "blocked_domains_admin_all" on public.blocked_domains
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+revoke all on public.blocked_domains from anon;
+grant select, insert, update, delete on public.blocked_domains to authenticated;
+
+-- Acortadores: esconden a dónde lleva el enlace (los usan mucho para estafas). Pide el enlace completo.
+insert into public.blocked_domains (domain, reason) values
+  ('bit.ly', 'los acortadores no se permiten, pega el enlace completo'),
+  ('tinyurl.com', 'los acortadores no se permiten, pega el enlace completo'),
+  ('cutt.ly', 'los acortadores no se permiten, pega el enlace completo'),
+  ('is.gd', 'los acortadores no se permiten, pega el enlace completo'),
+  ('v.gd', 'los acortadores no se permiten, pega el enlace completo'),
+  ('t.ly', 'los acortadores no se permiten, pega el enlace completo'),
+  ('rb.gy', 'los acortadores no se permiten, pega el enlace completo'),
+  ('rebrand.ly', 'los acortadores no se permiten, pega el enlace completo'),
+  ('shorturl.at', 'los acortadores no se permiten, pega el enlace completo'),
+  ('ow.ly', 'los acortadores no se permiten, pega el enlace completo'),
+  ('tiny.cc', 'los acortadores no se permiten, pega el enlace completo'),
+  ('s.id', 'los acortadores no se permiten, pega el enlace completo'),
+  ('shorturl.asia', 'los acortadores no se permiten, pega el enlace completo'),
+  ('grabify.link', 'sitio para espiar a quien abre el enlace'),
+  ('iplogger.org', 'sitio para espiar a quien abre el enlace'),
+  ('iplogger.com', 'sitio para espiar a quien abre el enlace')
+on conflict (domain) do nothing;
+
+-- "https://www.ejemplo.com/x" → "ejemplo.com"
+create or replace function public.url_host(p_url text)
+returns text
+language sql immutable
+set search_path = ''
+as $$
+  select regexp_replace(lower(substring(p_url from '^[a-zA-Z][a-zA-Z0-9+.-]*://(?:[^@/?#]*@)?([^/:?#]+)')), '^www\.', '');
+$$;
+
+-- Por qué no se permite ese enlace (o null si está bien).
+create or replace function public.url_block_reason(p_url text)
+returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select case
+    when p_url is null or h is null then null
+    when h ~ '^[0-9.]+$' or h like '[%' then 'los enlaces a direcciones IP no se permiten'
+    else (select b.reason from public.blocked_domains b where h = b.domain or h like '%.' || b.domain limit 1)
+  end
+  from (select public.url_host(p_url) as h) x;
+$$;
+
+-- Revisa el destino y todos los botones de la página de enlaces.
+create or replace function public.link_block_reason(p_destination text, p_page jsonb)
+returns text
+language sql stable security definer
+set search_path = ''
+as $$
+  select coalesce(
+    public.url_block_reason(p_destination),
+    (
+      select r from (
+        select public.url_block_reason(b ->> 'url') as r
+        from jsonb_array_elements(case when jsonb_typeof(p_page -> 'buttons') = 'array' then p_page -> 'buttons' else '[]'::jsonb end) b
+      ) x
+      where r is not null
+      limit 1
+    )
+  );
+$$;
+
+create or replace function public.enforce_link_safety()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_reason text;
+begin
+  -- El administrador, el servidor (secret key) y la consola de la base de datos no se revisan.
+  -- current_setting('role') es el rol de quien llama (anon, authenticated, service_role; 'none' en la consola).
+  if public.is_admin() or coalesce(current_setting('role', true), 'none') in ('service_role', 'none') then
+    return new;
+  end if;
+  -- Solo el administrador bloquea o desbloquea un QR.
+  if tg_op = 'INSERT' then
+    new.blocked_at := null;
+    new.blocked_reason := null;
+  elsif new.blocked_at is distinct from old.blocked_at or new.blocked_reason is distinct from old.blocked_reason then
+    raise exception 'Este QR está bloqueado por seguridad. Escríbenos si crees que es un error.';
+  end if;
+  if (new.owner_id is not null or new.self_service)
+    and (tg_op = 'INSERT' or new.destination is distinct from old.destination or new.page is distinct from old.page) then
+    v_reason := public.link_block_reason(new.destination, new.page);
+    if v_reason is not null then
+      raise exception 'Ese enlace no está permitido: %.', v_reason;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists links_enforce_safety on public.links;
+create trigger links_enforce_safety
+  before insert or update on public.links
+  for each row execute function public.enforce_link_safety();
+
+revoke all on function public.url_block_reason(text) from public, anon, authenticated;
+revoke all on function public.link_block_reason(text, jsonb) from public, anon, authenticated;
+revoke all on function public.enforce_link_safety() from public, anon, authenticated;

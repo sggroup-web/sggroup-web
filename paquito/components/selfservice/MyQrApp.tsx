@@ -263,7 +263,8 @@ function Editor({ creds, info, onSaved }: { creds: Creds; info: Info; onSaved: (
           p_destination: result.destination,
         });
     setBusy(false);
-    if (error) return setError('No pudimos guardar. Revisa tu internet e intenta de nuevo.');
+    // P0001 = aviso de la base de datos ya escrito en español (ej. «Ese enlace no está permitido…»).
+    if (error) return setError(error.code === 'P0001' ? error.message : 'No pudimos guardar. Revisa tu internet e intenta de nuevo.');
     if (data !== 'ok') return setError(MESSAGES[data as string] ?? 'No pudimos guardar. Intenta de nuevo.');
     setSaved(true);
     onSaved(result);

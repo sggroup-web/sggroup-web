@@ -49,7 +49,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) 
 
   // Página de enlaces: se muestra aquí mismo en vez de redirigir.
   const page = row?.page ? cleanPage(row.page) : null;
-  if (page) return linkPageResponse(page, { withBrand: true });
+  if (page) return linkPageResponse(page, { withBrand: true, reportCode: code });
 
   const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return unavailable(request);

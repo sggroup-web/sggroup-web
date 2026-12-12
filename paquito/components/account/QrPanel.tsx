@@ -7,6 +7,7 @@ import { buildTarget, describeTarget, parseTarget, type TargetDraft } from '@/li
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import { DestinationFields, prettyUrl } from '@/components/selfservice/DestinationFields';
 import { UploadAuthContext } from '@/components/selfservice/ImageUpload';
+import { SITE, waLink } from '@/lib/site';
 
 const SESSION = { kind: 'session' } as const;
 const PAGE_NOTE = '¿Quieres una página con varios botones, tu logo y portada? Viene en los planes Negocio y Marca propia.';
@@ -268,7 +269,7 @@ function QrItem({
   const file = slugifyCode(link.title) || link.code;
 
   return (
-    <article className={`myqr-card account-qr${link.active && !stopped ? '' : ' is-paused'}`}>
+    <article className={`myqr-card account-qr${link.active && !stopped && !link.blocked_at ? '' : ' is-paused'}`}>
       <div className="account-qr__top">
         <img
           className="account-qr__img"
@@ -281,6 +282,7 @@ function QrItem({
           <h3 className="account__h3">
             {link.title} {!link.active && <span className="account-plan__state">En pausa</span>}
             {stopped && <span className="account-plan__state">Detenido</span>}
+            {link.blocked_at && <span className="account-plan__state">Bloqueado</span>}
           </h3>
           <p className="account-qr__dest">
             Lleva a: <strong>{describeTarget(link.destination, link.page)}</strong>
@@ -293,6 +295,15 @@ function QrItem({
         </div>
       </div>
 
+      {link.blocked_at && (
+        <p className="myqr-error account-qr__stopped">
+          Este QR está bloqueado por seguridad{link.blocked_reason ? ` (${link.blocked_reason})` : ''}. Si crees que es un error,{' '}
+          <a href={waLink(`Hola ${SITE.name}, mi QR ${link.code} aparece bloqueado.`)} target="_blank" rel="noopener noreferrer">
+            escríbenos por WhatsApp
+          </a>
+          .
+        </p>
+      )}
       {stopped && (
         <p className="myqr-error account-qr__stopped">
           Este QR no funciona porque tu plan no lo incluye.{' '}

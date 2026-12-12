@@ -1,5 +1,5 @@
 import { Icon } from './Icon';
-import { SITE, SOCIALS, WA_DEFAULT } from '@/lib/site';
+import { SITE, SOCIALS, WA_DEFAULT, waLink } from '@/lib/site';
 
 export function Footer() {
   return (
@@ -34,6 +34,14 @@ export function Footer() {
         </a>
         <a href="#terminos" className="site-footer__link">
           Términos y condiciones
+        </a>
+        <a
+          href={waLink(`Hola ${SITE.name}, quiero reportar un QR que lleva a algo sospechoso. El código o enlace es: `)}
+          className="site-footer__link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Reportar un QR sospechoso
         </a>
         <span>{SITE.domain}</span>
       </div>

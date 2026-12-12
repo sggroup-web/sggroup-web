@@ -171,7 +171,8 @@ function Privacy() {
 
       <h2>5. Cookies y almacenamiento en tu celular</h2>
       <p>
-        No usamos cookies de publicidad ni de rastreo. El navegador guarda tu sesión para que no tengas que entrar cada vez, y, solo si marcas
+        No usamos cookies de publicidad ni de rastreo. Contamos las visitas a la página de forma anónima con Vercel Web Analytics, que no usa
+        cookies ni guarda datos que te identifiquen. El navegador guarda tu sesión para que no tengas que entrar cada vez, y, solo si marcas
         «Recordar en este celular», el código y PIN de tu llavero. Puedes borrarlos cerrando sesión o con el botón «Salir» del llavero. Stripe y
         Mercado Pago pueden usar sus propias cookies en sus páginas de pago.
       </p>
