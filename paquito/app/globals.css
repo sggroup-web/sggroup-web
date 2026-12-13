@@ -1703,6 +1703,57 @@ p {
   }
 }
 
+/* — Calculadora para makers — */
+.makers {
+  padding-top: 0;
+}
+.makers__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: clamp(20px, 4vw, 48px);
+  align-items: center;
+  padding: clamp(24px, 4vw, 48px);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--yellow-soft);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.makers__copy {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.makers__copy .section__title {
+  margin: 0;
+}
+.makers__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.makers__list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--white);
+  font-weight: 600;
+}
+.makers__list li::before {
+  content: '✓';
+  flex: none;
+  color: var(--blue-ui);
+  font-weight: 800;
+}
+@media (max-width: 799px) {
+  .makers__card {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* — Redes — */
 .social__grid {
   display: grid;

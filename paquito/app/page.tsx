@@ -7,12 +7,14 @@ import { NfcDemo } from '@/components/NfcDemo';
 import { Llavero } from '@/components/Llavero';
 import { Planes } from '@/components/Planes';
 import { StlTeaser } from '@/components/StlTeaser';
+import { MakersTeaser } from '@/components/MakersTeaser';
 import { Social } from '@/components/Social';
 import { ContactForm } from '@/components/ContactForm';
 import { Footer } from '@/components/Footer';
 import { Motion } from '@/components/Motion';
 import { QrHub, LinkNotice } from '@/components/hub/QrHub';
 import { LegalDialog } from '@/components/hub/LegalDialog';
+import { MakerCalc } from '@/components/hub/MakerCalc';
 
 export default function Home() {
   return (
@@ -27,6 +29,7 @@ export default function Home() {
         <Llavero />
         <Planes />
         <StlTeaser />
+        <MakersTeaser />
         <Social />
         <ContactForm />
       </main>
@@ -35,6 +38,7 @@ export default function Home() {
       <QrHub />
       <LinkNotice />
       <LegalDialog />
+      <MakerCalc />
     </>
   );
 }

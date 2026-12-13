@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
-import { downloadQuotePdf, money, quoteTotals, type Invoice } from '@/lib/quote-pdf';
+import { downloadQuotePdf, quoteTotals, type Invoice } from '@/lib/quote-pdf';
+import { costOf, money, num, suggested, verdict, type PriceTier, type PrintCosts, type PrintExtra, type PrintPiece } from '@/lib/print-cost';
 
 /*
  * Calculadora de costos y precios (solo admin).
@@ -11,40 +12,15 @@ import { downloadQuotePdf, money, quoteTotals, type Invoice } from '@/lib/quote-
  * Todo se guarda en este navegador (no en la base de datos).
  */
 
-type Extra = { id: string; name: string; packPrice: number; packQty: number };
-type Tier = { min: number; off: number };
-type PriceTier = { min: number; price: number };
-type Settings = {
-  spoolPrice: number;
-  spoolGrams: number;
-  printerPrice: number;
-  printerHours: number;
-  powerPerHour: number;
-  failPct: number;
-  hourly: number;
-  markup: number;
-  floor: number;
-  extras: Extra[];
-  tiers: Tier[];
+type Extra = PrintExtra;
+type Settings = PrintCosts & {
   ivaRate: number;
   isrRetRate: number;
   isrOwnRate: number;
   quoteDays: number;
 };
-type Piece = {
+type Piece = PrintPiece & {
   name: string;
-  /** single = una pieza por impresión; batch = un lote (varias piezas en una cama). */
-  mode: 'single' | 'batch';
-  /** Lote: cuántas piezas salen de la cama. */
-  batchQty: number;
-  /** Lote: minutos de diseño/preparación, una sola vez por lote. */
-  designMin: number;
-  grams: number;
-  hours: number;
-  minutes: number;
-  workMin: number;
-  extras: Record<string, number>;
-  other: number;
   /** Tus precios por cantidad. Vacío = se usan los sugeridos. */
   prices: PriceTier[];
 };
@@ -93,13 +69,6 @@ const SETTINGS_KEY = 'pl3d-calc-settings';
 const PIECES_KEY = 'pl3d-calc-pieces';
 const FOLIO_KEY = 'pl3d-calc-folio';
 
-/** Precios de venta redondeados a $5 (se ven más limpios). */
-const round5 = (n: number) => Math.max(5, Math.round(n / 5) * 5);
-const num = (v: string) => {
-  const n = parseFloat(v.replace(',', '.'));
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-};
-
 function load<T extends object>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -109,26 +78,6 @@ function load<T extends object>(key: string, fallback: T): T {
   }
 }
 
-/** Costo de UNA pieza. En un lote, lo de la cama (filamento, luz, desgaste) y el diseño se reparten entre las piezas. */
-export function costOf(piece: Piece, s: Settings) {
-  const batch = piece.mode === 'batch';
-  const n = batch ? Math.max(1, piece.batchQty) : 1;
-  const hours = (piece.hours + piece.minutes / 60) / n;
-  const material = (piece.grams / n) * (s.spoolPrice / (s.spoolGrams || 1));
-  const power = hours * s.powerPerHour;
-  const wear = hours * (s.printerPrice / (s.printerHours || 1));
-  const fails = ((material + power + wear) * s.failPct) / 100;
-  const extras = s.extras.reduce((sum, e) => sum + (piece.extras[e.id] ?? 0) * (e.packPrice / (e.packQty || 1)), 0) + piece.other;
-  const work = ((piece.workMin + (batch ? piece.designMin / n : 0)) / 60) * s.hourly;
-  const total = material + power + wear + fails + extras + work;
-  return { material, power, wear, fails, extras, work, total };
-}
-
-/** Precios sugeridos: costo × margen, y descuentos de mayoreo. */
-function suggested(cost: number, s: Settings): PriceTier[] {
-  const retail = round5(cost * s.markup);
-  return [{ min: 1, price: retail }, ...s.tiers.map((t) => ({ min: t.min, price: round5(retail * (1 - t.off / 100)) }))];
-}
 const tiersOf = (p: Piece, s: Settings) => (p.prices?.length ? p.prices : suggested(costOf(p, s).total, s));
 /** Precio por pieza según la cantidad: el escalón más alto que alcanza. */
 export function priceFor(p: Piece, qty: number, s: Settings) {
@@ -161,12 +110,6 @@ function NumField({
       </span>
     </div>
   );
-}
-
-function verdict(price: number, cost: number, floor: number) {
-  if (price < cost) return { cls: 'is-loss', text: 'pierdes' };
-  if (price < cost * floor) return { cls: 'is-low', text: 'muy bajo' };
-  return { cls: 'is-ok', text: 'bien' };
 }
 
 export function CostCalculator() {

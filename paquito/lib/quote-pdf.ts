@@ -2,6 +2,7 @@
 // Página 1: lo que ve el cliente. Página 2 (opcional): tu desglose de costos y ganancia, solo para ti.
 import { SITE } from './site';
 import { LEGAL } from './legal';
+import { money } from './print-cost';
 
 export type Invoice = 'none' | 'add' | 'included';
 export type QuoteLine = { name: string; qty: number; unit: number };
@@ -24,7 +25,7 @@ export type QuoteData = {
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
-export const money = (n: number) => `$${n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export { money };
 
 /** Precio unitario sin IVA (si los precios ya traían IVA, se le quita). */
 export const netUnit = (unit: number, d: Pick<QuoteData, 'invoice' | 'ivaRate'>) => (d.invoice === 'included' ? unit / (1 + d.ivaRate / 100) : unit);

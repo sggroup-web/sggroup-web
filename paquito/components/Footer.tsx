@@ -29,6 +29,9 @@ export function Footer() {
         <a href="#mi-qr" className="site-footer__link">
           Mi QR: configura tu llavero o entra a tu cuenta
         </a>
+        <a href="#calculadora" className="site-footer__link">
+          Calculadora para makers
+        </a>
         <a href="#privacidad" className="site-footer__link">
           Aviso de privacidad
         </a>
