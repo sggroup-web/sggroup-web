@@ -8,6 +8,7 @@ import { normalizeDomain } from '@/lib/domains';
 import { api } from '@/components/account/api';
 import { friendlyError } from './Dashboard';
 import { PaymentsSetup } from './PaymentsSetup';
+import { EmailSetup } from './EmailSetup';
 
 type Customer = {
   user_id: string;
@@ -38,6 +39,7 @@ export function Customers() {
   return (
     <div className="customers">
       <PaymentsSetup />
+      <EmailSetup />
       <CustomerList />
     </div>
   );
