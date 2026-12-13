@@ -5,6 +5,7 @@ import { CODE_PATTERN } from '@/lib/links';
 import { isMainHost } from '@/lib/domains';
 import { SITE } from '@/lib/site';
 import { selfServiceUrl } from '@/lib/links';
+import { scanGeo } from '@/lib/geo';
 
 // QR en el dominio propio de un cliente (plan Marca propia): qr.sunegocio.com/<código> → destino.
 // Llega aquí por proxy.ts. Solo resuelve QR que pertenecen al dueño de ese dominio.
@@ -30,6 +31,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/d/[code]'>) 
     p_source: request.nextUrl.searchParams.has('n') ? 'nfc' : 'qr',
     p_device: /iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : 'otro',
     p_host: host,
+    ...scanGeo(request.headers),
   });
   if (error) console.error('resolve_link (dominio)', error.message);
 

@@ -134,8 +134,9 @@ function Privacy() {
           usas un dominio propio, ese dominio.
         </li>
         <li>
-          <strong>Escaneos:</strong> cuando alguien escanea un QR guardamos solo la fecha y hora, si fue con QR o NFC y el tipo de celular (iPhone,
-          Android u otro). No guardamos la dirección IP, la ubicación ni quién lo escaneó.
+          <strong>Escaneos:</strong> cuando alguien escanea un QR guardamos solo la fecha y hora, si fue con QR o NFC, el tipo de celular (iPhone,
+          Android u otro) y la ciudad y estado aproximados que indica su red de internet. No guardamos la dirección IP, la ubicación exacta (GPS) ni
+          quién lo escaneó.
         </li>
         <li>
           <strong>Si nos escribes</strong> por el formulario o por WhatsApp: lo que tú nos compartas (nombre, pedido, fechas). El formulario no se

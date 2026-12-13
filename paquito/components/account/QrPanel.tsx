@@ -8,6 +8,7 @@ import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import { DestinationFields, prettyUrl } from '@/components/selfservice/DestinationFields';
 import { UploadAuthContext } from '@/components/selfservice/ImageUpload';
 import { SITE, waLink } from '@/lib/site';
+import { ScanStats, StatsLock } from './ScanStats';
 
 const SESSION = { kind: 'session' } as const;
 const PAGE_NOTE = '¿Quieres una página con varios botones, tu logo y portada? Viene en los planes Negocio y Marca propia.';
@@ -35,6 +36,7 @@ export function QrPanel({
   domain,
   allowPage,
   free,
+  welcome,
   onShowPlans,
   onChanged,
 }: {
@@ -46,11 +48,14 @@ export function QrPanel({
   allowPage: boolean;
   /** Sin plan de pago: está en el plan gratis. */
   free: boolean;
+  /** Nunca ha tenido plan: aplica el descuento del primer mes. */
+  welcome: boolean;
   onShowPlans: () => void;
   onChanged: () => Promise<unknown>;
 }) {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState('');
+  const [allStats, setAllStats] = useState(false);
   const full = links.length >= limit;
   // Funcionan los QR más antiguos hasta el límite del plan (igual que en la base de datos).
   const working = useMemo(() => {
@@ -103,6 +108,20 @@ export function QrPanel({
         />
       )}
 
+      {links.length > 0 &&
+        (free ? (
+          <StatsLock onShowPlans={onShowPlans} welcome={welcome} />
+        ) : (
+          links.length > 1 && (
+            <div className="myqr-card">
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAllStats((v) => !v)} aria-expanded={allStats}>
+                {allStats ? 'Cerrar estadísticas' : '📊 Estadísticas de todos tus QR'}
+              </button>
+              {allStats && <ScanStats />}
+            </div>
+          )
+        ))}
+
       {links.length > 4 && (
         <input
           type="search"
@@ -123,7 +142,15 @@ export function QrPanel({
       <ul className="account-qrs__list">
         {shown.map((l) => (
           <li key={l.id}>
-            <QrItem link={l} domain={domain} allowPage={allowPage} stopped={!working.has(l.id)} onShowPlans={onShowPlans} onChanged={onChanged} />
+            <QrItem
+              link={l}
+              domain={domain}
+              allowPage={allowPage}
+              free={free}
+              stopped={!working.has(l.id)}
+              onShowPlans={onShowPlans}
+              onChanged={onChanged}
+            />
           </li>
         ))}
       </ul>
@@ -205,6 +232,7 @@ function QrItem({
   link,
   domain,
   allowPage,
+  free,
   stopped,
   onShowPlans,
   onChanged,
@@ -212,6 +240,7 @@ function QrItem({
   link: CustomerLink;
   domain: string | null;
   allowPage: boolean;
+  free: boolean;
   /** No entra en el límite de su plan: no funciona al escanearlo. */
   stopped: boolean;
   onShowPlans: () => void;
@@ -219,6 +248,7 @@ function QrItem({
 }) {
   const id = useId();
   const [editing, setEditing] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const [title, setTitle] = useState(link.title);
   const [draft, setDraft] = useState<TargetDraft>(() => parseTarget(link.destination, link.page));
   const [error, setError] = useState('');
@@ -288,10 +318,12 @@ function QrItem({
             Lleva a: <strong>{describeTarget(link.destination, link.page)}</strong>
           </p>
           <p className="myqr__muted myqr__small account-qr__url">{prettyUrl(url)}</p>
-          <p className="myqr__muted myqr__small">
-            {link.stats?.total ?? 0} escaneos
-            {link.stats?.last_scan && ` · último ${new Date(link.stats.last_scan).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`}
-          </p>
+          {!free && (
+            <p className="myqr__muted myqr__small">
+              {link.stats?.total ?? 0} escaneos
+              {link.stats?.last_scan && ` · último ${new Date(link.stats.last_scan).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}`}
+            </p>
+          )}
         </div>
       </div>
 
@@ -335,6 +367,15 @@ function QrItem({
         >
           SVG
         </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => (free ? onShowPlans() : setShowStats((v) => !v))}
+          aria-expanded={free ? undefined : showStats}
+          title={free ? 'Disponible desde el plan Básico' : undefined}
+        >
+          {free ? '🔒 Estadísticas' : showStats ? 'Cerrar estadísticas' : '📊 Estadísticas'}
+        </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={toggle} disabled={busy}>
           {link.active ? 'Pausar' : 'Activar'}
         </button>
@@ -342,6 +383,8 @@ function QrItem({
           Borrar
         </button>
       </div>
+
+      {showStats && !free && <ScanStats linkId={link.id} />}
 
       {editing && (
         <form className="account-qr__edit" onSubmit={save} noValidate>

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
 import { cleanPage, linkPageResponse } from '@/lib/link-page';
 import { CODE_PATTERN, selfServiceUrl } from '@/lib/links';
+import { scanGeo } from '@/lib/geo';
 
 // Redirección dinámica: paquitolife3d.com.mx/t/<código> → destino guardado en Supabase.
 // Siempre se resuelve en el momento (nada de caché) para que cambiar el destino surta efecto al instante.
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) 
     p_code: code,
     p_source: source,
     p_device: deviceFrom(request.headers.get('user-agent') ?? ''),
+    ...scanGeo(request.headers),
   });
 
   if (error) {

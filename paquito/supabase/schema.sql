@@ -183,6 +183,10 @@ create table if not exists public.link_scans (
   scanned_at timestamptz not null default now()
 );
 create index if not exists link_scans_link_id_idx on public.link_scans (link_id, scanned_at desc);
+-- Ubicación aproximada (ciudad / estado / país) que da la red de Vercel. No se guarda la IP.
+alter table public.link_scans add column if not exists city text check (char_length(city) <= 80);
+alter table public.link_scans add column if not exists region text check (char_length(region) <= 80);
+alter table public.link_scans add column if not exists country text check (char_length(country) <= 2);
 
 alter table public.link_scans enable row level security;
 
@@ -687,11 +691,15 @@ create trigger links_customer_limit
 -- Los enlaces de clientes funcionan mientras entren en el límite de su plan (o de los 2 QR del plan gratis).
 drop function if exists public.resolve_link(text, text, text);
 drop function if exists public.resolve_link(text, text, text, text);
+drop function if exists public.resolve_link(text, text, text, text, text, text, text);
 create function public.resolve_link(
   p_code text,
   p_source text default 'qr',
   p_device text default 'otro',
-  p_host text default null
+  p_host text default null,
+  p_city text default null,
+  p_region text default null,
+  p_country text default null
 )
 returns table (destination text, active boolean, setup boolean, page jsonb)
 language plpgsql volatile security definer
@@ -727,11 +735,14 @@ begin
     and ((l.owner_id is null and not l.self_service) or public.link_block_reason(l.destination, l.page) is null);
 
   if v_active then
-    insert into public.link_scans (link_id, source, device)
+    insert into public.link_scans (link_id, source, device, city, region, country)
     values (
       l.id,
       case when p_source = 'nfc' then 'nfc' else 'qr' end,
-      case when p_device in ('ios', 'android') then p_device else 'otro' end
+      case when p_device in ('ios', 'android') then p_device else 'otro' end,
+      nullif(left(trim(p_city), 80), ''),
+      nullif(left(trim(p_region), 80), ''),
+      case when p_country ~ '^[A-Za-z]{2}$' then upper(p_country) end
     );
   end if;
 
@@ -861,8 +872,8 @@ revoke all on public.plans, public.subscriptions, public.custom_domains, public.
 grant select on public.batch_domains to authenticated;
 grant select on public.plans to anon, authenticated;
 grant select on public.subscriptions, public.custom_domains to authenticated;
-revoke all on function public.resolve_link(text, text, text, text) from public;
-grant execute on function public.resolve_link(text, text, text, text) to anon, authenticated;
+revoke all on function public.resolve_link(text, text, text, text, text, text, text) from public;
+grant execute on function public.resolve_link(text, text, text, text, text, text, text) to anon, authenticated;
 revoke all on function public.customer_qr_limit(uuid) from public, anon, authenticated;
 revoke all on function public.customer_has_domain_plan(uuid) from public, anon, authenticated;
 revoke all on function public.enforce_customer_qr_limit() from public, anon, authenticated;
@@ -1015,3 +1026,97 @@ create trigger links_enforce_safety
 revoke all on function public.url_block_reason(text) from public, anon, authenticated;
 revoke all on function public.link_block_reason(text, jsonb) from public, anon, authenticated;
 revoke all on function public.enforce_link_safety() from public, anon, authenticated;
+
+
+-- 11. ESTADÍSTICAS DE ESCANEOS ------------------------------------------------------
+-- Para clientes con plan de pago (y el administrador). p_link = un QR; null = todos sus QR.
+-- Días y horas en hora del centro de México.
+create or replace function public.scan_stats(p_link uuid default null, p_days int default 30)
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_admin boolean := public.is_admin();
+  v_days int := least(greatest(coalesce(p_days, 30), 7), 365);
+  v_tz text := 'America/Mexico_City';
+  v_today date := (now() at time zone 'America/Mexico_City')::date;
+  v_from timestamptz;
+  v_prev timestamptz;
+  v_ids uuid[];
+  v_out jsonb;
+begin
+  if v_uid is null then
+    raise exception 'Inicia sesión para ver tus estadísticas.' using errcode = 'P0001';
+  end if;
+  if not v_admin and not exists (
+    select 1 from public.subscriptions where user_id = v_uid and status = 'authorized'
+  ) then
+    raise exception 'Las estadísticas están disponibles desde el plan Básico.' using errcode = 'P0001';
+  end if;
+
+  select array_agg(l.id) into v_ids from public.links l
+  where (p_link is null or l.id = p_link)
+    and (case when v_admin then (p_link is not null or l.owner_id is null) else l.owner_id = v_uid end);
+  if p_link is not null and v_ids is null then
+    raise exception 'Ese QR no es tuyo.' using errcode = 'P0001';
+  end if;
+  v_ids := coalesce(v_ids, '{}');
+
+  v_from := ((v_today - (v_days - 1))::timestamp) at time zone v_tz;
+  v_prev := ((v_today - (2 * v_days - 1))::timestamp) at time zone v_tz;
+
+  with s as (
+    select sc.*, (sc.scanned_at at time zone v_tz) as local_at
+    from public.link_scans sc where sc.link_id = any (v_ids) and sc.scanned_at >= v_from
+  )
+  select jsonb_build_object(
+    'days', v_days,
+    'total', (select count(*) from s),
+    'prev_total', (select count(*) from public.link_scans sc where sc.link_id = any (v_ids) and sc.scanned_at >= v_prev and sc.scanned_at < v_from),
+    'all_time', (select count(*) from public.link_scans sc where sc.link_id = any (v_ids)),
+    'last_scan', (select max(sc.scanned_at) from public.link_scans sc where sc.link_id = any (v_ids)),
+    'by_day', (
+      select jsonb_agg(jsonb_build_object('d', g.d::date, 'n', coalesce(c.n, 0)) order by g.d)
+      from generate_series(v_today - (v_days - 1), v_today, interval '1 day') g(d)
+      left join (select local_at::date as d, count(*) as n from s group by 1) c on c.d = g.d::date
+    ),
+    'source', jsonb_build_object('qr', (select count(*) from s where source = 'qr'), 'nfc', (select count(*) from s where source = 'nfc')),
+    'device', jsonb_build_object(
+      'ios', (select count(*) from s where device = 'ios'),
+      'android', (select count(*) from s where device = 'android'),
+      'otro', (select count(*) from s where device = 'otro')
+    ),
+    -- 0 = lunes … 6 = domingo
+    'weekday', (
+      select jsonb_agg(coalesce(c.n, 0) order by w)
+      from generate_series(0, 6) w
+      left join (select (extract(isodow from local_at)::int - 1) as w, count(*) as n from s group by 1) c using (w)
+    ),
+    'hour', (
+      select jsonb_agg(coalesce(c.n, 0) order by h)
+      from generate_series(0, 23) h
+      left join (select extract(hour from local_at)::int as h, count(*) as n from s group by 1) c using (h)
+    ),
+    'places', coalesce((
+      select jsonb_agg(jsonb_build_object('city', city, 'region', region, 'n', n) order by n desc)
+      from (
+        select city, region, count(*) as n from s where city is not null group by city, region order by n desc limit 6
+      ) x
+    ), '[]'),
+    'top_links', coalesce((
+      select jsonb_agg(jsonb_build_object('id', id, 'title', title, 'code', code, 'n', n) order by n desc)
+      from (
+        select l.id, l.title, l.code, count(s.id) as n
+        from public.links l join s on s.link_id = l.id
+        where p_link is null
+        group by l.id order by n desc limit 5
+      ) x
+    ), '[]')
+  ) into v_out;
+  return v_out;
+end;
+$$;
+revoke all on function public.scan_stats(uuid, int) from public, anon;
+grant execute on function public.scan_stats(uuid, int) to authenticated;

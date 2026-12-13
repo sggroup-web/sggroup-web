@@ -8,12 +8,14 @@ import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
 import { friendlyError } from './Dashboard';
 import { LinkForm, type LinkFormValues } from './LinkForm';
+import { ScanStats } from '@/components/account/ScanStats';
 
 const dateFmt = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; onChanged: () => Promise<void>; highlight?: boolean }) {
   const supabase = getBrowserSupabase()!;
   const [editing, setEditing] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState<'qr' | 'nfc' | 'pin' | null>(null);
@@ -169,7 +171,13 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
                 <strong>{s?.nfc ?? 0}</strong> por NFC
               </li>
               <li className="link-card__last">{s?.last_scan ? `Último: ${dateFmt.format(new Date(s.last_scan))}` : 'Sin escaneos todavía'}</li>
+              <li>
+                <button type="button" className="chip" onClick={() => setShowStats((v) => !v)} aria-expanded={showStats}>
+                  {showStats ? 'Cerrar estadísticas' : '📊 Estadísticas'}
+                </button>
+              </li>
             </ul>
+            {showStats && <ScanStats linkId={link.id} />}
 
             <div className="link-card__downloads">
               <button type="button" className="btn btn--primary btn--sm" onClick={downloadSvg3d}>
@@ -191,9 +199,7 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
                 <li>Pega el enlace para NFC (botón “Copiar” de arriba) y acepta.</li>
                 <li>Toca “Escribir” y acerca la etiqueta al celular.</li>
               </ol>
-              <p>
-                No bloquees la etiqueta: así puedes regrabarla si algún día hace falta. El destino lo cambias aquí sin tocarla.
-              </p>
+              <p>No bloquees la etiqueta: así puedes regrabarla si algún día hace falta. El destino lo cambias aquí sin tocarla.</p>
             </details>
 
             {error && (

@@ -378,6 +378,7 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
         links={links}
         limit={active ? active.qrLimit : FREE_QR_LIMIT}
         free={!active}
+        welcome={!sub}
         domain={active?.customDomain && domain?.verified ? domain.domain : null}
         allowPage={Boolean(active?.linkPage)}
         onShowPlans={showPlans}
