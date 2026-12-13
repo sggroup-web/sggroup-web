@@ -1,5 +1,6 @@
 import { Icon } from './Icon';
-import { FREE_FEATURES, FREE_QR_LIMIT, PLANS, formatMxn } from '@/lib/plans';
+import { FREE_FEATURES, FREE_QR_LIMIT } from '@/lib/plans';
+import { PlanGrid } from './PlanGrid';
 import { SITE } from '@/lib/site';
 import { buildQrSvg } from '@/lib/qr';
 
@@ -7,14 +8,14 @@ import { buildQrSvg } from '@/lib/qr';
 const DEMO_URL = `${SITE.url}/t/demo`;
 const DEMO_SVG = buildQrSvg(DEMO_URL, { margin: 1 });
 
-/** Planes de QR dinámicos para clientes (suscripción mensual). */
+/** Planes de QR dinámicos para clientes (pago mensual o anual). */
 export function Planes() {
   return (
     <section id="planes" className="section planes" aria-labelledby="planes-title">
       <div className="section__head reveal">
         <p className="eyebrow">Planes de QR</p>
         <h2 id="planes-title" className="section__title">
-          Tus propios <span className="hl">QR editables</span>, cada mes
+          Tus propios <span className="hl">QR editables</span>, desde $99 al mes
         </h2>
         <p className="planes__lead">
           Crea tus códigos QR desde tu cuenta, ponlos en tus productos, menús o empaques y cambia a dónde llevan cuando quieras, sin volver a
@@ -49,30 +50,11 @@ export function Planes() {
         </div>
       </div>
 
-      <ul className="planes__grid">
-        {PLANS.map((p) => (
-          <li key={p.id} className={`plan-card extrude reveal${p.featured ? ' plan-card--featured' : ''}`}>
-            {p.featured && <span className="plan-card__badge">Más elegido</span>}
-            <h3 className="plan-card__name">{p.name}</h3>
-            <p className="plan-card__pitch">{p.pitch}</p>
-            <p className="plan-card__price">
-              <strong>{formatMxn(p.price)}</strong> <span>MXN / mes</span>
-            </p>
-            <ul className="plan-card__features">
-              {p.features.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <a className={`btn ${p.featured ? 'btn--primary' : 'btn--ghost'} btn--block`} href={`#mi-qr&plan=${p.id}`}>
-              Elegir {p.name}
-              <Icon name="arrow" />
-            </a>
-          </li>
-        ))}
-      </ul>
+      <PlanGrid />
 
       <p className="planes__note reveal">
-        Pago mensual con tarjeta o Mercado Pago. Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta? <a href="#mi-qr&cuenta">Entra aquí</a>.
+        Paga cada mes o una vez al año con tarjeta. El descuento del primer mes es para cuentas que nunca han tenido un plan y pagan con tarjeta.
+        Cancela cuando quieras desde tu cuenta. ¿Ya tienes cuenta? <a href="#mi-qr&cuenta">Entra aquí</a>.
       </p>
     </section>
   );

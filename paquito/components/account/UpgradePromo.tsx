@@ -37,7 +37,7 @@ export function UpgradePromo({ plan, onShowPlans }: { plan: PlanId | null; onSho
   }, [i, paused, reduced, slides.length]);
 
   const slide = slides[i % slides.length];
-  const negocio = planById('negocio')!;
+  const basico = planById('basico')!;
   const marca = planById('marca')!;
 
   return (
@@ -59,17 +59,17 @@ export function UpgradePromo({ plan, onShowPlans }: { plan: PlanId | null; onSho
         <div className="promo__text" aria-live={paused ? 'polite' : 'off'}>
           {slide === 'page' && (
             <>
-              <p className="eyebrow">Planes Negocio y Marca propia</p>
+              <p className="eyebrow">Desde el plan Básico</p>
               <h3 className="account__h3">Todos tus enlaces en un solo QR</h3>
               <p>Al escanearlo se abre una página con tu logo, tu portada y botones para WhatsApp, Instagram, tu menú y más.</p>
               <button type="button" className="btn btn--primary btn--sm" onClick={onShowPlans}>
-                Lo quiero · desde {formatMxn(negocio.price)}/mes
+                Lo quiero · desde {formatMxn(basico.price)}/mes
               </button>
             </>
           )}
           {slide === 'domain' && (
             <>
-              <p className="eyebrow">Plan Marca propia</p>
+              <p className="eyebrow">Plan Negocio + tu dominio</p>
               <h3 className="account__h3">Tus QR con el nombre de tu negocio</h3>
               <p>
                 Tus clientes ven <strong>qr.tunegocio.com</strong> al escanear. Da más confianza. Si no tienes dominio, te damos uno con tu nombre.

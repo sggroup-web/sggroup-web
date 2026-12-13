@@ -44,6 +44,8 @@ export async function POST(request: Request) {
       externalId: sub.id,
       status: mapStatus(sub.status),
       nextPaymentAt: nextPayment(sub),
+      period: sub.metadata?.period === 'year' ? 'year' : 'month',
+      cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
     });
     return json({ ok: true });
   } catch (e) {

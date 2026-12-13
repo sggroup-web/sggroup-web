@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getServiceSupabase } from './supabase-server';
+import { FIRST_MONTH_OFF } from './plans';
 
-// Stripe — cobro mensual con tarjeta (Stripe Checkout en modo suscripción). SOLO SERVIDOR.
+// Stripe — cobro mensual o anual con tarjeta (Stripe Checkout en modo suscripción). SOLO SERVIDOR.
 // STRIPE_SECRET_KEY y STRIPE_WEBHOOK_SECRET viven en las variables de entorno de Vercel, nunca en el código.
 // Se usa la API directamente (sin librería extra).
 const API = process.env.STRIPE_API_URL ?? 'https://api.stripe.com';
@@ -52,7 +53,8 @@ function encode(params: Params, prefix = '', out = new URLSearchParams()) {
   for (const [key, value] of Object.entries(params)) {
     if (value === undefined || value === null) continue;
     const name = prefix ? `${prefix}[${key}]` : key;
-    if (Array.isArray(value)) value.forEach((v, i) => (typeof v === 'object' ? encode(v as Params, `${name}[${i}]`, out) : out.append(`${name}[${i}]`, String(v))));
+    if (Array.isArray(value))
+      value.forEach((v, i) => (typeof v === 'object' ? encode(v as Params, `${name}[${i}]`, out) : out.append(`${name}[${i}]`, String(v))));
     else if (typeof value === 'object') encode(value as Params, name, out);
     else out.append(name, String(value));
   }
@@ -78,22 +80,27 @@ export type StripeSubscription = {
   id: string;
   status: string;
   customer: string;
-  metadata?: { user_id?: string; plan?: string };
+  metadata?: { user_id?: string; plan?: string; period?: string };
   current_period_end?: number;
+  cancel_at_period_end?: boolean;
   items?: { data?: { current_period_end?: number }[] };
 };
 
-/** Página de pago de Stripe para la suscripción mensual. Devuelve la URL a donde mandar al cliente. */
+/** Página de pago de Stripe para la suscripción (mensual o anual). Devuelve la URL a donde mandar al cliente. */
 export async function createCheckout(input: {
   userId: string;
   email: string;
   planId: string;
   planName: string;
   amountMxn: number;
+  period: 'month' | 'year';
   successUrl: string;
   cancelUrl: string;
+  /** Aplica el descuento de bienvenida (FIRST_MONTH_OFF % en el primer cobro). */
+  welcome?: boolean;
 }) {
-  const metadata = { user_id: input.userId, plan: input.planId };
+  const metadata = { user_id: input.userId, plan: input.planId, period: input.period };
+  const coupon = input.welcome ? await welcomeCoupon() : null;
   const session = await stripe<{ url: string }>('POST', '/v1/checkout/sessions', {
     mode: 'subscription',
     customer_email: input.email,
@@ -107,20 +114,42 @@ export async function createCheckout(input: {
         price_data: {
           currency: 'mxn',
           unit_amount: Math.round(input.amountMxn * 100),
-          recurring: { interval: 'month' },
-          product_data: { name: `Plan ${input.planName} · QR editables` },
+          recurring: { interval: input.period },
+          product_data: { name: `Plan ${input.planName} · QR editables (${input.period === 'year' ? 'anual' : 'mensual'})` },
         },
       },
     ],
+    discounts: coupon ? [{ coupon }] : undefined,
     metadata,
     subscription_data: { metadata },
   });
   return session.url;
 }
 
+/**
+ * Cupón de bienvenida de Stripe: FIRST_MONTH_OFF % de descuento solo en el primer cobro.
+ * Se crea solo la primera vez y se guarda su id (si el porcentaje cambia, se crea uno nuevo).
+ */
+async function welcomeCoupon(): Promise<string> {
+  const name = `welcome_coupon_${FIRST_MONTH_OFF}`;
+  const saved = await getSetting(name);
+  if (saved) return saved;
+  const c = await stripe<{ id: string }>('POST', '/v1/coupons', {
+    percent_off: FIRST_MONTH_OFF,
+    duration: 'once',
+    name: `${FIRST_MONTH_OFF}% en tu primer mes`,
+  });
+  await setSetting(name, c.id);
+  return c.id;
+}
+
 export const getSubscription = (id: string) => stripe<StripeSubscription>('GET', `/v1/subscriptions/${encodeURIComponent(id)}`);
 
 export const cancelSubscription = (id: string) => stripe<StripeSubscription>('DELETE', `/v1/subscriptions/${encodeURIComponent(id)}`);
+
+/** El cliente cancela: ya no se le vuelve a cobrar, pero conserva su plan hasta el final de lo que pagó. */
+export const cancelAtPeriodEnd = (id: string) =>
+  stripe<StripeSubscription>('POST', `/v1/subscriptions/${encodeURIComponent(id)}`, { cancel_at_period_end: true });
 
 /** Página de Stripe donde el cliente cambia su tarjeta o ve sus recibos. */
 export async function billingPortal(customer: string, returnUrl: string) {

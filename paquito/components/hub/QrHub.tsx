@@ -15,6 +15,7 @@ type Opening = {
   code: string;
   isNew: boolean;
   plan: string | null;
+  period: string | null;
   paid: boolean;
   recovery: boolean;
 };
@@ -32,9 +33,10 @@ function readOpening(): Opening | null {
   const q = new URLSearchParams(window.location.search);
   const rawHash = window.location.hash;
   const h = new URLSearchParams(rawHash.startsWith(HASH) ? rawHash.slice(HASH.length + 1) : rawHash.slice(1));
-  const fromAuth = h.has('access_token') || h.has('error_description') || q.has('code') && q.has('cuenta');
+  const fromAuth = h.has('access_token') || h.has('error_description') || (q.has('code') && q.has('cuenta'));
   const code = (q.get('c') ?? '').toLowerCase();
   const plan = h.get('plan') ?? q.get('plan');
+  const period = h.get('periodo') ?? q.get('periodo');
   const paid = q.has('pago');
   const recovery = h.get('type') === 'recovery';
   const wantsAccount = h.has('cuenta') || q.has('cuenta') || !!plan || paid || fromAuth;
@@ -46,6 +48,7 @@ function readOpening(): Opening | null {
     code,
     isNew: q.has('nuevo'),
     plan,
+    period,
     paid,
     recovery,
   };
@@ -100,12 +103,7 @@ export function QrHub() {
   }, [opening]);
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="hub myqr account"
-      aria-labelledby="hub-title"
-      onClose={() => opening && close()}
-    >
+    <dialog ref={dialogRef} className="hub myqr account" aria-labelledby="hub-title" onClose={() => opening && close()}>
       {opening && (
         <>
           <header className="hub__top">
@@ -119,22 +117,10 @@ export function QrHub() {
           </header>
 
           <div className="hub__tabs" role="tablist" aria-label="¿Qué quieres hacer?">
-            <button
-              type="button"
-              role="tab"
-              className="hub__tab"
-              aria-selected={tab === 'llavero'}
-              onClick={() => setTab('llavero')}
-            >
+            <button type="button" role="tab" className="hub__tab" aria-selected={tab === 'llavero'} onClick={() => setTab('llavero')}>
               Tengo un llavero
             </button>
-            <button
-              type="button"
-              role="tab"
-              className="hub__tab"
-              aria-selected={tab === 'cuenta'}
-              onClick={() => setTab('cuenta')}
-            >
+            <button type="button" role="tab" className="hub__tab" aria-selected={tab === 'cuenta'} onClick={() => setTab('cuenta')}>
               Mi cuenta y planes
             </button>
           </div>
@@ -143,7 +129,7 @@ export function QrHub() {
             {tab === 'llavero' ? (
               <MyQrApp key={`l${openKey}`} code={opening.code} isNew={opening.isNew} />
             ) : (
-              <AccountApp key={`c${openKey}`} plan={opening.plan} paid={opening.paid} recovery={opening.recovery} />
+              <AccountApp key={`c${openKey}`} plan={opening.plan} period={opening.period} paid={opening.paid} recovery={opening.recovery} />
             )}
           </div>
         </>

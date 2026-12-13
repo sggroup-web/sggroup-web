@@ -423,7 +423,7 @@ revoke all on function public.create_link_batch(text, int, int) from public, ano
 grant execute on function public.create_link_batch(text, int, int) to authenticated;
 
 
--- 8. PLANES DE QR PARA CLIENTES (cuentas con suscripción mensual) ---------------
+-- 8. PLANES DE QR PARA CLIENTES (cuentas con suscripción mensual o anual) ---------------
 -- Los precios que se cobran salen de esta tabla. Si cambias un precio aquí, cámbialo también en lib/plans.ts
 -- (esa copia es solo para mostrar la sección de planes en la página principal).
 create table if not exists public.plans (
@@ -438,16 +438,18 @@ alter table public.plans enable row level security;
 drop policy if exists "plans_public_read" on public.plans;
 create policy "plans_public_read" on public.plans for select to anon, authenticated using (true);
 
-insert into public.plans (id, name, price_mxn, qr_limit, custom_domain, sort) values
-  ('basico', 'Básico', 150, 10, false, 1),
-  ('negocio', 'Negocio', 350, 50, false, 2),
-  ('marca', 'Marca propia', 600, 50, true, 3)
-on conflict (id) do update set
-  name = excluded.name, price_mxn = excluded.price_mxn, qr_limit = excluded.qr_limit,
-  custom_domain = excluded.custom_domain, sort = excluded.sort;
--- Página de enlaces (varios botones, logo y portada): solo en Negocio y Marca propia.
+-- Precio del pago anual (se paga como 9 meses y se usa 12).
+alter table public.plans add column if not exists price_year_mxn int check (price_year_mxn > 0);
+-- Página de enlaces (varios botones, logo y portada): en todos los planes de pago.
 alter table public.plans add column if not exists link_page boolean not null default false;
-update public.plans set link_page = (id in ('negocio', 'marca'));
+
+insert into public.plans (id, name, price_mxn, price_year_mxn, qr_limit, custom_domain, link_page, sort) values
+  ('basico', 'Básico', 99, 890, 10, false, true, 1),
+  ('negocio', 'Negocio', 299, 2690, 50, false, true, 2),
+  ('marca', 'Negocio + tu dominio', 499, 4490, 50, true, true, 3)
+on conflict (id) do update set
+  name = excluded.name, price_mxn = excluded.price_mxn, price_year_mxn = excluded.price_year_mxn, qr_limit = excluded.qr_limit,
+  custom_domain = excluded.custom_domain, link_page = excluded.link_page, sort = excluded.sort;
 
 -- Una suscripción por cliente. Solo la escriben el servidor (avisos de Stripe / Mercado Pago) o el administrador.
 create table if not exists public.subscriptions (
@@ -477,6 +479,12 @@ alter table public.subscriptions drop constraint if exists subscriptions_provide
 alter table public.subscriptions add constraint subscriptions_provider_check check (
   (provider is null and external_id is null) or (provider in ('stripe', 'mercadopago') and external_id is not null)
 );
+-- Cada cuánto se cobra: 'month' (cada mes) o 'year' (una vez al año).
+alter table public.subscriptions add column if not exists period text not null default 'month';
+alter table public.subscriptions drop constraint if exists subscriptions_period_check;
+alter table public.subscriptions add constraint subscriptions_period_check check (period in ('month', 'year'));
+-- El cliente pidió cancelar: sigue activo hasta next_payment_at y ya no se vuelve a cobrar.
+alter table public.subscriptions add column if not exists cancel_at_period_end boolean not null default false;
 create unique index if not exists subscriptions_external_idx on public.subscriptions (provider, external_id) where external_id is not null;
 drop trigger if exists subscriptions_touch_updated_at on public.subscriptions;
 create trigger subscriptions_touch_updated_at
@@ -609,7 +617,7 @@ as $$
 begin
   if new.page is not null and (tg_op = 'INSERT' or new.page is distinct from old.page)
      and not public.link_page_allowed(new.owner_id, new.self_service, new.allow_page) then
-    raise exception 'La página con varios botones está disponible en los planes Negocio y Marca propia.' using errcode = 'P0001';
+    raise exception 'La página con varios botones está disponible desde el plan Básico.' using errcode = 'P0001';
   end if;
   return new;
 end;
@@ -742,8 +750,11 @@ $$;
 -- que hay que cancelar (cuando el cliente cambió de plan o de forma de pago), o nada.
 drop function if exists public.mp_sync_subscription(uuid, text, text, text, timestamptz);
 drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz);
+drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz, text);
+drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz, text, boolean);
 create function public.sync_subscription(
-  p_user uuid, p_plan text, p_provider text, p_external text, p_status text, p_next timestamptz
+  p_user uuid, p_plan text, p_provider text, p_external text, p_status text, p_next timestamptz, p_period text default 'month',
+  p_cancel_end boolean default false
 )
 returns table (old_provider text, old_external text)
 language plpgsql volatile security definer
@@ -756,6 +767,7 @@ declare
     when p_status = 'paused' then 'paused'
     when p_status = 'cancelled' then 'cancelled'
     else 'pending' end;
+  v_period text := case when p_period = 'year' then 'year' else 'month' end;
 begin
   if p_provider not in ('stripe', 'mercadopago') or coalesce(p_external, '') = '' then
     raise exception 'Proveedor o id inválido';
@@ -769,15 +781,16 @@ begin
   select * into cur from public.subscriptions where user_id = p_user for update;
 
   if not found then
-    insert into public.subscriptions (user_id, plan_id, status, provider, external_id, next_payment_at)
-    values (p_user, p_plan, v_status, p_provider, p_external, p_next);
+    insert into public.subscriptions (user_id, plan_id, status, provider, external_id, next_payment_at, period, cancel_at_period_end)
+    values (p_user, p_plan, v_status, p_provider, p_external, p_next, v_period, coalesce(p_cancel_end, false));
     return;
   end if;
 
   -- Aviso de la misma suscripción: solo se actualiza su estado.
   if cur.provider is not distinct from p_provider and cur.external_id is not distinct from p_external then
     update public.subscriptions
-      set plan_id = p_plan, status = v_status, next_payment_at = p_next
+      set plan_id = p_plan, status = v_status, next_payment_at = p_next, period = v_period,
+          cancel_at_period_end = coalesce(p_cancel_end, false)
       where user_id = p_user;
     return;
   end if;
@@ -786,7 +799,8 @@ begin
   -- o si la actual ya no está activa. La anterior se devuelve para cancelarla y no cobrar doble.
   if v_status = 'authorized' or cur.status not in ('authorized', 'paused') then
     update public.subscriptions
-      set plan_id = p_plan, status = v_status, provider = p_provider, external_id = p_external, next_payment_at = p_next
+      set plan_id = p_plan, status = v_status, provider = p_provider, external_id = p_external, next_payment_at = p_next,
+          period = v_period, cancel_at_period_end = coalesce(p_cancel_end, false)
       where user_id = p_user;
     if cur.status in ('authorized', 'paused') and cur.external_id is not null then
       return query select cur.provider, cur.external_id;
@@ -853,8 +867,8 @@ revoke all on function public.customer_qr_limit(uuid) from public, anon, authent
 revoke all on function public.customer_has_domain_plan(uuid) from public, anon, authenticated;
 revoke all on function public.enforce_customer_qr_limit() from public, anon, authenticated;
 revoke all on function public.customer_link_in_limit(uuid) from public, anon, authenticated;
-revoke all on function public.sync_subscription(uuid, text, text, text, text, timestamptz) from public, anon, authenticated;
-grant execute on function public.sync_subscription(uuid, text, text, text, text, timestamptz) to service_role;
+revoke all on function public.sync_subscription(uuid, text, text, text, text, timestamptz, text, boolean) from public, anon, authenticated;
+grant execute on function public.sync_subscription(uuid, text, text, text, text, timestamptz, text, boolean) to service_role;
 revoke all on function public.admin_customers() from public, anon;
 grant execute on function public.admin_customers() to authenticated;
 revoke all on function public.admin_set_plan(uuid, text) from public, anon;

@@ -4,13 +4,20 @@ Los clientes crean su cuenta en **paquitolife3d.com.mx** (botón **«Mi QR» →
 **con tarjeta (Stripe)** o **con Mercado Pago**, y crean sus propios QR editables.
 Solo aparecen los botones de pago que ya tengan sus claves en Vercel; si no hay ninguno, se muestra "escríbenos por WhatsApp". La sección **Planes QR** de la página principal los lleva ahí.
 
-| Plan | Precio | QR editables | Dominio propio |
-| --- | --- | --- | --- |
-| Básico | $150 / mes | 10 | No |
-| Negocio | $350 / mes | 50 | No |
-| Marca propia | $600 / mes | 50 | Sí (ej. qr.sunegocio.com) |
+| Plan | Mensual | Anual (3 meses gratis) | QR editables | Página con botones | Dominio propio |
+| --- | --- | --- | --- | --- | --- |
+| Gratis | $0 | — | 2 | No | No |
+| Básico | $99 | $890 | 10 | Sí | No |
+| Negocio | $299 | $2,690 | 50 | Sí | No |
+| Negocio + tu dominio (id `marca`) | $499 | $4,490 | 50 | Sí | Sí (ej. qr.sunegocio.com) |
 
-Para cambiar un precio o límite se cambia en **dos lugares**: la tabla `plans` de Supabase (lo que se cobra) y `lib/plans.ts` (lo que se muestra).
+En la página, «Negocio + tu dominio» se muestra como **extra** del plan Negocio (+$200 al mes / +$1,800 al año).
+
+Para cambiar un precio o límite se cambia en **dos lugares**: la tabla `plans` de Supabase (`price_mxn`, `price_year_mxn`; lo que se cobra) y `lib/plans.ts` (lo que se muestra).
+
+**Promoción de bienvenida:** 30% de descuento en el primer mes de un plan **mensual** pagado con **tarjeta**, solo para cuentas que nunca han tenido un plan. Se cobra con un cupón de Stripe que se crea solo la primera vez. Para cambiarla o quitarla: `FIRST_MONTH_OFF` en `lib/plans.ts` (0 = sin promoción).
+
+**Cancelar:** con tarjeta, el plan sigue activo hasta el final del mes o año pagado y ya no se vuelve a cobrar. Con Mercado Pago se cancela al momento.
 
 ## Qué pasa en cada caso
 
@@ -115,7 +122,7 @@ así las tarjetitas y QR que ya están impresos siguen funcionando.
 - Quién puede usarla:
   - QR normales del admin: siempre.
   - Llaveros con PIN: solo si el admin lo permite (casilla al editar el llavero, o «Permitir en todo el lote» en el lote).
-  - Clientes con plan: solo **Negocio** y **Marca propia** (columna `plans.link_page`). Básico no.
+  - Clientes con plan: todos los planes de pago (columna `plans.link_page`). El plan gratis no.
 - Lo revisa la base de datos (trigger `links_enforce_page`), no solo la página. Si se quita el permiso o el cliente baja a Básico,
   la página deja de mostrarse (los llaveros vuelven a «configurar»).
 - Fotos: se recortan en el celular (logo 400×400, portada 1200×400) y se suben por `/api/imagen` a Supabase Storage

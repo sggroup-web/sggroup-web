@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEGAL } from '@/lib/legal';
-import { FREE_QR_LIMIT, PLANS } from '@/lib/plans';
+import { FIRST_MONTH_OFF, FREE_QR_LIMIT, PLANS } from '@/lib/plans';
 import { SITE, waLink } from '@/lib/site';
 import './hub.css';
 
@@ -109,8 +109,8 @@ function Privacy() {
         ) : (
           <strong>{SITE.name}</strong>
         )}
-        {LEGAL.domicilio && <>, con domicilio en {LEGAL.domicilio}</>}, es responsable del uso y protección de tus datos personales, conforme a
-        la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
+        {LEGAL.domicilio && <>, con domicilio en {LEGAL.domicilio}</>}, es responsable del uso y protección de tus datos personales, conforme a la Ley
+        Federal de Protección de Datos Personales en Posesión de los Particulares.
         {LEGAL.correo && (
           <>
             {' '}
@@ -130,8 +130,8 @@ function Privacy() {
           directamente Stripe o Mercado Pago; nosotros no los vemos ni los guardamos.
         </li>
         <li>
-          <strong>Tus códigos QR y llaveros:</strong> el nombre que les pongas, a dónde llevan (tu WhatsApp, redes, enlaces o página de enlaces)
-          y, si usas un dominio propio, ese dominio.
+          <strong>Tus códigos QR y llaveros:</strong> el nombre que les pongas, a dónde llevan (tu WhatsApp, redes, enlaces o página de enlaces) y, si
+          usas un dominio propio, ese dominio.
         </li>
         <li>
           <strong>Escaneos:</strong> cuando alguien escanea un QR guardamos solo la fecha y hora, si fue con QR o NFC y el tipo de celular (iPhone,
@@ -160,8 +160,8 @@ function Privacy() {
       <p>Solo con los servicios que necesitamos para que la página funcione, que tratan los datos por nuestra cuenta:</p>
       <ul>
         <li>
-          <strong>Supabase</strong> (base de datos y cuentas) y <strong>Vercel</strong> (servidores de la página). Sus servidores pueden estar
-          fuera de México.
+          <strong>Supabase</strong> (base de datos y cuentas) y <strong>Vercel</strong> (servidores de la página). Sus servidores pueden estar fuera
+          de México.
         </li>
         <li>
           <strong>Stripe</strong> y <strong>Mercado Pago</strong>, para cobrar los planes.
@@ -171,23 +171,23 @@ function Privacy() {
 
       <h2>5. Cookies y almacenamiento en tu celular</h2>
       <p>
-        No usamos cookies de publicidad ni de rastreo. Contamos las visitas a la página de forma anónima con Vercel Web Analytics, que no usa
-        cookies ni guarda datos que te identifiquen. El navegador guarda tu sesión para que no tengas que entrar cada vez, y, solo si marcas
-        «Recordar en este celular», el código y PIN de tu llavero. Puedes borrarlos cerrando sesión o con el botón «Salir» del llavero. Stripe y
-        Mercado Pago pueden usar sus propias cookies en sus páginas de pago.
+        No usamos cookies de publicidad ni de rastreo. Contamos las visitas a la página de forma anónima con Vercel Web Analytics, que no usa cookies
+        ni guarda datos que te identifiquen. El navegador guarda tu sesión para que no tengas que entrar cada vez, y, solo si marcas «Recordar en este
+        celular», el código y PIN de tu llavero. Puedes borrarlos cerrando sesión o con el botón «Salir» del llavero. Stripe y Mercado Pago pueden
+        usar sus propias cookies en sus páginas de pago.
       </p>
 
       <h2>6. Cuánto tiempo los guardamos</h2>
       <p>
-        Mientras tengas tu cuenta o tus QR. Si borras un QR, se borran también sus escaneos. Si pides borrar tu cuenta, eliminamos tus datos,
-        salvo lo que la ley nos obligue a conservar (por ejemplo, datos de cobros para temas fiscales).
+        Mientras tengas tu cuenta o tus QR. Si borras un QR, se borran también sus escaneos. Si pides borrar tu cuenta, eliminamos tus datos, salvo lo
+        que la ley nos obligue a conservar (por ejemplo, datos de cobros para temas fiscales).
       </p>
 
       <h2>7. Tus derechos (ARCO)</h2>
       <p>
         Puedes pedir <strong>acceder</strong> a tus datos, <strong>corregirlos</strong>, <strong>cancelarlos</strong> (borrarlos) u{' '}
-        <strong>oponerte</strong> a su uso, así como retirar tu consentimiento, <Contact />. Dinos tu nombre, el correo de tu cuenta o el código
-        de tu llavero, y qué necesitas. Te respondemos en un máximo de 20 días hábiles.
+        <strong>oponerte</strong> a su uso, así como retirar tu consentimiento, <Contact />. Dinos tu nombre, el correo de tu cuenta o el código de tu
+        llavero, y qué necesitas. Te respondemos en un máximo de 20 días hábiles.
       </p>
 
       <h2>8. Cambios a este aviso</h2>
@@ -197,7 +197,7 @@ function Privacy() {
 }
 
 function Terms() {
-  const prices = PLANS.map((p) => `${p.name} $${p.price}`).join(', ');
+  const prices = PLANS.map((p) => `${p.name} $${p.price} al mes o $${p.priceYear.toLocaleString('es-MX')} al año`).join('; ');
   return (
     <>
       <p>
@@ -207,8 +207,8 @@ function Terms() {
 
       <h2>1. Qué ofrecemos</h2>
       <p>
-        Impresión 3D personalizada, llaveros y exhibidores con QR y NFC, y QR dinámicos: códigos cuyo destino (WhatsApp, redes, enlaces o una
-        página de enlaces) puedes cambiar cuando quieras sin reimprimir.
+        Impresión 3D personalizada, llaveros y exhibidores con QR y NFC, y QR dinámicos: códigos cuyo destino (WhatsApp, redes, enlaces o una página
+        de enlaces) puedes cambiar cuando quieras sin reimprimir.
       </p>
 
       <h2>2. Llaveros con código y PIN</h2>
@@ -217,20 +217,27 @@ function Terms() {
         <li>Guarda tu PIN: quien lo tenga puede cambiar a dónde lleva tu llavero. Si lo pierdes, escríbenos y lo revisamos.</li>
       </ul>
 
-      <h2>3. Plan gratis y planes mensuales</h2>
+      <h2>3. Plan gratis y planes de pago</h2>
       <ul>
         <li>
-          Toda cuenta incluye {FREE_QR_LIMIT} QR gratis con un destino cada uno, sin tarjeta y sin fecha de vencimiento. Podemos cambiar o
-          retirar el plan gratis avisando con anticipación.
+          Toda cuenta incluye {FREE_QR_LIMIT} QR gratis con un destino cada uno, sin tarjeta y sin fecha de vencimiento. Podemos cambiar o retirar el
+          plan gratis avisando con anticipación.
         </li>
         <li>
-          Precios en pesos mexicanos por mes ({prices}). El cobro es automático cada mes a la tarjeta o cuenta que registres, hasta que lo
-          canceles.
+          Precios en pesos mexicanos ({prices}). Eliges pagar cada mes o una vez al año; el cobro se repite automáticamente en la tarjeta o cuenta que
+          registres, hasta que lo canceles.
         </li>
-        <li>Puedes cancelar cuando quieras desde «Mi cuenta». No hay reembolsos por meses ya pagados o parciales.</li>
         <li>
-          Si cancelas o un pago no pasa, solo siguen funcionando tus primeros {FREE_QR_LIMIT} QR (los del plan gratis); los demás se detienen
-          hasta que reactives un plan. Tus QR no se borran: al reactivar vuelven a funcionar igual.
+          Puedes cancelar cuando quieras desde «Mi cuenta». No hay reembolsos por meses o años ya pagados o parciales; tu plan sigue activo hasta el
+          final del periodo pagado.
+        </li>
+        <li>
+          Si cancelas o un pago no pasa, solo siguen funcionando tus primeros {FREE_QR_LIMIT} QR (los del plan gratis); los demás se detienen hasta
+          que reactives un plan. Tus QR no se borran: al reactivar vuelven a funcionar igual.
+        </li>
+        <li>
+          Promoción de bienvenida: el primer cobro de un plan mensual pagado con tarjeta lleva {FIRST_MONTH_OFF}% de descuento, solo para cuentas que
+          nunca han tenido un plan. Desde el segundo mes se cobra el precio normal.
         </li>
         <li>Si cambiamos los precios te avisaremos antes de tu siguiente cobro.</li>
       </ul>
@@ -238,25 +245,25 @@ function Terms() {
       <h2>4. Dominio propio (plan Marca propia)</h2>
       <ul>
         <li>
-          Si ya tienes un dominio, tú lo pagas y renuevas con tu proveedor, y agregas el registro que te indicamos. Si tu dominio vence o cambias
-          ese registro, tus QR con ese dominio dejan de funcionar.
+          Si ya tienes un dominio, tú lo pagas y renuevas con tu proveedor, y agregas el registro que te indicamos. Si tu dominio vence o cambias ese
+          registro, tus QR con ese dominio dejan de funcionar.
         </li>
         <li>
-          Si no tienes dominio, podemos asignarte una dirección como <em>tunegocio.{SITE.domain}</em> sin costo extra mientras tu plan esté
-          activo. Esa dirección es nuestra y la podemos retirar si el plan se cancela.
+          Si no tienes dominio, podemos asignarte una dirección como <em>tunegocio.{SITE.domain}</em> sin costo extra mientras tu plan esté activo.
+          Esa dirección es nuestra y la podemos retirar si el plan se cancela.
         </li>
       </ul>
 
       <h2>5. Uso permitido</h2>
       <p>
-        Eres responsable de a dónde llevan tus QR y de lo que pones en tu página de enlaces. No se permite usarlos para engaños, robo de datos,
-        virus, contenido ilegal, que viole derechos de otros o que suplante a alguien. Si lo detectamos, podemos pausar ese QR o la cuenta.
+        Eres responsable de a dónde llevan tus QR y de lo que pones en tu página de enlaces. No se permite usarlos para engaños, robo de datos, virus,
+        contenido ilegal, que viole derechos de otros o que suplante a alguien. Si lo detectamos, podemos pausar ese QR o la cuenta.
       </p>
 
       <h2>6. Funcionamiento del servicio</h2>
       <p>
-        Hacemos lo posible para que tus QR funcionen siempre, pero pueden existir fallas o mantenimientos de nuestros proveedores que no
-        dependen de nosotros. No respondemos por lo que pase en las páginas a las que llevan tus QR.
+        Hacemos lo posible para que tus QR funcionen siempre, pero pueden existir fallas o mantenimientos de nuestros proveedores que no dependen de
+        nosotros. No respondemos por lo que pase en las páginas a las que llevan tus QR.
       </p>
 
       <h2>7. Piezas impresas</h2>
@@ -267,8 +274,8 @@ function Terms() {
 
       <h2>8. Ley aplicable</h2>
       <p>
-        Estos términos se rigen por las leyes de México. Si tienes una queja, escríbenos primero y la resolvemos juntos; también puedes acudir a
-        la Profeco.
+        Estos términos se rigen por las leyes de México. Si tienes una queja, escríbenos primero y la resolvemos juntos; también puedes acudir a la
+        Profeco.
       </p>
 
       <h2>9. Contacto</h2>

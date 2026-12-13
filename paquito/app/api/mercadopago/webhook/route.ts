@@ -1,12 +1,6 @@
 import { getServiceSupabase, json } from '@/lib/supabase-server';
 import { syncSubscription } from '@/lib/billing';
-import {
-  getAuthorizedPayment,
-  getPreapproval,
-  isMercadoPagoConfigured,
-  parseReference,
-  verifyWebhookSignature,
-} from '@/lib/mercadopago';
+import { getAuthorizedPayment, getPreapproval, isMercadoPagoConfigured, parseReference, verifyWebhookSignature } from '@/lib/mercadopago';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +40,7 @@ export async function POST(request: Request) {
       externalId: pre.id,
       status: pre.status,
       nextPaymentAt: pre.next_payment_date ?? null,
+      period: ref.period,
     });
     return json({ ok: true });
   } catch (e) {

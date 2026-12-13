@@ -24,6 +24,10 @@ export async function syncSubscription(input: {
   externalId: string;
   status: 'authorized' | 'paused' | 'cancelled' | 'pending' | string;
   nextPaymentAt: string | null;
+  /** 'month' o 'year'. */
+  period?: 'month' | 'year';
+  /** Ya pidió cancelar: sigue activo hasta el final de lo pagado. */
+  cancelAtPeriodEnd?: boolean;
 }) {
   const db = getServiceSupabase();
   if (!db) throw new Error('Falta SUPABASE_SECRET_KEY');
@@ -34,6 +38,8 @@ export async function syncSubscription(input: {
     p_external: input.externalId,
     p_status: input.status,
     p_next: input.nextPaymentAt,
+    p_period: input.period ?? 'month',
+    p_cancel_end: input.cancelAtPeriodEnd ?? false,
   });
   if (error) throw new Error(error.message);
   const old = Array.isArray(data) ? (data[0] as { old_provider: Provider; old_external: string } | undefined) : undefined;

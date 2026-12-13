@@ -32,13 +32,14 @@ async function mp<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
-/** Crea la suscripción mensual y devuelve el enlace donde el cliente paga. */
+/** Crea la suscripción (mensual o anual) y devuelve el enlace donde el cliente paga. */
 export function createPreapproval(input: {
   reason: string;
   amount: number;
   payerEmail: string;
   externalReference: string;
   backUrl: string;
+  period: 'month' | 'year';
 }) {
   return mp<Preapproval>('/preapproval', {
     method: 'POST',
@@ -49,7 +50,7 @@ export function createPreapproval(input: {
       back_url: input.backUrl,
       status: 'pending',
       auto_recurring: {
-        frequency: 1,
+        frequency: input.period === 'year' ? 12 : 1,
         frequency_type: 'months',
         transaction_amount: input.amount,
         currency_id: 'MXN',
@@ -63,14 +64,13 @@ export const getPreapproval = (id: string) => mp<Preapproval>(`/preapproval/${en
 export const cancelPreapproval = (id: string) =>
   mp<Preapproval>(`/preapproval/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ status: 'cancelled' }) });
 
-export const getAuthorizedPayment = (id: string) =>
-  mp<{ preapproval_id?: string }>(`/authorized_payments/${encodeURIComponent(id)}`);
+export const getAuthorizedPayment = (id: string) => mp<{ preapproval_id?: string }>(`/authorized_payments/${encodeURIComponent(id)}`);
 
-/** "usuario|plan" → se guarda en Mercado Pago para saber de quién es cada pago. */
-export const makeReference = (userId: string, planId: string) => `${userId}|${planId}`;
+/** "usuario|plan|periodo" → se guarda en Mercado Pago para saber de quién es cada pago. */
+export const makeReference = (userId: string, planId: string, period: 'month' | 'year') => `${userId}|${planId}|${period}`;
 export function parseReference(ref: string | null | undefined) {
-  const m = /^([0-9a-f-]{36})\|([a-z]+)$/.exec(ref ?? '');
-  return m ? { userId: m[1], planId: m[2] } : null;
+  const m = /^([0-9a-f-]{36})\|([a-z]+)(?:\|(month|year))?$/.exec(ref ?? '');
+  return m ? { userId: m[1], planId: m[2], period: (m[3] ?? 'month') as 'month' | 'year' } : null;
 }
 
 /**

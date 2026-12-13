@@ -50,7 +50,9 @@
 .account__tabs button[aria-selected='true'] {
   background: var(--white);
   color: var(--ink);
-  box-shadow: 0 1px 0 var(--line), 0 0 0 1.5px var(--ink);
+  box-shadow:
+    0 1px 0 var(--line),
+    0 0 0 1.5px var(--ink);
 }
 
 .account-plan h2 {
@@ -99,7 +101,9 @@
   border: 1.5px solid var(--line);
   border-radius: 16px;
   cursor: pointer;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
 }
 .account-picker__opt input {
   position: absolute;
@@ -273,6 +277,20 @@
 .account-pay__total strong {
   font-family: var(--display);
   color: var(--blue-ui);
+}
+.account-pay__total s {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.account-pay__promo {
+  display: block;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 /* Admin: cada dominio de un lote */
@@ -580,4 +598,33 @@
   .demo-page__tap {
     display: none;
   }
+}
+
+/* Cada cuánto pagar (mes / año) en la lista de planes */
+.account-picker__period {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.account-picker__period button {
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.account-picker__period button span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #166534;
+}
+.account-picker__period button.is-on {
+  border-color: var(--blue-ui);
+  box-shadow: 0 0 0 2px var(--blue-ui);
 }

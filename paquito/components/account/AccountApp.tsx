@@ -4,7 +4,21 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import { WA_DEFAULT, waLink } from '@/lib/site';
-import { FREE_QR_LIMIT, PLANS, formatMxn, planById, type PlanId } from '@/lib/plans';
+import {
+  FIRST_MONTH_OFF,
+  FREE_QR_LIMIT,
+  PLANS,
+  firstMonthPrice,
+  formatMxn,
+  formatMxnCents,
+  isPeriod,
+  perLabel,
+  planById,
+  priceOf,
+  yearSaving,
+  type Period,
+  type PlanId,
+} from '@/lib/plans';
 import { UpgradePromo } from './UpgradePromo';
 import type { LinkRow, LinkStats } from '@/lib/links';
 import { QrPanel, type CustomerLink } from './QrPanel';
@@ -17,13 +31,24 @@ export type Subscription = {
   /** 'stripe' (tarjeta), 'mercadopago', o null si el plan lo activó el administrador. */
   provider: 'stripe' | 'mercadopago' | null;
   next_payment_at: string | null;
+  /** 'month' (cada mes) o 'year' (una vez al año). */
+  period: Period;
+  /** Pidió cancelar: sigue activo hasta next_payment_at y ya no se cobra. */
+  cancel_at_period_end: boolean;
 };
 
 const PLAN_KEY = 'paquito-plan-elegido';
+const PERIOD_KEY = 'paquito-periodo-elegido';
+const storedPeriod = (): Period => {
+  const v = typeof window !== 'undefined' ? sessionStorage.getItem(PERIOD_KEY) : null;
+  return isPeriod(v) ? v : 'month';
+};
 
 type AccountProps = {
   /** Plan elegido en la sección de planes (se recuerda hasta pagar). */
   plan?: string | null;
+  /** Cada cuánto quiere pagar ('month' o 'year'), elegido en la sección de planes. */
+  period?: string | null;
   /** Viene de regresar del pago: revisamos unos segundos hasta que llegue el aviso. */
   paid?: boolean;
   /** Abrió el enlace de "olvidé mi contraseña". */
@@ -31,12 +56,13 @@ type AccountProps = {
 };
 
 /** Contenido de "Mi cuenta / planes" dentro del panel «Mi QR» de la página principal. */
-export function AccountApp({ plan = null, paid = false, recovery = false }: AccountProps) {
+export function AccountApp({ plan = null, period = null, paid = false, recovery = false }: AccountProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<'loading' | 'out' | 'in' | 'recovery'>(recovery ? 'recovery' : 'loading');
 
   useEffect(() => {
     if (planById(plan) || plan === 'gratis') sessionStorage.setItem(PLAN_KEY, plan!);
+    if (isPeriod(period)) sessionStorage.setItem(PERIOD_KEY, period);
 
     const supabase = getBrowserSupabase();
     if (!supabase) return;
@@ -154,7 +180,7 @@ function AuthForm() {
         {!free && !chosen && <p className="myqr__muted myqr__small">Al crear tu cuenta tienes {FREE_QR_LIMIT} QR gratis.</p>}
         {chosen && (
           <p className="myqr-badge">
-            Elegiste el plan {chosen.name} · {formatMxn(chosen.price)} al mes
+            Elegiste el plan {chosen.name} · {formatMxn(priceOf(chosen, storedPeriod()))} {perLabel(storedPeriod())}
           </p>
         )}
       </section>
@@ -278,7 +304,11 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
 
   const load = useCallback(async () => {
     const [s, l, st, d] = await Promise.all([
-      supabase.from('subscriptions').select('plan_id, status, provider, next_payment_at').eq('user_id', uid).maybeSingle(),
+      supabase
+        .from('subscriptions')
+        .select('plan_id, status, provider, next_payment_at, period, cancel_at_period_end')
+        .eq('user_id', uid)
+        .maybeSingle(),
       supabase.from('links').select('*').eq('owner_id', uid).order('created_at', { ascending: false }),
       supabase.from('link_stats').select('*'),
       supabase.from('custom_domains').select('domain, verified').eq('user_id', uid).maybeSingle(),
@@ -384,8 +414,14 @@ function PlanStatus({
   const [busy, setBusy] = useState(false);
 
   const cancel = async () => {
-    if (!confirm(`¿Seguro que quieres cancelar tu plan? Ya no se te cobrará. Solo seguirán funcionando tus ${FREE_QR_LIMIT} primeros QR (plan gratis).`))
-      return;
+    const until = sub?.next_payment_at
+      ? new Date(sub.next_payment_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
+      : '';
+    const keep =
+      sub?.provider === 'stripe' && until
+        ? `Tu plan sigue activo hasta el ${until}. Después solo seguirán funcionando tus ${FREE_QR_LIMIT} primeros QR (plan gratis).`
+        : `Solo seguirán funcionando tus ${FREE_QR_LIMIT} primeros QR (plan gratis).`;
+    if (!confirm(`¿Seguro que quieres cancelar tu plan? Ya no se te cobrará. ${keep}`)) return;
     setBusy(true);
     setError('');
     const r = await api(session, '/api/suscripcion', { method: 'DELETE' });
@@ -423,11 +459,19 @@ function PlanStatus({
               </dd>
             </div>
             <div>
-              <dt>{sub!.next_payment_at ? 'Próximo cobro' : 'Mensualidad'}</dt>
+              <dt>
+                {sub!.cancel_at_period_end
+                  ? 'Activo hasta'
+                  : sub!.next_payment_at
+                    ? 'Próximo cobro'
+                    : sub!.period === 'year'
+                      ? 'Anualidad'
+                      : 'Mensualidad'}
+              </dt>
               <dd className="account-plan__small">
                 {sub!.next_payment_at
                   ? new Date(sub!.next_payment_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
-                  : formatMxn(plan.price)}
+                  : formatMxn(priceOf(plan, sub!.period ?? 'month'))}
               </dd>
             </div>
           </dl>
@@ -440,18 +484,20 @@ function PlanStatus({
                 Cambiar mi tarjeta
               </button>
             )}
-            {sub!.provider && (
+            {sub!.provider && !sub!.cancel_at_period_end && (
               <button type="button" className="btn btn--ghost btn--sm account__danger" onClick={cancel} disabled={busy}>
                 Cancelar plan
               </button>
             )}
           </div>
           <p className="myqr__muted myqr__small">
-            {sub!.provider === 'stripe'
-              ? 'Se cobra cada mes a tu tarjeta.'
-              : sub!.provider === 'mercadopago'
-                ? 'Se cobra cada mes con Mercado Pago.'
-                : 'Plan activado por Paquito life 3D.'}
+            {sub!.cancel_at_period_end
+              ? 'Cancelaste tu plan: ya no se te cobrará. Puedes volver a elegir un plan cuando quieras.'
+              : sub!.provider === 'stripe'
+                ? `Se cobra ${sub!.period === 'year' ? 'una vez al año' : 'cada mes'} a tu tarjeta.`
+                : sub!.provider === 'mercadopago'
+                  ? `Se cobra ${sub!.period === 'year' ? 'una vez al año' : 'cada mes'} con Mercado Pago.`
+                  : 'Plan activado por Paquito life 3D.'}
           </p>
         </>
       ) : (
@@ -484,8 +530,8 @@ function PlanStatus({
             <p className="myqr__muted">Tu pago todavía está pendiente. Si ya pagaste, espera unos minutos y recarga la página.</p>
           ) : sub && plan ? (
             <p className="myqr__muted">
-              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}: solo funcionan tus{' '}
-              {FREE_QR_LIMIT} primeros QR. Elige un plan para volver a activar todos.
+              Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}: solo funcionan tus {FREE_QR_LIMIT}{' '}
+              primeros QR. Elige un plan para volver a activar todos.
             </p>
           ) : (
             <p className="myqr__muted">Un destino por QR. ¿Necesitas más QR, una página con varios botones o tu propio dominio? Elige un plan.</p>
@@ -505,19 +551,38 @@ function PlanStatus({
           {error}
         </p>
       )}
-      {picking && !waiting && <PlanPicker session={session} current={active ? plan.id : null} />}
+      {picking && !waiting && (
+        <PlanPicker
+          session={session}
+          current={active ? plan.id : null}
+          currentPeriod={active ? (sub!.period ?? 'month') : null}
+          welcome={!sub && FIRST_MONTH_OFF > 0}
+        />
+      )}
     </section>
   );
 }
 
 type Providers = { stripe: boolean; mercadopago: boolean };
 
-function PlanPicker({ session, current }: { session: Session; current: PlanId | null }) {
+function PlanPicker({
+  session,
+  current,
+  currentPeriod,
+  welcome,
+}: {
+  session: Session;
+  current: PlanId | null;
+  currentPeriod: Period | null;
+  /** Nunca ha tenido plan: el primer mes (pagando con tarjeta) lleva el descuento de bienvenida. */
+  welcome: boolean;
+}) {
   const stored = typeof window !== 'undefined' ? sessionStorage.getItem(PLAN_KEY) : null;
   const [choice, setChoice] = useState<PlanId>(() => {
     const pre = planById(stored)?.id;
     return pre && pre !== current ? pre : (PLANS.find((p) => p.id !== current)?.id ?? 'basico');
   });
+  const [period, setPeriod] = useState<Period>(storedPeriod);
   const [providers, setProviders] = useState<Providers | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<keyof Providers | null>(null);
@@ -534,9 +599,10 @@ function PlanPicker({ session, current }: { session: Session; current: PlanId | 
   const pay = async (provider: keyof Providers) => {
     setBusy(provider);
     setError('');
-    const r = await api(session, '/api/suscripcion', { method: 'POST', body: JSON.stringify({ plan: choice, provider }) });
+    const r = await api(session, '/api/suscripcion', { method: 'POST', body: JSON.stringify({ plan: choice, provider, period }) });
     if (r.ok && typeof r.body.url === 'string') {
       sessionStorage.removeItem(PLAN_KEY);
+      sessionStorage.removeItem(PERIOD_KEY);
       window.location.href = r.body.url;
       return;
     }
@@ -547,25 +613,51 @@ function PlanPicker({ session, current }: { session: Session; current: PlanId | 
   };
 
   const whatsapp = waLink(
-    `Hola Paquito life 3D, quiero el plan ${chosen.name} de QR (${formatMxn(chosen.price)} al mes). Mi cuenta es ${session.user.email}.`,
+    `Hola Paquito life 3D, quiero el plan ${chosen.name} de QR (${formatMxn(priceOf(chosen, period))} ${perLabel(period)}). Mi cuenta es ${session.user.email}.`,
   );
   const none = providers && !providers.stripe && !providers.mercadopago;
-  const disabled = busy !== null || choice === current;
+  // La promoción se cobra con un cupón de Stripe: solo con tarjeta y en plan mensual.
+  const promo = welcome && period === 'month' && Boolean(providers?.stripe);
+  const same = (id: PlanId) => id === current && period === currentPeriod;
+  const disabled = busy !== null || same(choice);
 
   return (
     <div className="account-picker">
+      <div className="account-picker__period" role="radiogroup" aria-label="Cada cuánto pagar">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={period === 'month'}
+          className={period === 'month' ? 'is-on' : ''}
+          onClick={() => setPeriod('month')}
+        >
+          Cada mes
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={period === 'year'}
+          className={period === 'year' ? 'is-on' : ''}
+          onClick={() => setPeriod('year')}
+        >
+          Una vez al año <span>3 meses gratis</span>
+        </button>
+      </div>
       <fieldset className="account-picker__list">
         <legend className="sr-only">Planes</legend>
         {PLANS.map((p) => (
           <label key={p.id} className={`account-picker__opt${choice === p.id ? ' is-on' : ''}`}>
-            <input type="radio" name="plan" value={p.id} checked={choice === p.id} disabled={p.id === current} onChange={() => setChoice(p.id)} />
+            <input type="radio" name="plan" value={p.id} checked={choice === p.id} disabled={same(p.id)} onChange={() => setChoice(p.id)} />
             <span className="account-picker__name">
               {p.name}
-              {p.id === current && <em> (tu plan)</em>}
+              {same(p.id) && <em> (tu plan)</em>}
             </span>
-            <span className="account-picker__price">{formatMxn(p.price)}/mes</span>
+            <span className="account-picker__price">
+              {formatMxn(priceOf(p, period))}/{period === 'year' ? 'año' : 'mes'}
+            </span>
             <span className="account-picker__desc">
-              {p.qrLimit} QR editables{p.customDomain ? ' · con tu propio dominio' : ''}
+              {p.qrLimit} QR editables · página con botones{p.customDomain ? ' · con tu propio dominio' : ''}
+              {period === 'year' && ` · ahorras ${formatMxn(yearSaving(p))}`}
             </span>
           </label>
         ))}
@@ -588,9 +680,21 @@ function PlanPicker({ session, current }: { session: Session; current: PlanId | 
         </p>
       ) : (
         <div className="account-pay">
-          <p className="account-pay__total">
-            Total: <strong>{formatMxn(chosen.price)} MXN al mes</strong>
-          </p>
+          {promo ? (
+            <p className="account-pay__total">
+              Primer mes: <strong>{formatMxnCents(firstMonthPrice(chosen))} MXN</strong> <s>{formatMxn(chosen.price)}</s>
+              <span className="account-pay__promo">
+                {FIRST_MONTH_OFF}% de descuento de bienvenida. Después {formatMxn(chosen.price)} al mes.
+              </span>
+            </p>
+          ) : (
+            <p className="account-pay__total">
+              Total:{' '}
+              <strong>
+                {formatMxn(priceOf(chosen, period))} MXN {perLabel(period)}
+              </strong>
+            </p>
+          )}
           {providers.stripe && (
             <button type="button" className="btn btn--primary btn--block" onClick={() => pay('stripe')} disabled={disabled}>
               {busy === 'stripe' ? 'Abriendo pago seguro…' : 'Pagar con tarjeta'}
