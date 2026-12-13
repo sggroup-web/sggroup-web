@@ -136,7 +136,7 @@ function Privacy() {
         <li>
           <strong>Escaneos:</strong> cuando alguien escanea un QR guardamos solo la fecha y hora, si fue con QR o NFC, el tipo de celular (iPhone,
           Android u otro) y la ciudad y estado aproximados que indica su red de internet. No guardamos la dirección IP, la ubicación exacta (GPS) ni
-          quién lo escaneó.
+          quién lo escaneó. Si el QR lleva a una página de enlaces, también contamos qué botón tocan (con los mismos datos).
         </li>
         <li>
           <strong>Si nos escribes</strong> por el formulario o por WhatsApp: lo que tú nos compartas (nombre, pedido, fechas). El formulario no se
@@ -149,7 +149,11 @@ function Privacy() {
       <ul>
         <li>Darte acceso a tu cuenta y hacer que tus QR y llaveros funcionen.</li>
         <li>Cobrar tu plan y avisarte de pagos, renovaciones o problemas con tu cuenta.</li>
-        <li>Mostrarte cuántas veces se escanean tus QR.</li>
+        <li>Mostrarte las estadísticas de tus QR (en los planes de pago).</li>
+        <li>
+          Mandarte avisos por correo sobre tus QR: cuando llegan a 10, 50, 100… escaneos y, si tienes plan, un resumen cada lunes. Los apagas cuando
+          quieras en tu cuenta o con el enlace que viene en cada correo.
+        </li>
         <li>Atender tus pedidos, cotizaciones y dudas.</li>
       </ul>
       <p>
@@ -166,6 +170,9 @@ function Privacy() {
         </li>
         <li>
           <strong>Stripe</strong> y <strong>Mercado Pago</strong>, para cobrar los planes.
+        </li>
+        <li>
+          <strong>Resend</strong>, para enviar los correos (tu correo y el texto del aviso).
         </li>
       </ul>
       <p>Fuera de eso, solo los compartiríamos si una autoridad competente lo pide conforme a la ley.</p>

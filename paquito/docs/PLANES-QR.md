@@ -149,3 +149,11 @@ así las tarjetitas y QR que ya están impresos siguen funcionando.
 ## QR de prueba en la página principal
 
 - Código `demo` (QR propio del admin) con una página de varios botones. Aparece en la sección de planes («Pruébalo ahora»). Se edita en el admin como cualquier QR: diseño, logo, portada y botones.
+
+## Estadísticas y avisos por correo
+
+- **Estadísticas** (desde Básico): escaneos por día, día y hora, QR/NFC, celular, ciudad aproximada (sin IP), QR más escaneados y qué botón de la página tocan (`/t/<código>/b/<número>` cuenta el toque y redirige al destino guardado).
+- **Descargar en Excel** (CSV): Negocio y Negocio + tu dominio (`plans.stats_export`).
+- **Correos** (`/api/cron/avisos`, todos los días a las 9:07 de la mañana, hora de CDMX, desde `vercel.json`): logros (10, 50, 100… escaneos) a todos; resumen semanal los lunes a los planes de pago. Cada cliente los apaga en su cuenta o con el enlace del correo (`/api/avisos/baja`).
+- Variables de Vercel necesarias: `RESEND_API_KEY` (clave de Resend) y `CRON_SECRET` (cualquier contraseña larga inventada). Sin ellas no se manda ningún correo; lo demás funciona igual.
+

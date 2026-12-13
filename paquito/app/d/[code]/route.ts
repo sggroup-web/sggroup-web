@@ -5,7 +5,7 @@ import { CODE_PATTERN } from '@/lib/links';
 import { isMainHost } from '@/lib/domains';
 import { SITE } from '@/lib/site';
 import { selfServiceUrl } from '@/lib/links';
-import { scanGeo } from '@/lib/geo';
+import { scanDevice, scanGeo } from '@/lib/geo';
 
 // QR en el dominio propio de un cliente (plan Marca propia): qr.sunegocio.com/<código> → destino.
 // Llega aquí por proxy.ts. Solo resuelve QR que pertenecen al dueño de ese dominio.
@@ -25,11 +25,10 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/d/[code]'>) 
   const supabase = getServerSupabase();
   if (!supabase) return home(request);
 
-  const ua = request.headers.get('user-agent') ?? '';
   const { data, error } = await supabase.rpc('resolve_link', {
     p_code: code,
     p_source: request.nextUrl.searchParams.has('n') ? 'nfc' : 'qr',
-    p_device: /iphone|ipad|ipod/i.test(ua) ? 'ios' : /android/i.test(ua) ? 'android' : 'otro',
+    p_device: scanDevice(request.headers.get('user-agent')),
     p_host: host,
     ...scanGeo(request.headers),
   });
@@ -44,7 +43,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/d/[code]'>) 
   }
   // Página de enlaces: se muestra aquí mismo en vez de redirigir.
   const page = row?.page ? cleanPage(row.page) : null;
-  if (page) return linkPageResponse(page, { withBrand: false });
+  if (page) return linkPageResponse(page, { withBrand: false, clickBase: `/${code}/b` });
 
   const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return home(request);

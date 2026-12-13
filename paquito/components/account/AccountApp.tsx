@@ -21,6 +21,7 @@ import {
 } from '@/lib/plans';
 import { UpgradePromo } from './UpgradePromo';
 import type { LinkRow, LinkStats } from '@/lib/links';
+import { NotifyPrefs } from './NotifyPrefs';
 import { QrPanel, type CustomerLink } from './QrPanel';
 import { DomainPanel, type DomainRow } from './DomainPanel';
 import { api } from './api';
@@ -384,6 +385,7 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
         onShowPlans={showPlans}
         onChanged={load}
       />
+      {links.length > 0 && <NotifyPrefs uid={uid} paid={Boolean(active)} />}
       {!(active?.linkPage && active.customDomain) && <UpgradePromo plan={active?.id ?? null} onShowPlans={showPlans} />}
       {active?.customDomain && <DomainPanel session={session} initial={domain} onChanged={load} />}
     </>

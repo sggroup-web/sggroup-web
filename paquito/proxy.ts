@@ -10,7 +10,9 @@ export function proxy(request: NextRequest) {
 
   const url = request.nextUrl.clone();
   const match = /^\/(?:t\/)?([a-z0-9][a-z0-9-]{2,31})\/?$/i.exec(url.pathname);
-  url.pathname = match ? `/d/${match[1].toLowerCase()}` : '/d';
+  // Botón de la página de enlaces: /<código>/b/<número> (cuenta el toque y manda al destino).
+  const button = /^\/(?:t\/)?([a-z0-9][a-z0-9-]{2,31})\/b\/(\d{1,2})$/i.exec(url.pathname);
+  url.pathname = match ? `/d/${match[1].toLowerCase()}` : button ? `/d/${button[1].toLowerCase()}/b/${button[2]}` : '/d';
   return NextResponse.rewrite(url);
 }
 

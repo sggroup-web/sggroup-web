@@ -333,7 +333,15 @@ export function pageColors(page: Pick<LinkPage, 'theme' | 'colors'>) {
  * withBrand: muestra "Hecho por Paquito life 3D" (se oculta en dominios propios: ahí se ve solo la marca del cliente).
  * preview: para la vista previa del editor (los botones no llevan a ningún lado).
  */
-export function renderLinkPage(page: LinkPage, { withBrand = true, preview = false, reportCode = '' } = {}): string {
+export function renderLinkPage(
+  page: LinkPage,
+  {
+    withBrand = true,
+    preview = false,
+    reportCode = '',
+    clickBase = '',
+  }: { withBrand?: boolean; preview?: boolean; reportCode?: string; clickBase?: string } = {},
+): string {
   const t = themeById(page.theme);
   const { bg, accent } = pageColors(page);
   // En Cristal el fondo es una mezcla del color de fondo y el de detalles.
@@ -358,8 +366,9 @@ export function renderLinkPage(page: LinkPage, { withBrand = true, preview = fal
     : '<div class="cv cv--empty" aria-hidden="true"></div>';
   const buttons = page.buttons
     .map(
-      (b) =>
-        `<a class="b k-${b.kind}"${preview ? '' : ` href="${esc(b.url)}" rel="noopener noreferrer"`}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${
+      (b, i) =>
+        // Con clickBase el botón pasa por /…/b/<número> para contar el toque; ahí mismo se manda al destino guardado.
+        `<a class="b k-${b.kind}"${preview ? '' : ` href="${esc(clickBase ? `${clickBase}/${i}` : b.url)}" rel="noopener noreferrer"`}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${
           ICONS[b.kind]
         }</svg></span><span class="tx"><b>${esc(b.label)}</b>${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</span>${CHEVRON}</a>`,
     )
@@ -424,7 +433,7 @@ function imageOrigin() {
 }
 
 /** Respuesta HTTP con la página. Sin scripts ni recursos externos: la política de seguridad lo prohíbe todo menos el estilo. */
-export function linkPageResponse(page: LinkPage, opts?: { withBrand?: boolean; reportCode?: string }) {
+export function linkPageResponse(page: LinkPage, opts?: { withBrand?: boolean; reportCode?: string; clickBase?: string }) {
   return new Response(renderLinkPage(page, opts), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',

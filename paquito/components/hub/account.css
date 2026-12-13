@@ -628,3 +628,30 @@
   border-color: var(--blue-ui);
   box-shadow: 0 0 0 2px var(--blue-ui);
 }
+
+/* Avisos por correo */
+.account-notify {
+  display: grid;
+  gap: 12px;
+}
+.account-notify__row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.account-notify__row input {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: var(--blue-ui);
+}
+.account-notify__row span {
+  display: grid;
+  gap: 2px;
+}
+.account-notify__row small {
+  color: var(--muted);
+  font-size: 0.88rem;
+}

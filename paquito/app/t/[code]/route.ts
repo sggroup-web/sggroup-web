@@ -2,17 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getServerSupabase } from '@/lib/supabase';
 import { cleanPage, linkPageResponse } from '@/lib/link-page';
 import { CODE_PATTERN, selfServiceUrl } from '@/lib/links';
-import { scanGeo } from '@/lib/geo';
+import { scanDevice, scanGeo } from '@/lib/geo';
 
 // Redirección dinámica: paquitolife3d.com.mx/t/<código> → destino guardado en Supabase.
 // Siempre se resuelve en el momento (nada de caché) para que cambiar el destino surta efecto al instante.
 export const dynamic = 'force-dynamic';
-
-function deviceFrom(userAgent: string): 'ios' | 'android' | 'otro' {
-  if (/iphone|ipad|ipod/i.test(userAgent)) return 'ios';
-  if (/android/i.test(userAgent)) return 'android';
-  return 'otro';
-}
 
 function unavailable(request: NextRequest) {
   const res = NextResponse.redirect(new URL('/?aviso=enlace', request.url), 302);
@@ -31,7 +25,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) 
   const { data, error } = await supabase.rpc('resolve_link', {
     p_code: code,
     p_source: source,
-    p_device: deviceFrom(request.headers.get('user-agent') ?? ''),
+    p_device: scanDevice(request.headers.get('user-agent')),
     ...scanGeo(request.headers),
   });
 
@@ -51,7 +45,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<'/t/[code]'>) 
 
   // Página de enlaces: se muestra aquí mismo en vez de redirigir.
   const page = row?.page ? cleanPage(row.page) : null;
-  if (page) return linkPageResponse(page, { withBrand: true, reportCode: code });
+  if (page) return linkPageResponse(page, { withBrand: true, reportCode: code, clickBase: `/t/${code}/b` });
 
   const destination: unknown = row?.destination;
   if (typeof destination !== 'string' || !/^https?:\/\//i.test(destination)) return unavailable(request);

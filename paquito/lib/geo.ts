@@ -65,3 +65,10 @@ export function placeName(city: string, region: string | null) {
   const state = region ? (MX_STATES[region.toUpperCase()] ?? null) : null;
   return state && state !== city ? `${city}, ${state}` : city;
 }
+
+/** iPhone, Android u otro, según el navegador. */
+export function scanDevice(userAgent: string | null): 'ios' | 'android' | 'otro' {
+  if (/iphone|ipad|ipod/i.test(userAgent ?? '')) return 'ios';
+  if (/android/i.test(userAgent ?? '')) return 'android';
+  return 'otro';
+}

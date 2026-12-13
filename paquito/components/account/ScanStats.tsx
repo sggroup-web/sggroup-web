@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { placeName } from '@/lib/geo';
+import { downloadBlob } from '@/lib/qr';
 import { FIRST_MONTH_OFF, PLANS, firstMonthPrice, formatMxnCents } from '@/lib/plans';
 import './stats.css';
 
@@ -19,7 +20,14 @@ type Stats = {
   hour: number[];
   places: { city: string; region: string | null; n: number }[];
   top_links?: { id: string; title: string; code: string; n: number }[] | null;
+  can_export: boolean;
+  has_page: boolean;
+  clicks_total: number;
+  clicks: { label: string; kind: string; n: number }[];
+  milestones: { title: string; milestone: number; at: string }[];
 };
+
+const MILESTONES = [10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
 
 const RANGES = [7, 30, 90] as const;
 const WEEKDAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -32,7 +40,7 @@ const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`
 const plural = (n: number) => `${nf.format(n)} ${n === 1 ? 'escaneo' : 'escaneos'}`;
 
 /** Estadísticas de escaneos (planes de pago). Sin `linkId`: todos los QR de la cuenta. */
-export function ScanStats({ linkId }: { linkId?: string }) {
+export function ScanStats({ linkId, onShowPlans }: { linkId?: string; onShowPlans?: () => void }) {
   const [days, setDays] = useState<number>(30);
   const [data, setData] = useState<Stats | null>(null);
   const [error, setError] = useState('');
@@ -64,19 +72,27 @@ export function ScanStats({ linkId }: { linkId?: string }) {
 
       {error && <p className="myqr-error">{error}</p>}
       {!data && !error && <p className="myqr__muted myqr__small">Cargando…</p>}
-      {data && data.days === days && <Body s={data} />}
+      {data && data.days === days && <Body s={data} single={Boolean(linkId)} />}
+      {data && <ExportButton linkId={linkId} days={days} canExport={data.can_export} onShowPlans={onShowPlans} />}
     </section>
   );
 }
 
-function Body({ s }: { s: Stats }) {
+function Body({ s, single }: { s: Stats; single: boolean }) {
   const change = s.prev_total ? Math.round(((s.total - s.prev_total) / s.prev_total) * 100) : null;
   const bestDay = maxIndex(s.weekday);
   const bestHour = maxIndex(s.hour);
   const placesTotal = s.places.reduce((a, p) => a + p.n, 0);
 
+  const next = MILESTONES.find((m) => m > s.all_time);
+
   return (
     <>
+      {s.milestones.map((m) => (
+        <p key={`${m.title}-${m.milestone}`} className="stats__party">
+          🎉 {single ? 'Tu QR' : `Tu QR «${m.title}»`} llegó a <strong>{nf.format(m.milestone)} escaneos</strong>. ¡Felicidades!
+        </p>
+      ))}
       <div className="stats__hero">
         <div>
           <p className="stats__big">{nf.format(s.total)}</p>
@@ -89,7 +105,12 @@ function Body({ s }: { s: Stats }) {
         </div>
         <div>
           <p className="stats__mid">{nf.format(s.all_time)}</p>
-          <p className="stats__label">desde que lo creaste</p>
+          <p className="stats__label">desde que {single ? 'lo creaste' : 'empezaste'}</p>
+          {single && next && (
+            <p className="stats__label">
+              Le faltan {nf.format(next - s.all_time)} para llegar a {nf.format(next)}
+            </p>
+          )}
         </div>
         <div>
           <p className="stats__mid">{s.last_scan ? lastFmt.format(new Date(s.last_scan)) : '—'}</p>
@@ -143,6 +164,22 @@ function Body({ s }: { s: Stats }) {
               )}
               <p className="stats__tip">Ciudad aproximada según la red del celular.</p>
             </Block>
+            {s.has_page && (
+              <Block title="Qué botón tocan">
+                {s.clicks.length ? (
+                  <>
+                    <Bars rows={s.clicks.map((c) => [c.label, c.n] as [string, number])} total={s.clicks_total} />
+                    <p className="stats__tip">
+                      <strong>{nf.format(s.clicks_total)}</strong> {s.clicks_total === 1 ? 'toque' : 'toques'} en los botones de tu página.
+                    </p>
+                  </>
+                ) : (
+                  <p className="myqr__muted myqr__small">
+                    Aún no tocan los botones de tu página en estos días. Se cuentan desde el 13 de diciembre de 2026.
+                  </p>
+                )}
+              </Block>
+            )}
             {s.top_links && s.top_links.length > 0 && (
               <Block title="Tus QR más escaneados">
                 <Bars rows={s.top_links.map((l) => [l.title, l.n] as [string, number])} total={s.total} />
@@ -315,6 +352,49 @@ export function StatsLock({ onShowPlans, welcome }: { onShowPlans: () => void; w
           Ver planes
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Descarga en Excel (CSV): plan Negocio en adelante. Excel lo abre directo con acentos (UTF-8 con BOM). */
+function ExportButton({ linkId, days, canExport, onShowPlans }: { linkId?: string; days: number; canExport: boolean; onShowPlans?: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!canExport) {
+    if (!onShowPlans) return null;
+    return (
+      <p className="myqr__muted myqr__small">
+        <button type="button" className="account__link" onClick={onShowPlans}>
+          🔒 Descargar en Excel
+        </button>{' '}
+        viene en el plan Negocio.
+      </p>
+    );
+  }
+  const download = async () => {
+    setBusy(true);
+    setError('');
+    const { data, error } = await getBrowserSupabase()!.rpc('scan_export', { p_link: linkId ?? null, p_days: days });
+    setBusy(false);
+    if (error) return setError(error.code === 'P0001' ? error.message : 'No pudimos preparar el archivo. Intenta de nuevo.');
+    const rows = (data ?? []) as Record<string, string | null>[];
+    const head = ['Fecha', 'Hora', 'Tipo', 'QR', 'Código', 'Botón', 'Cómo lo abrieron', 'Celular', 'Ciudad', 'Estado', 'País'];
+    const keys = ['fecha', 'hora', 'tipo', 'qr', 'codigo', 'boton', 'medio', 'celular', 'ciudad', 'estado', 'pais'];
+    const cell = (v: string | null | undefined) => {
+      let t = v ?? '';
+      if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`; // que Excel no lo tome como fórmula
+      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    const csv = '\ufeff' + [head, ...rows.map((r) => keys.map((k) => r[k]))].map((r) => r.map(cell).join(',')).join('\r\n');
+    const today = new Date().toISOString().slice(0, 10);
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `estadisticas-qr-${days}-dias-${today}.csv`);
+  };
+  return (
+    <div>
+      <button type="button" className="btn btn--ghost btn--sm" onClick={download} disabled={busy}>
+        {busy ? 'Preparando…' : '⬇ Descargar en Excel'}
+      </button>
+      {error && <p className="myqr-error">{error}</p>}
     </div>
   );
 }

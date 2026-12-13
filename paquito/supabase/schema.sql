@@ -1120,3 +1120,460 @@ end;
 $$;
 revoke all on function public.scan_stats(uuid, int) from public, anon;
 grant execute on function public.scan_stats(uuid, int) to authenticated;
+
+
+-- 12. TOQUES DE BOTONES, AVISOS POR CORREO Y DESCARGA EN EXCEL ----------------------------
+
+-- 12.1 Qué botón tocan en la página de enlaces. Se guarda el nombre y tipo del botón tal como estaba,
+-- así la estadística no cambia si después editan la página. Tampoco se guarda la IP.
+create table if not exists public.link_clicks (
+  id bigint generated always as identity primary key,
+  link_id uuid not null references public.links (id) on delete cascade,
+  idx int not null check (idx between 0 and 49),
+  label text not null check (char_length(label) <= 80),
+  kind text not null check (char_length(kind) <= 20),
+  device text not null default 'otro' check (device in ('ios', 'android', 'otro')),
+  city text check (char_length(city) <= 80),
+  region text check (char_length(region) <= 80),
+  country text check (char_length(country) <= 2),
+  clicked_at timestamptz not null default now()
+);
+create index if not exists link_clicks_link_idx on public.link_clicks (link_id, clicked_at desc);
+alter table public.link_clicks enable row level security;
+revoke all on public.link_clicks from anon, authenticated;
+
+-- Devuelve a dónde lleva el botón número p_index (0 = el primero) y registra el toque.
+-- Mismas reglas que resolve_link: QR activo, dentro del plan, no bloqueado, con página permitida y del dominio correcto.
+drop function if exists public.link_click(text, int, text, text, text, text, text);
+create function public.link_click(
+  p_code text,
+  p_index int,
+  p_host text default null,
+  p_device text default 'otro',
+  p_city text default null,
+  p_region text default null,
+  p_country text default null
+)
+returns text
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  l public.links%rowtype;
+  b jsonb;
+  v_url text;
+begin
+  select * into l from public.links where code = lower(trim(p_code));
+  if not found or p_index is null or p_index < 0 or p_index > 49 then
+    return null;
+  end if;
+  if p_host is not null and not (
+    (
+      l.owner_id is not null
+      and exists (select 1 from public.custom_domains d where d.domain = lower(p_host) and d.user_id = l.owner_id)
+      and public.customer_has_domain_plan(l.owner_id)
+    ) or (
+      l.owner_id is null and l.batch is not null
+      and exists (select 1 from public.batch_domains bd where bd.domain = lower(p_host) and bd.batch = l.batch)
+    )
+  ) then
+    return null;
+  end if;
+  if not (
+    l.active and (l.owner_id is null or public.customer_link_in_limit(l.id))
+    and l.blocked_at is null
+    and ((l.owner_id is null and not l.self_service) or public.link_block_reason(l.destination, l.page) is null)
+    and l.page is not null
+    and public.link_page_allowed(l.owner_id, l.self_service, l.allow_page)
+  ) then
+    return null;
+  end if;
+
+  b := l.page -> 'buttons' -> p_index;
+  v_url := b ->> 'url';
+  if v_url is null or v_url !~* '^https?://\S+$' then
+    return null;
+  end if;
+
+  insert into public.link_clicks (link_id, idx, label, kind, device, city, region, country)
+  values (
+    l.id,
+    p_index,
+    left(coalesce(nullif(trim(b ->> 'label'), ''), 'Botón'), 80),
+    left(coalesce(b ->> 'kind', 'link'), 20),
+    case when p_device in ('ios', 'android') then p_device else 'otro' end,
+    nullif(left(trim(p_city), 80), ''),
+    nullif(left(trim(p_region), 80), ''),
+    case when p_country ~ '^[A-Za-z]{2}$' then upper(p_country) end
+  );
+  return v_url;
+end;
+$$;
+revoke all on function public.link_click(text, int, text, text, text, text, text) from public;
+grant execute on function public.link_click(text, int, text, text, text, text, text) to anon, authenticated;
+
+-- 12.2 Descarga en Excel: planes Negocio y Negocio + tu dominio.
+alter table public.plans add column if not exists stats_export boolean not null default false;
+update public.plans set stats_export = (id in ('negocio', 'marca'));
+
+-- 12.3 Estadísticas (reemplaza la de la sección 11): agrega toques de botones, logros y si puede descargar.
+create or replace function public.scan_stats(p_link uuid default null, p_days int default 30)
+returns jsonb
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_admin boolean := public.is_admin();
+  v_days int := least(greatest(coalesce(p_days, 30), 7), 365);
+  v_tz text := 'America/Mexico_City';
+  v_today date := (now() at time zone 'America/Mexico_City')::date;
+  v_from timestamptz;
+  v_prev timestamptz;
+  v_ids uuid[];
+  v_export boolean;
+  v_out jsonb;
+begin
+  if v_uid is null then
+    raise exception 'Inicia sesión para ver tus estadísticas.' using errcode = 'P0001';
+  end if;
+  if not v_admin and not exists (
+    select 1 from public.subscriptions where user_id = v_uid and status = 'authorized'
+  ) then
+    raise exception 'Las estadísticas están disponibles desde el plan Básico.' using errcode = 'P0001';
+  end if;
+  v_export := v_admin or exists (
+    select 1 from public.subscriptions s join public.plans p on p.id = s.plan_id
+    where s.user_id = v_uid and s.status = 'authorized' and p.stats_export
+  );
+
+  select array_agg(l.id) into v_ids from public.links l
+  where (p_link is null or l.id = p_link)
+    and (case when v_admin then (p_link is not null or l.owner_id is null) else l.owner_id = v_uid end);
+  if p_link is not null and v_ids is null then
+    raise exception 'Ese QR no es tuyo.' using errcode = 'P0001';
+  end if;
+  v_ids := coalesce(v_ids, '{}');
+
+  v_from := ((v_today - (v_days - 1))::timestamp) at time zone v_tz;
+  v_prev := ((v_today - (2 * v_days - 1))::timestamp) at time zone v_tz;
+
+  with s as (
+    select sc.*, (sc.scanned_at at time zone v_tz) as local_at
+    from public.link_scans sc where sc.link_id = any (v_ids) and sc.scanned_at >= v_from
+  ), c as (
+    select ck.* from public.link_clicks ck where ck.link_id = any (v_ids) and ck.clicked_at >= v_from
+  )
+  select jsonb_build_object(
+    'days', v_days,
+    'can_export', v_export,
+    'total', (select count(*) from s),
+    'prev_total', (select count(*) from public.link_scans sc where sc.link_id = any (v_ids) and sc.scanned_at >= v_prev and sc.scanned_at < v_from),
+    'all_time', (select count(*) from public.link_scans sc where sc.link_id = any (v_ids)),
+    'last_scan', (select max(sc.scanned_at) from public.link_scans sc where sc.link_id = any (v_ids)),
+    'by_day', (
+      select jsonb_agg(jsonb_build_object('d', g.d::date, 'n', coalesce(x.n, 0)) order by g.d)
+      from generate_series(v_today - (v_days - 1), v_today, interval '1 day') g(d)
+      left join (select local_at::date as d, count(*) as n from s group by 1) x on x.d = g.d::date
+    ),
+    'source', jsonb_build_object('qr', (select count(*) from s where source = 'qr'), 'nfc', (select count(*) from s where source = 'nfc')),
+    'device', jsonb_build_object(
+      'ios', (select count(*) from s where device = 'ios'),
+      'android', (select count(*) from s where device = 'android'),
+      'otro', (select count(*) from s where device = 'otro')
+    ),
+    -- 0 = lunes … 6 = domingo
+    'weekday', (
+      select jsonb_agg(coalesce(x.n, 0) order by w)
+      from generate_series(0, 6) w
+      left join (select (extract(isodow from local_at)::int - 1) as w, count(*) as n from s group by 1) x using (w)
+    ),
+    'hour', (
+      select jsonb_agg(coalesce(x.n, 0) order by h)
+      from generate_series(0, 23) h
+      left join (select extract(hour from local_at)::int as h, count(*) as n from s group by 1) x using (h)
+    ),
+    'places', coalesce((
+      select jsonb_agg(jsonb_build_object('city', city, 'region', region, 'n', n) order by n desc)
+      from (
+        select city, region, count(*) as n from s where city is not null group by city, region order by n desc limit 6
+      ) x
+    ), '[]'),
+    'top_links', coalesce((
+      select jsonb_agg(jsonb_build_object('id', id, 'title', title, 'code', code, 'n', n) order by n desc)
+      from (
+        select l.id, l.title, l.code, count(s.id) as n
+        from public.links l join s on s.link_id = l.id
+        where p_link is null
+        group by l.id order by n desc limit 5
+      ) x
+    ), '[]'),
+    -- Qué botón tocan (solo QR con página de enlaces).
+    'has_page', exists (select 1 from public.links l where l.id = any (v_ids) and l.page is not null),
+    'clicks_total', (select count(*) from c),
+    'clicks', coalesce((
+      select jsonb_agg(jsonb_build_object('label', label, 'kind', kind, 'n', n) order by n desc)
+      from (select label, kind, count(*) as n from c group by label, kind order by n desc limit 8) x
+    ), '[]'),
+    -- Logros (10, 50, 100… escaneos) de los últimos 30 días.
+    'milestones', coalesce((
+      select jsonb_agg(jsonb_build_object('title', x.title, 'milestone', x.milestone, 'at', x.reached_at) order by x.reached_at desc, x.milestone desc)
+      from (
+        select distinct on (m.link_id) l.title, m.milestone, m.reached_at
+        from public.link_milestones m join public.links l on l.id = m.link_id
+        where m.link_id = any (v_ids) and m.reached_at >= now() - interval '30 days'
+        order by m.link_id, m.milestone desc
+      ) x
+    ), '[]')
+  ) into v_out;
+  return v_out;
+end;
+$$;
+revoke all on function public.scan_stats(uuid, int) from public, anon;
+grant execute on function public.scan_stats(uuid, int) to authenticated;
+
+-- Filas para la descarga en Excel (escaneos y toques de botones), máximo un año y 50,000 filas.
+drop function if exists public.scan_export(uuid, int);
+create function public.scan_export(p_link uuid default null, p_days int default 30)
+returns table (
+  fecha text, hora text, tipo text, qr text, codigo text, boton text, medio text, celular text, ciudad text, estado text, pais text
+)
+language plpgsql stable security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_admin boolean := public.is_admin();
+  v_days int := least(greatest(coalesce(p_days, 30), 1), 365);
+  v_tz text := 'America/Mexico_City';
+  v_from timestamptz;
+  v_ids uuid[];
+begin
+  if v_uid is null then
+    raise exception 'Inicia sesión para descargar tus estadísticas.' using errcode = 'P0001';
+  end if;
+  if not v_admin and not exists (
+    select 1 from public.subscriptions s join public.plans p on p.id = s.plan_id
+    where s.user_id = v_uid and s.status = 'authorized' and p.stats_export
+  ) then
+    raise exception 'La descarga en Excel viene en el plan Negocio.' using errcode = 'P0001';
+  end if;
+
+  select array_agg(l.id) into v_ids from public.links l
+  where (p_link is null or l.id = p_link)
+    and (case when v_admin then (p_link is not null or l.owner_id is null) else l.owner_id = v_uid end);
+  if p_link is not null and v_ids is null then
+    raise exception 'Ese QR no es tuyo.' using errcode = 'P0001';
+  end if;
+  v_ids := coalesce(v_ids, '{}');
+  v_from := (((now() at time zone v_tz)::date - (v_days - 1))::timestamp) at time zone v_tz;
+
+  return query
+  select
+    to_char(x.at at time zone v_tz, 'YYYY-MM-DD'),
+    to_char(x.at at time zone v_tz, 'HH24:MI'),
+    x.tipo, l.title, l.code, x.boton, x.medio,
+    case x.device when 'ios' then 'iPhone' when 'android' then 'Android' else 'Otro' end,
+    x.city, x.region, x.country
+  from (
+    select sc.link_id, sc.scanned_at as at, 'Escaneo'::text as tipo, null::text as boton,
+      case sc.source when 'nfc' then 'Llavero NFC' else 'Código QR' end as medio, sc.device, sc.city, sc.region, sc.country
+    from public.link_scans sc where sc.link_id = any (v_ids) and sc.scanned_at >= v_from
+    union all
+    select ck.link_id, ck.clicked_at, 'Toque de botón', ck.label, null, ck.device, ck.city, ck.region, ck.country
+    from public.link_clicks ck where ck.link_id = any (v_ids) and ck.clicked_at >= v_from
+  ) x
+  join public.links l on l.id = x.link_id
+  order by x.at desc
+  limit 50000;
+end;
+$$;
+revoke all on function public.scan_export(uuid, int) from public, anon;
+grant execute on function public.scan_export(uuid, int) to authenticated;
+
+-- 12.4 Avisos por correo: resumen semanal (planes de pago) y logros (todos).
+-- Cada cliente los puede apagar desde su cuenta o con el enlace del correo (token).
+create table if not exists public.notify_prefs (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  weekly boolean not null default true,
+  milestones boolean not null default true,
+  token uuid not null default gen_random_uuid() unique,
+  last_weekly_at timestamptz
+);
+alter table public.notify_prefs enable row level security;
+drop policy if exists "notify_prefs_own_select" on public.notify_prefs;
+create policy "notify_prefs_own_select" on public.notify_prefs for select to authenticated using (user_id = auth.uid());
+drop policy if exists "notify_prefs_own_insert" on public.notify_prefs;
+create policy "notify_prefs_own_insert" on public.notify_prefs for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "notify_prefs_own_update" on public.notify_prefs;
+create policy "notify_prefs_own_update" on public.notify_prefs for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.notify_prefs from anon, authenticated;
+grant select on public.notify_prefs to authenticated;
+-- (update incluye user_id porque el «upsert» lo reescribe; la política impide cambiarlo por otro)
+grant insert (user_id, weekly, milestones), update (user_id, weekly, milestones) on public.notify_prefs to authenticated;
+
+-- Logros alcanzados por cada QR. notified_at = ya se mandó el correo (o no hacía falta).
+create table if not exists public.link_milestones (
+  link_id uuid not null references public.links (id) on delete cascade,
+  milestone int not null,
+  reached_at timestamptz not null default now(),
+  notified_at timestamptz,
+  primary key (link_id, milestone)
+);
+alter table public.link_milestones enable row level security;
+revoke all on public.link_milestones from anon, authenticated;
+
+-- Registra los logros nuevos y devuelve los que hay que avisar por correo (el más alto de cada QR).
+-- Solo la usa el servidor (aviso diario).
+create or replace function public.collect_milestones()
+returns table (link_id uuid, milestone int, title text, code text, email text, token uuid, paid boolean)
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+begin
+  insert into public.link_milestones (link_id, milestone)
+  select t.link_id, m
+  from (select sc.link_id, count(*) as n from public.link_scans sc
+        join public.links l on l.id = sc.link_id where l.owner_id is not null group by sc.link_id) t
+  cross join unnest(array[10, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]) m
+  where t.n >= m
+  on conflict do nothing;
+
+  -- Cada dueño con logros pendientes tiene sus preferencias (y su token para darse de baja).
+  insert into public.notify_prefs (user_id)
+  select distinct l.owner_id from public.link_milestones m join public.links l on l.id = m.link_id
+  where m.notified_at is null
+  on conflict do nothing;
+  -- Quien apagó estos avisos: se marcan como avisados para no mandarlos después.
+  update public.link_milestones m set notified_at = now()
+  from public.links l join public.notify_prefs np on np.user_id = l.owner_id
+  where l.id = m.link_id and m.notified_at is null and not np.milestones;
+
+  return query
+  with pending as (
+    select distinct on (m.link_id) m.link_id, m.milestone
+    from public.link_milestones m where m.notified_at is null
+    order by m.link_id, m.milestone desc
+  )
+  select p.link_id, p.milestone, l.title, l.code, u.email::text, np.token,
+    exists (select 1 from public.subscriptions s where s.user_id = l.owner_id and s.status = 'authorized')
+  from pending p
+  join public.links l on l.id = p.link_id
+  join auth.users u on u.id = l.owner_id
+  join public.notify_prefs np on np.user_id = l.owner_id
+  where np.milestones and u.email is not null;
+end;
+$$;
+
+-- Marca como avisados todos los logros pendientes de esos QR (también los más bajos que no se mandaron).
+create or replace function public.mark_milestones_notified(p_links uuid[])
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  update public.link_milestones set notified_at = now() where link_id = any (p_links) and notified_at is null;
+$$;
+
+-- Clientes con plan de pago que reciben el resumen semanal (no se repite antes de 6 días).
+create or replace function public.weekly_digests()
+returns table (user_id uuid, email text, token uuid, data jsonb)
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_tz text := 'America/Mexico_City';
+  v_today date := (now() at time zone 'America/Mexico_City')::date;
+  v_from timestamptz := ((v_today - 7)::timestamp) at time zone 'America/Mexico_City';
+  v_prev timestamptz := ((v_today - 14)::timestamp) at time zone 'America/Mexico_City';
+  v_to timestamptz := (v_today::timestamp) at time zone 'America/Mexico_City';
+begin
+  -- Todos los clientes con plan tienen sus preferencias (con su token para darse de baja).
+  insert into public.notify_prefs (user_id)
+  select s.user_id from public.subscriptions s where s.status = 'authorized'
+  on conflict do nothing;
+
+  return query
+  with u as (
+    select np.user_id, au.email::text as email, np.token
+    from public.notify_prefs np
+    join auth.users au on au.id = np.user_id
+    join public.subscriptions s on s.user_id = np.user_id and s.status = 'authorized'
+    where np.weekly and au.email is not null
+      and (np.last_weekly_at is null or np.last_weekly_at < now() - interval '6 days')
+  ), w as (
+    select u.user_id,
+      (select count(*) from public.link_scans sc join public.links l on l.id = sc.link_id
+        where l.owner_id = u.user_id and sc.scanned_at >= v_from and sc.scanned_at < v_to) as total,
+      (select count(*) from public.link_scans sc join public.links l on l.id = sc.link_id
+        where l.owner_id = u.user_id and sc.scanned_at >= v_prev and sc.scanned_at < v_from) as prev,
+      (select count(*) from public.link_clicks ck join public.links l on l.id = ck.link_id
+        where l.owner_id = u.user_id and ck.clicked_at >= v_from and ck.clicked_at < v_to) as clicks
+    from u
+  )
+  select u.user_id, u.email, u.token, jsonb_build_object(
+    'total', w.total,
+    'prev', w.prev,
+    'clicks', w.clicks,
+    'top_link', (
+      select jsonb_build_object('title', l.title, 'n', count(*))
+      from public.link_scans sc join public.links l on l.id = sc.link_id
+      where l.owner_id = u.user_id and sc.scanned_at >= v_from and sc.scanned_at < v_to
+      group by l.id, l.title order by count(*) desc limit 1
+    ),
+    'top_place', (
+      select jsonb_build_object('city', sc.city, 'region', sc.region, 'n', count(*))
+      from public.link_scans sc join public.links l on l.id = sc.link_id
+      where l.owner_id = u.user_id and sc.scanned_at >= v_from and sc.scanned_at < v_to and sc.city is not null
+      group by sc.city, sc.region order by count(*) desc limit 1
+    ),
+    'top_button', (
+      select jsonb_build_object('label', ck.label, 'n', count(*))
+      from public.link_clicks ck join public.links l on l.id = ck.link_id
+      where l.owner_id = u.user_id and ck.clicked_at >= v_from and ck.clicked_at < v_to
+      group by ck.label order by count(*) desc limit 1
+    ),
+    'best_day', (
+      select extract(isodow from sc.scanned_at at time zone v_tz)::int - 1
+      from public.link_scans sc join public.links l on l.id = sc.link_id
+      where l.owner_id = u.user_id and sc.scanned_at >= v_from and sc.scanned_at < v_to
+      group by 1 order by count(*) desc limit 1
+    )
+  )
+  from u join w on w.user_id = u.user_id
+  where w.total > 0 or w.prev > 0;
+end;
+$$;
+
+create or replace function public.mark_weekly_sent(p_user uuid)
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  update public.notify_prefs set last_weekly_at = now() where user_id = p_user;
+$$;
+
+-- Darse de baja con el enlace del correo. p_kind: 'weekly', 'milestones' o 'all'.
+create or replace function public.notify_unsubscribe(p_token uuid, p_kind text)
+returns boolean
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+begin
+  update public.notify_prefs set
+    weekly = case when p_kind in ('weekly', 'all') then false else weekly end,
+    milestones = case when p_kind in ('milestones', 'all') then false else milestones end
+  where token = p_token;
+  return found;
+end;
+$$;
+
+revoke all on function public.collect_milestones() from public, anon, authenticated;
+revoke all on function public.mark_milestones_notified(uuid[]) from public, anon, authenticated;
+revoke all on function public.weekly_digests() from public, anon, authenticated;
+revoke all on function public.mark_weekly_sent(uuid) from public, anon, authenticated;
+revoke all on function public.notify_unsubscribe(uuid, text) from public, anon, authenticated;
+grant execute on function public.collect_milestones() to service_role;
+grant execute on function public.mark_milestones_notified(uuid[]) to service_role;
+grant execute on function public.weekly_digests() to service_role;
+grant execute on function public.mark_weekly_sent(uuid) to service_role;
+grant execute on function public.notify_unsubscribe(uuid, text) to service_role;

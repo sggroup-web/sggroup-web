@@ -117,7 +117,7 @@ export function QrPanel({
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setAllStats((v) => !v)} aria-expanded={allStats}>
                 {allStats ? 'Cerrar estadísticas' : '📊 Estadísticas de todos tus QR'}
               </button>
-              {allStats && <ScanStats />}
+              {allStats && <ScanStats onShowPlans={onShowPlans} />}
             </div>
           )
         ))}
@@ -384,7 +384,7 @@ function QrItem({
         </button>
       </div>
 
-      {showStats && !free && <ScanStats linkId={link.id} />}
+      {showStats && !free && <ScanStats linkId={link.id} onShowPlans={onShowPlans} />}
 
       {editing && (
         <form className="account-qr__edit" onSubmit={save} noValidate>

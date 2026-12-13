@@ -212,3 +212,10 @@
 .stats-lock ul {
   list-style: disc;
 }
+.stats__party {
+  margin: 0;
+  background: var(--yellow-soft);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+}
