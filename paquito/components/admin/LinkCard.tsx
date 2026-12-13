@@ -123,7 +123,7 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
                   )}
                 </dd>
               </div>
-              {link.self_service && link.pin && (
+              {link.pin && (
                 <div>
                   <dt>PIN del cliente</dt>
                   <dd className="link-card__copy">

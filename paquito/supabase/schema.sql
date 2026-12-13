@@ -634,7 +634,7 @@ revoke all on function public.link_page_allowed(uuid, boolean, boolean) from pub
 revoke all on function public.enforce_link_page() from public, anon, authenticated;
 alter table public.links drop constraint if exists links_owner_plain;
 alter table public.links add constraint links_owner_plain check (
-  owner_id is null or (not self_service and batch is null and pin is null and (destination is not null or page is not null))
+  owner_id is null or (not self_service and batch is null and (destination is not null or page is not null))
 );
 
 drop policy if exists "links_owner_select" on public.links;
@@ -646,9 +646,8 @@ create policy "links_owner_insert" on public.links
 drop policy if exists "links_owner_update" on public.links;
 create policy "links_owner_update" on public.links
   for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+-- (Los clientes no borran QR directo: ver sección 13, «Borrar un QR con su PIN».)
 drop policy if exists "links_owner_delete" on public.links;
-create policy "links_owner_delete" on public.links
-  for delete to authenticated using (owner_id = auth.uid());
 
 drop policy if exists "link_scans_owner_select" on public.link_scans;
 create policy "link_scans_owner_select" on public.link_scans
@@ -1577,3 +1576,75 @@ grant execute on function public.mark_milestones_notified(uuid[]) to service_rol
 grant execute on function public.weekly_digests() to service_role;
 grant execute on function public.mark_weekly_sent(uuid) to service_role;
 grant execute on function public.notify_unsubscribe(uuid, text) to service_role;
+
+
+
+-- 13. BORRAR UN QR CON SU PIN ---------------------------------------------------------
+-- Cada QR de un cliente tiene su PIN de 8 letras y números (como los llaveros). Lo ve en su cuenta y,
+-- para borrar ese QR, tiene que escribirlo: así nadie lo borra por un toque accidental.
+-- En el plan gratis los QR no se pueden borrar (así no se cambian por otros nuevos).
+-- (El PIN de estos QR no abre el editor de llaveros: self_link_check solo acepta llaveros.)
+
+-- El PIN lo pone la base de datos al crear el QR y el cliente no lo puede cambiar.
+create or replace function public.enforce_owner_pin()
+returns trigger
+language plpgsql security definer
+set search_path = ''
+as $$
+begin
+  if new.owner_id is null then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    new.pin := public.random_pin();
+  -- Un cliente (sesión con usuario) no puede cambiarlo; el administrador y el servidor sí.
+  elsif new.pin is distinct from old.pin and auth.uid() is not null and not public.is_admin() then
+    new.pin := old.pin;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists links_owner_pin on public.links;
+create trigger links_owner_pin
+  before insert or update on public.links
+  for each row execute function public.enforce_owner_pin();
+revoke all on function public.enforce_owner_pin() from public, anon, authenticated;
+
+-- QR de clientes que ya existían: les damos su PIN.
+update public.links set pin = public.random_pin() where owner_id is not null and pin is null;
+
+-- Los clientes ya no borran directo: solo con link_delete (PIN correcto y plan de pago).
+drop policy if exists "links_owner_delete" on public.links;
+
+-- Borra un QR propio si el PIN coincide. Después de 8 intentos fallidos en 15 minutos se bloquea un rato.
+drop function if exists public.link_delete(uuid, text);
+create function public.link_delete(p_link uuid, p_pin text)
+returns text
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  l public.links%rowtype;
+  v_pin text := upper(regexp_replace(coalesce(p_pin, ''), '[^0-9A-Za-z]', '', 'g'));
+begin
+  select * into l from public.links where id = p_link and owner_id = auth.uid();
+  if not found then
+    raise exception 'Ese QR no es tuyo.' using errcode = 'P0001';
+  end if;
+  if not exists (select 1 from public.subscriptions where user_id = auth.uid() and status = 'authorized') then
+    raise exception 'En el plan gratis tus QR no se pueden borrar. Puedes cambiar a dónde llevan cuando quieras.' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.link_pin_failures f
+      where f.link_id = l.id and f.failed_at > now() - interval '15 minutes') >= 8 then
+    return 'locked';
+  end if;
+  if l.pin is distinct from v_pin then
+    insert into public.link_pin_failures (link_id) values (l.id);
+    return 'wrong_pin';
+  end if;
+  delete from public.links where id = l.id;
+  return 'ok';
+end;
+$$;
+revoke all on function public.link_delete(uuid, text) from public, anon;
+grant execute on function public.link_delete(uuid, text) to authenticated;

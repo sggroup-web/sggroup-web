@@ -229,7 +229,8 @@ function Terms() {
       <ul>
         <li>
           Toda cuenta incluye {FREE_QR_LIMIT} QR gratis con un destino cada uno, sin tarjeta y sin fecha de vencimiento. Podemos cambiar o retirar el
-          plan gratis avisando con anticipación.
+          plan gratis avisando con anticipación. En el plan gratis los QR no se pueden borrar ni cambiar por otros nuevos; sí puedes cambiar a
+          dónde llevan cuando quieras. En los planes de pago, para borrar un QR hay que escribir su PIN.
         </li>
         <li>
           Precios en pesos mexicanos ({prices}). Eliges pagar cada mes o una vez al año; el cobro se repite automáticamente en la tarjeta o cuenta que

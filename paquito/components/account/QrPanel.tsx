@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
-import { CODE_PATTERN, shortUrl, slugifyCode, type LinkRow, type LinkStats } from '@/lib/links';
+import { CODE_PATTERN, formatPin, normalizePin, shortUrl, slugifyCode, type LinkRow, type LinkStats } from '@/lib/links';
 import { buildTarget, describeTarget, parseTarget, type TargetDraft } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import { DestinationFields, prettyUrl } from '@/components/selfservice/DestinationFields';
@@ -88,13 +88,22 @@ export function QrPanel({
           {creating ? 'Cancelar' : '+ Nuevo QR'}
         </button>
       </div>
-      {full && (
+      {free ? (
         <p className="myqr__muted myqr__small">
-          {free ? `Tu plan gratis incluye ${limit} QR.` : 'Llegaste al límite de tu plan.'}{' '}
+          Tu plan gratis incluye {limit} QR. No se pueden borrar ni cambiar por otros nuevos, pero puedes cambiar a dónde llevan cuando quieras.{' '}
           <button type="button" className="account__link" onClick={onShowPlans}>
-            {free ? 'Ver planes para crear más' : 'Cambia de plan para crear más'}
+            Ver planes para crear más
           </button>
         </p>
+      ) : (
+        full && (
+          <p className="myqr__muted myqr__small">
+            Llegaste al límite de tu plan.{' '}
+            <button type="button" className="account__link" onClick={onShowPlans}>
+              Cambia de plan para crear más
+            </button>
+          </p>
+        )
       )}
 
       {creating && (
@@ -249,6 +258,9 @@ function QrItem({
   const id = useId();
   const [editing, setEditing] = useState(false);
   const [showStats, setShowStats] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [pin, setPin] = useState('');
+  const [deleteError, setDeleteError] = useState('');
   const [title, setTitle] = useState(link.title);
   const [draft, setDraft] = useState<TargetDraft>(() => parseTarget(link.destination, link.page));
   const [error, setError] = useState('');
@@ -287,12 +299,18 @@ function QrItem({
     await onChanged();
   };
 
-  const remove = async () => {
-    if (!confirm(`¿Borrar “${link.title}”? Si ya lo imprimiste, ese QR dejará de funcionar.`)) return;
+  // Borrar pide el PIN de este QR: así no se borra por un toque accidental.
+  const remove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (normalizePin(pin).length !== 8) return setDeleteError('Escribe el PIN completo: son 8 letras y números.');
     setBusy(true);
-    const { error } = await supabase.from('links').delete().eq('id', link.id);
+    setDeleteError('');
+    const { data, error } = await supabase.rpc('link_delete', { p_link: link.id, p_pin: pin });
     setBusy(false);
-    if (error) return setError(dbMessage(error));
+    if (error) return setDeleteError(dbMessage(error));
+    if (data === 'wrong_pin') return setDeleteError('El PIN no coincide. Revísalo y vuelve a escribirlo.');
+    if (data === 'locked') return setDeleteError('Demasiados intentos. Espera 15 minutos y vuelve a intentarlo.');
+    if (data !== 'ok') return setDeleteError('No pudimos borrarlo. Intenta de nuevo.');
     await onChanged();
   };
 
@@ -318,6 +336,11 @@ function QrItem({
             Lleva a: <strong>{describeTarget(link.destination, link.page)}</strong>
           </p>
           <p className="myqr__muted myqr__small account-qr__url">{prettyUrl(url)}</p>
+          {!free && link.pin && (
+            <p className="myqr__muted myqr__small">
+              PIN para borrarlo: <strong className="account-qr__pin">{formatPin(link.pin)}</strong>
+            </p>
+          )}
           {!free && (
             <p className="myqr__muted myqr__small">
               {link.stats?.total ?? 0} escaneos
@@ -379,10 +402,52 @@ function QrItem({
         <button type="button" className="btn btn--ghost btn--sm" onClick={toggle} disabled={busy}>
           {link.active ? 'Pausar' : 'Activar'}
         </button>
-        <button type="button" className="btn btn--ghost btn--sm account__danger" onClick={remove} disabled={busy}>
-          Borrar
-        </button>
+        {!free && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm account__danger"
+            onClick={() => {
+              setDeleting((v) => !v);
+              setPin('');
+              setDeleteError('');
+            }}
+            aria-expanded={deleting}
+          >
+            {deleting ? 'No borrar' : 'Borrar'}
+          </button>
+        )}
       </div>
+
+      {deleting && !free && (
+        <form className="account-qr__delete" onSubmit={remove} noValidate>
+          <p>
+            <strong>¿Seguro que quieres borrar “{link.title}”?</strong> Si ya lo imprimiste, ese QR dejará de funcionar y no se puede recuperar.
+          </p>
+          <div className="field">
+            <label htmlFor={`${id}-pin`}>Escribe el PIN de este QR para confirmar (está arriba, junto a su nombre)</label>
+            <input
+              id={`${id}-pin`}
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="Ej. K7M2-QA9P"
+              maxLength={12}
+            />
+          </div>
+          {deleteError && (
+            <p className="myqr-error" role="alert">
+              {deleteError}
+            </p>
+          )}
+          <div className="account__row">
+            <button type="submit" className="btn btn--sm account__danger-solid" disabled={busy}>
+              {busy ? 'Borrando…' : 'Borrar QR para siempre'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {showStats && !free && <ScanStats linkId={link.id} onShowPlans={onShowPlans} />}
 
