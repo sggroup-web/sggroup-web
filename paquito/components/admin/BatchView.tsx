@@ -50,6 +50,23 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
     await onChanged();
   };
 
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMsg, setResetMsg] = useState('');
+  /** Borra los escaneos de prueba de todo el lote para entregarlos en 0. */
+  const resetBatchScans = async () => {
+    const ok = window.confirm(
+      `¿Poner en 0 los escaneos de los ${links.length} códigos del lote “${batch}”?\n\nSe borran sus escaneos, toques de botones y estadísticas. Úsalo para quitar tus pruebas antes de entregarlos. No se puede deshacer.`,
+    );
+    if (!ok) return;
+    setResetBusy(true);
+    setResetMsg('');
+    const { data, error } = await getBrowserSupabase()!.rpc('admin_reset_scans', { p_links: links.map((l) => l.id) });
+    setResetBusy(false);
+    if (error) return setResetMsg(friendlyError(error));
+    setResetMsg(`Listo: se borraron ${data ?? 0} escaneos. El lote quedó en 0.`);
+    await onChanged();
+  };
+
   const stats = useMemo(
     () => ({
       configured: links.filter(hasTarget).length,
@@ -104,8 +121,18 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
           <a className="btn btn--ghost btn--sm" href={`/admin/tarjetas?lote=${encodeURIComponent(batch)}`} target="_blank" rel="noopener">
             Imprimir tarjetitas
           </a>
+          {stats.scans > 0 && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={resetBatchScans} disabled={resetBusy}>
+              Poner escaneos en 0
+            </button>
+          )}
         </div>
       </header>
+      {resetMsg && (
+        <p className={resetMsg.startsWith('Listo') ? 'admin__muted' : 'admin-error'} role="status">
+          {resetMsg}
+        </p>
+      )}
 
       <BatchDomain batch={batch} onDomain={onDomain} />
 

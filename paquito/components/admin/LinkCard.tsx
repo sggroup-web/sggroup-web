@@ -63,6 +63,19 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
     await onChanged();
   };
 
+  const resetScans = async () => {
+    const ok = window.confirm(
+      `¿Poner en 0 los escaneos de “${link.title}”?\n\nSe borran sus escaneos, los toques de botones y sus estadísticas. Úsalo para quitar tus pruebas antes de entregarlo. No se puede deshacer.`,
+    );
+    if (!ok) return;
+    setBusy(true);
+    const { error } = await supabase.rpc('admin_reset_scans', { p_links: [link.id] });
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    setShowStats(false);
+    await onChanged();
+  };
+
   const file = `paquito-${link.code}`;
   const downloadSvg3d = () =>
     downloadBlob(new Blob([buildQrSvg(qrUrl, { background: false })], { type: 'image/svg+xml' }), `${file}-qr-impresion-3d.svg`);
@@ -176,6 +189,13 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
                   {showStats ? 'Cerrar estadísticas' : '📊 Estadísticas'}
                 </button>
               </li>
+              {(s?.total ?? 0) > 0 && (
+                <li>
+                  <button type="button" className="chip" onClick={resetScans} disabled={busy}>
+                    Poner en 0
+                  </button>
+                </li>
+              )}
             </ul>
             {showStats && <ScanStats linkId={link.id} />}
 

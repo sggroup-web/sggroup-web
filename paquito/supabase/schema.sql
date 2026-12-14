@@ -1713,3 +1713,26 @@ revoke all on function public.mark_grace_notified(uuid) from public, anon, authe
 grant execute on function public.pending_grace_notices() to service_role;
 grant execute on function public.mark_grace_notified(uuid) to service_role;
 
+-- 15. REINICIAR ESCANEOS (solo administrador) -------------------------------------
+-- Para borrar los escaneos de prueba antes de entregar los llaveros: borra escaneos, toques de botones y logros
+-- de esos QR, así el cliente empieza en 0. Devuelve cuántos escaneos se borraron.
+create or replace function public.admin_reset_scans(p_links uuid[])
+returns int
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  n int;
+begin
+  if not public.is_admin() then
+    raise exception 'Solo el administrador puede reiniciar escaneos.';
+  end if;
+  delete from public.link_clicks where link_id = any (p_links);
+  delete from public.link_milestones where link_id = any (p_links);
+  delete from public.link_scans where link_id = any (p_links);
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function public.admin_reset_scans(uuid[]) from public, anon;
+grant execute on function public.admin_reset_scans(uuid[]) to authenticated;
