@@ -11,7 +11,7 @@ import { SITE, waLink } from '@/lib/site';
 import { ScanStats, StatsLock } from './ScanStats';
 
 const SESSION = { kind: 'session' } as const;
-const PAGE_NOTE = '¿Quieres una página con varios botones, tu logo y portada? Viene en los planes Negocio y Marca propia.';
+const PAGE_NOTE = '¿Quieres una página con varios botones, tu logo y portada? Viene desde el plan Básico.';
 
 export type CustomerLink = LinkRow & { stats: LinkStats | null };
 
@@ -458,7 +458,13 @@ function QrItem({
             <input id={`${id}-title`} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
           </div>
           <UploadAuthContext.Provider value={SESSION}>
-            <DestinationFields draft={draft} onChange={(p) => setDraft((d) => ({ ...d, ...p }))} allowPage={allowPage} pageNote={PAGE_NOTE} />
+            <DestinationFields
+              draft={draft}
+              onChange={(p) => setDraft((d) => ({ ...d, ...p }))}
+              allowPage={allowPage}
+              pageNote={PAGE_NOTE}
+              pageKept
+            />
           </UploadAuthContext.Provider>
           <button type="submit" className="btn btn--primary btn--block" disabled={busy}>
             {busy ? 'Guardando…' : 'Guardar cambios'}

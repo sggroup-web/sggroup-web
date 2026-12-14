@@ -752,7 +752,9 @@ begin
     -- (si tenía página y ya no se le permite, también se manda a configurarlo de nuevo)
     v_active and l.self_service and l.destination is null
       and (l.page is null or not public.link_page_allowed(l.owner_id, l.self_service, l.allow_page)),
-    case when v_active and public.link_page_allowed(l.owner_id, l.self_service, l.allow_page) then l.page end;
+    -- QR de clientes: si ya tenía página (solo se crea con plan), se sigue mostrando aunque deje de pagar,
+    -- mientras ese QR siga funcionando (los primeros 2 del plan gratis).
+    case when v_active and (l.owner_id is not null or public.link_page_allowed(l.owner_id, l.self_service, l.allow_page)) then l.page end;
 end;
 $$;
 
@@ -761,6 +763,9 @@ $$;
 drop function if exists public.mp_sync_subscription(uuid, text, text, text, timestamptz);
 drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz);
 drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz, text);
+-- Días de gracia: si un cobro falla, el plan sigue completo hasta grace_until (7 días) para que actualice su tarjeta.
+alter table public.subscriptions add column if not exists grace_until timestamptz;
+
 drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz, text, boolean);
 create function public.sync_subscription(
   p_user uuid, p_plan text, p_provider text, p_external text, p_status text, p_next timestamptz, p_period text default 'month',
@@ -778,6 +783,7 @@ declare
     when p_status = 'cancelled' then 'cancelled'
     else 'pending' end;
   v_period text := case when p_period = 'year' then 'year' else 'month' end;
+  v_grace timestamptz;
 begin
   if p_provider not in ('stripe', 'mercadopago') or coalesce(p_external, '') = '' then
     raise exception 'Proveedor o id inválido';
@@ -798,9 +804,20 @@ begin
 
   -- Aviso de la misma suscripción: solo se actualiza su estado.
   if cur.provider is not distinct from p_provider and cur.external_id is not distinct from p_external then
+    -- Cobro fallido de un plan activo: 7 días de gracia con el plan completo (cuentan desde el primer fallo).
+    if v_status = 'paused' and (cur.status = 'authorized' or cur.grace_until is not null) then
+      v_grace := coalesce(cur.grace_until, now() + interval '7 days');
+      if v_grace > now() then
+        v_status := 'authorized';
+      end if;
+    elsif v_status = 'paused' then
+      v_grace := cur.grace_until;
+    end if;
+    -- Pagó (o se canceló): ya no hay gracia.
     update public.subscriptions
       set plan_id = p_plan, status = v_status, next_payment_at = p_next, period = v_period,
-          cancel_at_period_end = coalesce(p_cancel_end, false)
+          cancel_at_period_end = coalesce(p_cancel_end, false),
+          grace_until = case when p_status = 'paused' then v_grace else null end
       where user_id = p_user;
     return;
   end if;
@@ -810,7 +827,7 @@ begin
   if v_status = 'authorized' or cur.status not in ('authorized', 'paused') then
     update public.subscriptions
       set plan_id = p_plan, status = v_status, provider = p_provider, external_id = p_external, next_payment_at = p_next,
-          period = v_period, cancel_at_period_end = coalesce(p_cancel_end, false)
+          period = v_period, cancel_at_period_end = coalesce(p_cancel_end, false), grace_until = null
       where user_id = p_user;
     if cur.status in ('authorized', 'paused') and cur.external_id is not null then
       return query select cur.provider, cur.external_id;
@@ -1183,7 +1200,7 @@ begin
     and l.blocked_at is null
     and ((l.owner_id is null and not l.self_service) or public.link_block_reason(l.destination, l.page) is null)
     and l.page is not null
-    and public.link_page_allowed(l.owner_id, l.self_service, l.allow_page)
+    and (l.owner_id is not null or public.link_page_allowed(l.owner_id, l.self_service, l.allow_page))
   ) then
     return null;
   end if;
@@ -1648,3 +1665,23 @@ end;
 $$;
 revoke all on function public.link_delete(uuid, text) from public, anon;
 grant execute on function public.link_delete(uuid, text) to authenticated;
+
+
+-- 14. FIN DE LOS DÍAS DE GRACIA -------------------------------------------------------
+-- Lo llama el aviso diario: a quien se le acabaron los 7 días sin pagar, su plan queda en pausa
+-- (funcionan sus 2 primeros QR, como en el plan gratis). Si paga después, todo vuelve solo.
+create or replace function public.expire_grace()
+returns int
+language sql volatile security definer
+set search_path = ''
+as $$
+  with x as (
+    update public.subscriptions set status = 'paused'
+    where status = 'authorized' and grace_until is not null and grace_until <= now()
+    returning 1
+  )
+  select count(*)::int from x;
+$$;
+revoke all on function public.expire_grace() from public, anon, authenticated;
+grant execute on function public.expire_grace() to service_role;
+

@@ -3,7 +3,7 @@ import { getServiceSupabase } from '@/lib/supabase-server';
 import { isEmailConfigured, sendEmail } from '@/lib/email';
 import { milestoneEmail, weeklyEmail, type WeeklyData } from '@/lib/notify';
 
-// Aviso diario (Vercel Cron, ver vercel.json): correos de logros y, los lunes, el resumen semanal.
+// Aviso diario (Vercel Cron, ver vercel.json): termina los días de gracia vencidos, manda correos de logros y, los lunes, el resumen semanal.
 // Solo responde a Vercel: pide la variable CRON_SECRET (Vercel la manda como "Authorization: Bearer …").
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -13,11 +13,17 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'no autorizado' }, { status: 401 });
   }
-  if (!isEmailConfigured()) return NextResponse.json({ error: 'Falta RESEND_API_KEY' }, { status: 503 });
   const db = getServiceSupabase();
   if (!db) return NextResponse.json({ error: 'Falta SUPABASE_SECRET_KEY' }, { status: 503 });
 
-  const out = { milestones: 0, weekly: 0, errors: 0 };
+  const out = { milestones: 0, weekly: 0, errors: 0, grace_ended: 0 };
+
+  // 0) Se acabaron los 7 días de gracia sin pagar: el plan queda en pausa (siguen sus 2 primeros QR).
+  const { data: ended, error: gErr } = await db.rpc('expire_grace');
+  if (gErr) console.error('expire_grace', gErr.message);
+  out.grace_ended = typeof ended === 'number' ? ended : 0;
+
+  if (!isEmailConfigured()) return NextResponse.json({ ...out, error: 'Falta RESEND_API_KEY' }, { status: 503 });
 
   // 1) Logros: el más alto nuevo de cada QR.
   const { data: ms, error: msErr } = await db.rpc('collect_milestones');

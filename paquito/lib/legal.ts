@@ -9,5 +9,5 @@ export const LEGAL = {
   /** Correo para solicitudes de privacidad (derechos ARCO). Si es null se usa WhatsApp. */
   correo: 'fsanchezg@sggroupsolutions.com' as string | null,
   /** Fecha de la última actualización de los textos. */
-  actualizado: '13 de diciembre de 2026',
+  actualizado: '14 de diciembre de 2026',
 };

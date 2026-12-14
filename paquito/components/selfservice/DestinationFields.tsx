@@ -35,6 +35,7 @@ export function DestinationFields({
   onChange,
   allowPage,
   pageNote,
+  pageKept = false,
 }: {
   draft: TargetDraft;
   onChange: (patch: Partial<TargetDraft>) => void;
@@ -42,6 +43,8 @@ export function DestinationFields({
   allowPage: boolean;
   /** Texto que se muestra cuando no está permitido (p. ej. en qué planes viene). */
   pageNote?: React.ReactNode;
+  /** QR de cliente sin plan: su página se sigue mostrando, pero ya no la puede cambiar. */
+  pageKept?: boolean;
 }) {
   // Si ya tenía página y dejó de estar permitida, se sigue mostrando para que pueda cambiarla.
   const showPage = allowPage || draft.kind === 'page';
@@ -72,7 +75,9 @@ export function DestinationFields({
 
       {!allowPage && draft.kind === 'page' && (
         <p className="myqr-error" role="status">
-          Este QR ya no incluye la página con varios botones, así que por ahora no se muestra. Elige un solo destino o escríbenos.
+          {pageKept
+            ? 'Tu página con varios botones se sigue mostrando, pero para cambiarla necesitas un plan. También puedes elegir un solo destino.'
+            : 'Este QR ya no incluye la página con varios botones, así que por ahora no se muestra. Elige un solo destino o escríbenos.'}
         </p>
       )}
       {!allowPage && draft.kind !== 'page' && pageNote && <p className="field__hint">{pageNote}</p>}

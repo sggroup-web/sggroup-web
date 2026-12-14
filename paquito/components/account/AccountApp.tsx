@@ -36,6 +36,8 @@ export type Subscription = {
   period: Period;
   /** Pidió cancelar: sigue activo hasta next_payment_at y ya no se cobra. */
   cancel_at_period_end: boolean;
+  /** No se pudo cobrar: el plan sigue completo hasta esta fecha (días de gracia). */
+  grace_until: string | null;
 };
 
 const PLAN_KEY = 'paquito-plan-elegido';
@@ -307,7 +309,7 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
     const [s, l, st, d] = await Promise.all([
       supabase
         .from('subscriptions')
-        .select('plan_id, status, provider, next_payment_at, period, cancel_at_period_end')
+        .select('plan_id, status, provider, next_payment_at, period, cancel_at_period_end, grace_until')
         .eq('user_id', uid)
         .maybeSingle(),
       supabase.from('links').select('*').eq('owner_id', uid).order('created_at', { ascending: false }),
@@ -454,6 +456,16 @@ function PlanStatus({
           <h2 id="plan-title">
             {plan.name} <span className="account-plan__state account-plan__state--ok">Activo</span>
           </h2>
+          {sub!.grace_until && (
+            <p className="account-plan__grace" role="alert">
+              <strong>No pudimos cobrar tu plan.</strong> Tus QR siguen funcionando hasta el{' '}
+              {new Date(sub!.grace_until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.{' '}
+              {sub!.provider === 'stripe'
+                ? 'Actualiza tu tarjeta antes de esa fecha para no perder nada.'
+                : 'Revisa tu forma de pago antes de esa fecha para no perder nada.'}{' '}
+              Si no, solo seguirán funcionando tus {FREE_QR_LIMIT} primeros QR.
+            </p>
+          )}
           <dl className="myqr-now">
             <div>
               <dt>Códigos QR</dt>
@@ -534,14 +546,27 @@ function PlanStatus({
           ) : sub && plan ? (
             <p className="myqr__muted">
               Tu plan {plan.name} está {sub.status === 'paused' ? 'en pausa (no se pudo cobrar)' : 'cancelado'}: solo funcionan tus {FREE_QR_LIMIT}{' '}
-              primeros QR. Elige un plan para volver a activar todos.
+              primeros QR.{' '}
+              {sub.status === 'paused' && sub.provider === 'stripe'
+                ? 'Actualiza tu tarjeta y todos tus QR vuelven a funcionar en cuanto pase el cobro.'
+                : 'Elige un plan para volver a activar todos.'}
             </p>
           ) : (
             <p className="myqr__muted">Un destino por QR. ¿Necesitas más QR, una página con varios botones o tu propio dominio? Elige un plan.</p>
           )}
           {!waiting && (
             <div className="account__row">
-              <button type="button" className="btn btn--primary btn--sm" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+              {sub?.status === 'paused' && sub.provider === 'stripe' && (
+                <button type="button" className="btn btn--primary btn--sm" onClick={changeCard} disabled={busy}>
+                  Actualizar mi tarjeta
+                </button>
+              )}
+              <button
+                type="button"
+                className={`btn ${sub?.status === 'paused' && sub.provider === 'stripe' ? 'btn--ghost' : 'btn--primary'} btn--sm`}
+                onClick={() => setPicking((v) => !v)}
+                aria-expanded={picking}
+              >
                 {picking ? 'Cerrar planes' : 'Ver planes'}
               </button>
             </div>

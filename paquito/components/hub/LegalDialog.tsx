@@ -229,8 +229,8 @@ function Terms() {
       <ul>
         <li>
           Toda cuenta incluye {FREE_QR_LIMIT} QR gratis con un destino cada uno, sin tarjeta y sin fecha de vencimiento. Podemos cambiar o retirar el
-          plan gratis avisando con anticipación. En el plan gratis los QR no se pueden borrar ni cambiar por otros nuevos; sí puedes cambiar a
-          dónde llevan cuando quieras. En los planes de pago, para borrar un QR hay que escribir su PIN.
+          plan gratis avisando con anticipación. En el plan gratis los QR no se pueden borrar ni cambiar por otros nuevos; sí puedes cambiar a dónde
+          llevan cuando quieras. En los planes de pago, para borrar un QR hay que escribir su PIN.
         </li>
         <li>
           Precios en pesos mexicanos ({prices}). Eliges pagar cada mes o una vez al año; el cobro se repite automáticamente en la tarjeta o cuenta que
@@ -241,8 +241,9 @@ function Terms() {
           final del periodo pagado.
         </li>
         <li>
-          Si cancelas o un pago no pasa, solo siguen funcionando tus primeros {FREE_QR_LIMIT} QR (los del plan gratis); los demás se detienen hasta
-          que reactives un plan. Tus QR no se borran: al reactivar vuelven a funcionar igual.
+          Si un pago no pasa, tu plan sigue completo 7 días para que actualices tu forma de pago. Si después de esos días no se pudo cobrar, o si
+          cancelas y termina lo que pagaste, solo siguen funcionando tus primeros {FREE_QR_LIMIT} QR (los del plan gratis), con su página de botones
+          si ya la tenían; los demás se detienen hasta que reactives un plan. Tus QR no se borran: al reactivar vuelven a funcionar igual.
         </li>
         <li>
           Promoción de bienvenida: el primer cobro de un plan mensual pagado con tarjeta lleva {FIRST_MONTH_OFF}% de descuento, solo para cuentas que
