@@ -1430,6 +1430,7 @@ revoke all on public.notify_prefs from anon, authenticated;
 grant select on public.notify_prefs to authenticated;
 -- (update incluye user_id porque el «upsert» lo reescribe; la política impide cambiarlo por otro)
 grant insert (user_id, weekly, milestones), update (user_id, weekly, milestones) on public.notify_prefs to authenticated;
+grant select, insert, update on public.notify_prefs to service_role;
 
 -- Logros alcanzados por cada QR. notified_at = ya se mandó el correo (o no hacía falta).
 create table if not exists public.link_milestones (
