@@ -1,6 +1,7 @@
 import { getServiceSupabase } from './supabase-server';
 import { cancelPreapproval, isMercadoPagoConfigured } from './mercadopago';
 import { cancelSubscription, isStripeConfigured } from './stripe';
+import { sendGraceNotices } from './billing-emails';
 
 // Lo común a Stripe y Mercado Pago. SOLO SERVIDOR.
 export type Provider = 'stripe' | 'mercadopago';
@@ -46,4 +47,6 @@ export async function syncSubscription(input: {
   if (old?.old_external && !(old.old_provider === input.provider && old.old_external === input.externalId)) {
     await cancelExternal(old.old_provider, old.old_external).catch((e) => console.error('cancelar suscripción anterior', e));
   }
+  // Cobro fallido: si acaban de empezar sus días de gracia, le avisamos por correo.
+  if (input.status === 'paused') await sendGraceNotices(db).catch((e) => console.error('aviso de cobro fallido', e));
 }

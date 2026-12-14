@@ -765,6 +765,8 @@ drop function if exists public.sync_subscription(uuid, text, text, text, text, t
 drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz, text);
 -- Días de gracia: si un cobro falla, el plan sigue completo hasta grace_until (7 días) para que actualice su tarjeta.
 alter table public.subscriptions add column if not exists grace_until timestamptz;
+-- Cuándo le mandamos el correo de «no pudimos cobrar» (uno por cada vez que empiezan los días de gracia).
+alter table public.subscriptions add column if not exists grace_notified_at timestamptz;
 
 drop function if exists public.sync_subscription(uuid, text, text, text, text, timestamptz, text, boolean);
 create function public.sync_subscription(
@@ -817,7 +819,8 @@ begin
     update public.subscriptions
       set plan_id = p_plan, status = v_status, next_payment_at = p_next, period = v_period,
           cancel_at_period_end = coalesce(p_cancel_end, false),
-          grace_until = case when p_status = 'paused' then v_grace else null end
+          grace_until = case when p_status = 'paused' then v_grace else null end,
+          grace_notified_at = case when p_status = 'paused' then cur.grace_notified_at else null end
       where user_id = p_user;
     return;
   end if;
@@ -827,7 +830,7 @@ begin
   if v_status = 'authorized' or cur.status not in ('authorized', 'paused') then
     update public.subscriptions
       set plan_id = p_plan, status = v_status, provider = p_provider, external_id = p_external, next_payment_at = p_next,
-          period = v_period, cancel_at_period_end = coalesce(p_cancel_end, false), grace_until = null
+          period = v_period, cancel_at_period_end = coalesce(p_cancel_end, false), grace_until = null, grace_notified_at = null
       where user_id = p_user;
     if cur.status in ('authorized', 'paused') and cur.external_id is not null then
       return query select cur.provider, cur.external_id;
@@ -1684,4 +1687,28 @@ as $$
 $$;
 revoke all on function public.expire_grace() from public, anon, authenticated;
 grant execute on function public.expire_grace() to service_role;
+
+-- Correo de «no pudimos cobrar»: clientes en días de gracia a los que todavía no se les avisa (solo el servidor).
+create or replace function public.pending_grace_notices()
+returns table (user_id uuid, email text, plan_name text, grace_until timestamptz, provider text)
+language sql volatile security definer
+set search_path = ''
+as $$
+  select s.user_id, u.email::text, p.name, s.grace_until, s.provider
+  from public.subscriptions s
+  join auth.users u on u.id = s.user_id
+  join public.plans p on p.id = s.plan_id
+  where s.status = 'authorized' and s.grace_until > now() and s.grace_notified_at is null and u.email is not null;
+$$;
+create or replace function public.mark_grace_notified(p_user uuid)
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  update public.subscriptions set grace_notified_at = now() where user_id = p_user and grace_until is not null;
+$$;
+revoke all on function public.pending_grace_notices() from public, anon, authenticated;
+revoke all on function public.mark_grace_notified(uuid) from public, anon, authenticated;
+grant execute on function public.pending_grace_notices() to service_role;
+grant execute on function public.mark_grace_notified(uuid) to service_role;
 

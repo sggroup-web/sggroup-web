@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getServiceSupabase } from '@/lib/supabase-server';
 import { isEmailConfigured, sendEmail } from '@/lib/email';
 import { milestoneEmail, weeklyEmail, type WeeklyData } from '@/lib/notify';
+import { sendGraceNotices } from '@/lib/billing-emails';
 
 // Aviso diario (Vercel Cron, ver vercel.json): termina los días de gracia vencidos, manda correos de logros y, los lunes, el resumen semanal.
 // Solo responde a Vercel: pide la variable CRON_SECRET (Vercel la manda como "Authorization: Bearer …").
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
   const db = getServiceSupabase();
   if (!db) return NextResponse.json({ error: 'Falta SUPABASE_SECRET_KEY' }, { status: 503 });
 
-  const out = { milestones: 0, weekly: 0, errors: 0, grace_ended: 0 };
+  const out = { milestones: 0, weekly: 0, errors: 0, grace_ended: 0, grace_notices: 0 };
 
   // 0) Se acabaron los 7 días de gracia sin pagar: el plan queda en pausa (siguen sus 2 primeros QR).
   const { data: ended, error: gErr } = await db.rpc('expire_grace');
@@ -24,6 +25,9 @@ export async function GET(request: NextRequest) {
   out.grace_ended = typeof ended === 'number' ? ended : 0;
 
   if (!isEmailConfigured()) return NextResponse.json({ ...out, error: 'Falta RESEND_API_KEY' }, { status: 503 });
+
+  // Respaldo: correos de «no pudimos cobrar» que no salieron al recibir el aviso del pago.
+  out.grace_notices = await sendGraceNotices(db);
 
   // 1) Logros: el más alto nuevo de cada QR.
   const { data: ms, error: msErr } = await db.rpc('collect_milestones');

@@ -28,7 +28,7 @@ export function EmailSetup() {
       r.ok
         ? {
             ok: true,
-            text: `Listo: te mandamos 2 correos de prueba a ${String(r.body.to)}. Si no los ves en unos minutos, revisa en «Spam» o «Promociones».`,
+            text: `Listo: te mandamos 3 correos de prueba a ${String(r.body.to)}. Si no los ves en unos minutos, revisa en «Spam» o «Promociones».`,
           }
         : { ok: false, text: `No se pudo mandar: ${String(r.body.message ?? r.body.error ?? 'error')}` },
     );
@@ -68,8 +68,8 @@ export function EmailSetup() {
         </button>
       )}
       <p className="admin__muted">
-        La prueba te manda a ti un ejemplo del resumen semanal y uno de logro, con datos inventados (dicen «[Prueba]»). A tus clientes se les mandan
-        solos: los logros cualquier día y el resumen los lunes en la mañana.
+        La prueba te manda a ti un ejemplo del resumen semanal, uno de logro y uno de «no pudimos cobrar», con datos inventados (dicen «[Prueba]»). A
+        tus clientes se les mandan solos: los logros cualquier día, el resumen los lunes en la mañana y el de cobro en cuanto falla un pago.
       </p>
       {msg && (
         <p className={msg.ok ? 'admin__muted' : 'admin-error'} role="status">

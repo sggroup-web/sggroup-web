@@ -92,3 +92,28 @@ export function weeklyEmail(d: WeeklyData, token: string) {
     }),
   };
 }
+
+/** Correo de «no pudimos cobrar»: es un aviso de su cuenta, así que no lleva enlace para darse de baja. */
+export function graceEmail(g: { planName: string; until: string; provider: string | null }) {
+  const date = new Date(g.until).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' });
+  const how =
+    g.provider === 'stripe'
+      ? 'Entra a tu cuenta y toca «Cambiar mi tarjeta» para actualizarla.'
+      : 'Revisa tu forma de pago en Mercado Pago o entra a tu cuenta para elegir otra.';
+  const body = [
+    `No pudimos cobrar tu plan <strong>${escHtml(g.planName)}</strong>.`,
+    `No te preocupes: <strong>todos tus QR siguen funcionando hasta el ${date}</strong>. ${escHtml(how)}`,
+    `Si para esa fecha no se pudo cobrar, solo seguirán funcionando tus 2 primeros QR. Tus QR no se borran: en cuanto pase el cobro, todos vuelven a funcionar.`,
+  ];
+  const text = `No pudimos cobrar tu plan ${g.planName}.\n\nTodos tus QR siguen funcionando hasta el ${date}. ${how}\n\nSi para esa fecha no se pudo cobrar, solo seguirán funcionando tus 2 primeros QR. Tus QR no se borran: en cuanto pase el cobro, todos vuelven a funcionar.\n\nTu cuenta: ${ACCOUNT_URL}`;
+  return {
+    subject: `⚠️ No pudimos cobrar tu plan ${g.planName}`,
+    text,
+    html: emailLayout({
+      title: 'No pudimos cobrar tu plan',
+      body,
+      cta: { label: g.provider === 'stripe' ? 'Actualizar mi tarjeta' : 'Ir a mi cuenta', url: ACCOUNT_URL },
+      why: `Te escribimos porque tienes un plan en ${SITE.name}. ¿Dudas? Escríbenos por WhatsApp al ${SITE.whatsappDisplay}.`,
+    }),
+  };
+}

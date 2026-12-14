@@ -1,6 +1,6 @@
 import { getRequestAdmin, getServiceSupabase, json } from '@/lib/supabase-server';
 import { isEmailConfigured, sendEmail } from '@/lib/email';
-import { milestoneEmail, weeklyEmail } from '@/lib/notify';
+import { graceEmail, milestoneEmail, weeklyEmail } from '@/lib/notify';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +42,8 @@ export async function POST(request: Request) {
   try {
     await sendEmail({ to: admin.email, ...weekly, subject: `[Prueba] ${weekly.subject}` });
     await sendEmail({ to: admin.email, ...milestone, subject: `[Prueba] ${milestone.subject}` });
+    const grace = graceEmail({ planName: 'Básico', until: new Date(Date.now() + 7 * 864e5).toISOString(), provider: 'stripe' });
+    await sendEmail({ to: admin.email, ...grace, subject: `[Prueba] ${grace.subject}` });
   } catch (e) {
     console.error('correo de prueba', (e as Error).message);
     return json({ error: 'send', message: (e as Error).message }, 502);
