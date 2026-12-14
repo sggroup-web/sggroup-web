@@ -410,3 +410,21 @@
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
+
+/* Invitación a agregar el llavero a la cuenta */
+.myqr-promo {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  line-height: 1.45;
+}
+.myqr-promo.is-gift {
+  border-color: var(--yellow);
+  background: var(--yellow-soft);
+}
+.myqr-promo__title {
+  font-weight: 800;
+}

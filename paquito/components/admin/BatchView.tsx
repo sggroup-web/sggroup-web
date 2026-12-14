@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useMemo, useState } from 'react';
 import { strToU8, zipSync } from 'fflate';
-import { formatPin, shortUrl } from '@/lib/links';
+import { PERKS_OPTIONS, formatPin, perksLabel, shortUrl } from '@/lib/links';
 import { describeTarget, hasTarget } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
@@ -47,6 +47,33 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
     const { error } = await getBrowserSupabase()!.from('links').update({ allow_page: value }).eq('batch', batch).is('owner_id', null);
     setPageBusy(false);
     if (error) return setPageError(friendlyError(error));
+    await onChanged();
+  };
+
+  // «Ventajas incluidas»: estadísticas completas, Excel, resumen semanal y página con botones para cada llavero del lote.
+  const withPerks = links.filter((l) => l.perks);
+  const inAccount = links.filter((l) => l.account_id).length;
+  const perksNow = withPerks.length === 0 ? 'none' : String(withPerks[0].perks_months ?? 0);
+  const [perksChoice, setPerksChoice] = useState(perksNow === 'none' ? '0' : perksNow);
+  const [perksBusy, setPerksBusy] = useState(false);
+  const [perksMsg, setPerksMsg] = useState('');
+  const savePerks = async (on: boolean) => {
+    if (
+      !on &&
+      !window.confirm(
+        `¿Quitar las ventajas a los ${links.length} códigos del lote “${batch}”? Quienes ya los agregaron a su cuenta dejarán de ver sus estadísticas (si no tienen plan).`,
+      )
+    )
+      return;
+    setPerksBusy(true);
+    setPerksMsg('');
+    const months = on && perksChoice !== '0' ? Number(perksChoice) : null;
+    // Con ventajas también se permite la página con varios botones (y se queda aunque las ventajas se venzan).
+    const values = on ? { perks: true, perks_months: months, allow_page: true } : { perks: false, perks_months: null };
+    const { error } = await getBrowserSupabase()!.from('links').update(values).eq('batch', batch).is('owner_id', null);
+    setPerksBusy(false);
+    if (error) return setPerksMsg(friendlyError(error));
+    setPerksMsg(on ? `Listo: el lote tiene ventajas ${perksLabel(months)}.` : 'Listo: se quitaron las ventajas del lote.');
     await onChanged();
   };
 
@@ -165,6 +192,47 @@ export function BatchView({ batch, links, onChanged }: { batch: string; links: L
         {pageError && (
           <p className="admin-error" role="alert">
             {pageError}
+          </p>
+        )}
+      </section>
+
+      <section className="admin-card batch-page" aria-label="Ventajas incluidas">
+        <p>
+          <strong>🎁 Ventajas incluidas</strong> (estadísticas completas, descarga en Excel, resumen semanal por correo y página con varios botones):{' '}
+          {withPerks.length === 0
+            ? 'este lote no las tiene'
+            : withPerks.length === links.length
+              ? `todo el lote, ${perksLabel(withPerks[0].perks_months)}`
+              : `${withPerks.length} de ${links.length} códigos`}
+          .{inAccount > 0 && ` ${inAccount} de ${links.length} ya están en la cuenta de un cliente.`}
+        </p>
+        <div className="batch__actions">
+          <label className="sr-only" htmlFor={`perks-${slug(batch)}`}>
+            Duración de las ventajas
+          </label>
+          <select id={`perks-${slug(batch)}`} value={perksChoice} onChange={(e) => setPerksChoice(e.target.value)} disabled={perksBusy}>
+            {PERKS_OPTIONS.map((m) => (
+              <option key={m ?? 0} value={m ?? 0}>
+                {m ? `Por ${m} meses` : 'Para siempre'}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn btn--primary btn--sm" onClick={() => savePerks(true)} disabled={perksBusy}>
+            {withPerks.length ? 'Cambiar duración' : 'Activar ventajas al lote'}
+          </button>
+          {withPerks.length > 0 && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => savePerks(false)} disabled={perksBusy}>
+              Quitar ventajas
+            </button>
+          )}
+        </div>
+        <p className="field__hint">
+          El cliente crea su cuenta gratis en «Mi QR → Mi cuenta y planes» y agrega su llavero con su código y PIN. Los meses cuentan desde ese día.
+          Las ventajas son solo para ese llavero: para crear más QR necesita un plan.
+        </p>
+        {perksMsg && (
+          <p className={perksMsg.startsWith('Listo') ? 'admin__muted' : 'admin-error'} role="status">
+            {perksMsg}
           </p>
         )}
       </section>

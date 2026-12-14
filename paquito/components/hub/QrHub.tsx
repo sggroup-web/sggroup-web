@@ -5,6 +5,7 @@ import { getBrowserSupabase } from '@/lib/supabase';
 import { WA_DEFAULT } from '@/lib/site';
 import { MyQrApp } from '@/components/selfservice/MyQrApp';
 import { AccountApp } from '@/components/account/AccountApp';
+import { savePendingKeychain, type KeychainCreds } from '@/components/account/KeychainPanel';
 import './myqr.css';
 import './account.css';
 import './hub.css';
@@ -60,6 +61,18 @@ export function QrHub() {
   const [tab, setTab] = useState<Tab>('llavero');
   // Cambia cada vez que se abre, para empezar limpio (p. ej. si eligen otro plan).
   const [openKey, setOpenKey] = useState(0);
+  // Pasar de una pestaña a la otra con un llavero: «Agregarlo a mi cuenta» y «Cambiar a dónde lleva».
+  const [keyCreds, setKeyCreds] = useState<KeychainCreds | null>(null);
+  const addToAccount = useCallback((c: KeychainCreds) => {
+    savePendingKeychain(c);
+    setOpenKey((k) => k + 1);
+    setTab('cuenta');
+  }, []);
+  const editKeychain = useCallback((c: KeychainCreds) => {
+    setKeyCreds(c);
+    setOpenKey((k) => k + 1);
+    setTab('llavero');
+  }, []);
 
   const open = useCallback(async (o: Opening) => {
     // Si viene de un correo de la cuenta, esperamos a que Supabase lea la sesión del enlace
@@ -68,6 +81,7 @@ export function QrHub() {
     const session = supabase ? (await supabase.auth.getSession()).data.session : null;
     window.history.replaceState(null, '', `/${HASH}`);
     setTab(o.tab ?? (session ? 'cuenta' : 'llavero'));
+    setKeyCreds(null);
     setOpening(o);
     setOpenKey((k) => k + 1);
   }, []);
@@ -127,9 +141,23 @@ export function QrHub() {
 
           <div role="tabpanel">
             {tab === 'llavero' ? (
-              <MyQrApp key={`l${openKey}`} code={opening.code} isNew={opening.isNew} />
+              <MyQrApp
+                key={`l${openKey}`}
+                code={keyCreds?.code ?? opening.code}
+                isNew={opening.isNew}
+                creds={keyCreds}
+                onAddToAccount={addToAccount}
+                onOpenAccount={() => setTab('cuenta')}
+              />
             ) : (
-              <AccountApp key={`c${openKey}`} plan={opening.plan} period={opening.period} paid={opening.paid} recovery={opening.recovery} />
+              <AccountApp
+                key={`c${openKey}`}
+                plan={opening.plan}
+                period={opening.period}
+                paid={opening.paid}
+                recovery={opening.recovery}
+                onEditKeychain={editKeychain}
+              />
             )}
           </div>
         </>

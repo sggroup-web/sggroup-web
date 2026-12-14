@@ -694,3 +694,35 @@
   border: 2px solid var(--yellow);
   line-height: 1.45;
 }
+
+/* Mis llaveros (agregados con su código + PIN) */
+.account-key {
+  gap: 10px;
+}
+.account-key__code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+.account-key__perks {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--yellow-soft);
+  border: 2px solid var(--yellow);
+  line-height: 1.4;
+  font-weight: 600;
+}
+.account-key__perks.is-off {
+  background: transparent;
+  border-color: var(--line);
+  font-weight: 400;
+  color: var(--muted);
+}
+.account-keys__done {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #e6f6ea;
+  border: 2px solid #2e7d32;
+  font-weight: 600;
+}
+.account-keys__add {
+  gap: 12px;
+}

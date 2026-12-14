@@ -157,3 +157,12 @@ así las tarjetitas y QR que ya están impresos siguen funcionando.
 - **Correos** (`/api/cron/avisos`, todos los días a las 9:07 de la mañana, hora de CDMX, desde `vercel.json`): logros (10, 50, 100… escaneos) a todos; resumen semanal los lunes a los planes de pago. Cada cliente los apaga en su cuenta o con el enlace del correo (`/api/avisos/baja`).
 - Variables de Vercel necesarias: `RESEND_API_KEY` (clave de Resend) y `CRON_SECRET` (cualquier contraseña larga inventada). Sin ellas no se manda ningún correo; lo demás funciona igual.
 
+
+## Llaveros en la cuenta del cliente y «ventajas incluidas»
+
+- Cualquier cliente puede agregar su llavero a su cuenta («Mi QR → Mi cuenta y planes → Mis llaveros», con el código y PIN). También desde «Tengo un llavero» → «Agregarlo a mi cuenta».
+- Si tiene un plan de pago, ve las estadísticas de sus llaveros. Los llaveros no cuentan en el límite de QR de su plan.
+- En /admin, en cada lote, la tarjeta «Ventajas incluidas» activa a todo el lote: estadísticas completas, Excel, resumen semanal y página con varios botones, **solo para esos llaveros**. Duración: para siempre, 12 o 6 meses, contados desde que el cliente agrega el llavero a su cuenta (no se reinicia si lo quita y lo vuelve a agregar).
+- Al vencer: el llavero sigue funcionando y su página con botones se queda; las estadísticas se bloquean hasta que compre un plan.
+- Las tarjetitas impresas de un lote con ventajas dicen «Incluye estadísticas…».
+- El botón «Poner escaneos en 0» del lote borra tus escaneos de prueba antes de entregar.

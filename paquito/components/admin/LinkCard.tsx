@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
-import { formatPin, shortUrl } from '@/lib/links';
+import { formatPin, perksLabel, perksUntil, shortUrl } from '@/lib/links';
 import { describeTarget, hasTarget } from '@/lib/destinations';
 import { buildQrSvg, downloadBlob, qrPngDataUrl } from '@/lib/qr';
 import type { LinkWithStats } from './Dashboard';
@@ -11,6 +11,7 @@ import { LinkForm, type LinkFormValues } from './LinkForm';
 import { ScanStats } from '@/components/account/ScanStats';
 
 const dateFmt = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
+const dateOnly = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' });
 
 export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; onChanged: () => Promise<void>; highlight?: boolean }) {
   const supabase = getBrowserSupabase()!;
@@ -136,6 +137,20 @@ export function LinkCard({ link, onChanged, highlight }: { link: LinkWithStats; 
                   )}
                 </dd>
               </div>
+              {(link.perks || link.account_at) && (
+                <div>
+                  <dt>Cuenta</dt>
+                  <dd>
+                    {link.perks ? `🎁 Ventajas ${perksLabel(link.perks_months)}` : 'Sin ventajas incluidas'}
+                    {perksUntil(link.account_at, link.perks_months) &&
+                      ` (hasta el ${dateOnly.format(perksUntil(link.account_at, link.perks_months)!)})`}
+                    {' · '}
+                    {link.account_id && link.account_at
+                      ? `en la cuenta de un cliente desde el ${dateOnly.format(new Date(link.account_at))}`
+                      : 'todavía no lo agregan a una cuenta'}
+                  </dd>
+                </div>
+              )}
               {link.pin && (
                 <div>
                   <dt>PIN del cliente</dt>

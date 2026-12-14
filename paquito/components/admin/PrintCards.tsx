@@ -49,8 +49,8 @@ export function PrintCards() {
             {state.batch} · {state.links.length} tarjetitas ({state.links.reduce((n, l) => n + l.copies, 0)} llaveros)
           </strong>
           <p className="admin__muted">
-            Imprime al 100 % (sin “ajustar a la página”), recorta por las líneas y entrega cada tarjetita con los llaveros de su
-            número (una tarjetita sirve para todos los llaveros de ese código).
+            Imprime al 100 % (sin “ajustar a la página”), recorta por las líneas y entrega cada tarjetita con los llaveros de su número (una tarjetita
+            sirve para todos los llaveros de ese código).
           </p>
         </div>
         <button type="button" className="btn btn--primary" onClick={() => window.print()}>
@@ -90,7 +90,11 @@ export function PrintCards() {
               <span className="pcard__num">#{itemNumber(l.title)}</span>
               {l.copies > 1 && <span className="pcard__copies">{l.copies} llaveros</span>}
             </div>
-            <p className="pcard__keep">Guárdala: la necesitas para cambiar tu QR.</p>
+            <p className="pcard__keep">
+              {l.perks
+                ? `Guárdala · 🎁 Incluye estadísticas ${l.perks_months ? `por ${l.perks_months} meses` : 'de por vida'}`
+                : 'Guárdala: la necesitas para cambiar tu QR.'}
+            </p>
           </article>
         ))}
       </div>

@@ -659,6 +659,10 @@
   margin-bottom: 0;
   box-shadow: none;
 }
+.batch-page select {
+  min-height: 40px;
+  padding: 6px 10px;
+}
 
 /* Calculadora de precios */
 .calc {

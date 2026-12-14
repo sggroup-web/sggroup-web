@@ -23,6 +23,7 @@ import { UpgradePromo } from './UpgradePromo';
 import type { LinkRow, LinkStats } from '@/lib/links';
 import { NotifyPrefs } from './NotifyPrefs';
 import { QrPanel, type CustomerLink } from './QrPanel';
+import { KeychainPanel, readPendingKeychain, type Keychain, type KeychainCreds } from './KeychainPanel';
 import { DomainPanel, type DomainRow } from './DomainPanel';
 import { api } from './api';
 
@@ -56,10 +57,12 @@ type AccountProps = {
   paid?: boolean;
   /** Abrió el enlace de "olvidé mi contraseña". */
   recovery?: boolean;
+  /** Abre «Tengo un llavero» con ese código y PIN (para cambiar a dónde lleva un llavero de su cuenta). */
+  onEditKeychain?: (c: KeychainCreds) => void;
 };
 
 /** Contenido de "Mi cuenta / planes" dentro del panel «Mi QR» de la página principal. */
-export function AccountApp({ plan = null, period = null, paid = false, recovery = false }: AccountProps) {
+export function AccountApp({ plan = null, period = null, paid = false, recovery = false, onEditKeychain }: AccountProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<'loading' | 'out' | 'in' | 'recovery'>(recovery ? 'recovery' : 'loading');
 
@@ -107,11 +110,26 @@ export function AccountApp({ plan = null, period = null, paid = false, recovery 
       ) : state === 'recovery' ? (
         <NewPassword onDone={() => setState('in')} />
       ) : state === 'in' && session ? (
-        <Account session={session} paid={paid} />
+        <Account session={session} paid={paid} onEditKeychain={onEditKeychain} />
       ) : (
-        <AuthForm />
+        <>
+          <PendingKeychainNote />
+          <AuthForm />
+        </>
       )}
     </div>
+  );
+}
+
+/** Viene de «Agregarlo a mi cuenta»: le recordamos qué llavero se va a agregar al entrar. */
+function PendingKeychainNote() {
+  const [code, setCode] = useState('');
+  useEffect(() => setCode(readPendingKeychain()?.code ?? ''), []);
+  if (!code) return null;
+  return (
+    <p className="account-keys__done" role="status">
+      Crea tu cuenta gratis o entra, y tu llavero <strong>{code}</strong> se agrega solo a tu cuenta.
+    </p>
   );
 }
 
@@ -288,11 +306,12 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
 // ——— Cuenta del cliente ———
 
-function Account({ session, paid }: { session: Session; paid: boolean }) {
+function Account({ session, paid, onEditKeychain }: { session: Session; paid: boolean; onEditKeychain?: (c: KeychainCreds) => void }) {
   const supabase = getBrowserSupabase()!;
   const uid = session.user.id;
   const [sub, setSub] = useState<Subscription | null>(null);
   const [links, setLinks] = useState<CustomerLink[]>([]);
+  const [keychains, setKeychains] = useState<Keychain[]>([]);
   const [domain, setDomain] = useState<DomainRow | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -306,7 +325,7 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
   }, []);
 
   const load = useCallback(async () => {
-    const [s, l, st, d] = await Promise.all([
+    const [s, l, st, d, k] = await Promise.all([
       supabase
         .from('subscriptions')
         .select('plan_id, status, provider, next_payment_at, period, cancel_at_period_end, grace_until')
@@ -315,8 +334,9 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
       supabase.from('links').select('*').eq('owner_id', uid).order('created_at', { ascending: false }),
       supabase.from('link_stats').select('*'),
       supabase.from('custom_domains').select('domain, verified').eq('user_id', uid).maybeSingle(),
+      supabase.rpc('my_keychains'),
     ]);
-    const err = s.error ?? l.error ?? st.error ?? d.error;
+    const err = s.error ?? l.error ?? st.error ?? d.error ?? k.error;
     if (err) {
       setLoadError('No pudimos cargar tu cuenta. Revisa tu internet y recarga la página.');
     } else {
@@ -324,6 +344,7 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
       setSub(s.data as Subscription | null);
       setLinks((l.data as LinkRow[]).map((x) => ({ ...x, stats: stats.get(x.id) ?? null })));
       setDomain(d.data as DomainRow | null);
+      setKeychains((k.data ?? []) as Keychain[]);
       setLoadError('');
     }
     setLoaded(true);
@@ -387,7 +408,8 @@ function Account({ session, paid }: { session: Session; paid: boolean }) {
         onShowPlans={showPlans}
         onChanged={load}
       />
-      {links.length > 0 && <NotifyPrefs uid={uid} paid={Boolean(active)} />}
+      <KeychainPanel keychains={keychains} paid={Boolean(active)} onShowPlans={showPlans} onEdit={(c) => onEditKeychain?.(c)} onChanged={load} />
+      {(links.length > 0 || keychains.length > 0) && <NotifyPrefs uid={uid} paid={Boolean(active) || keychains.some((x) => x.perks_on)} />}
       {!(active?.linkPage && active.customDomain) && <UpgradePromo plan={active?.id ?? null} onShowPlans={showPlans} />}
       {active?.customDomain && <DomainPanel session={session} initial={domain} onChanged={load} />}
     </>

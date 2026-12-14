@@ -28,7 +28,28 @@ export type LinkRow = {
   copies: number;
   /** Cliente con plan dueño de este QR (null = enlace del administrador). */
   owner_id: string | null;
+  /** Llavero agregado a la cuenta de un cliente (con su código + PIN), y desde cuándo. */
+  account_id: string | null;
+  account_at: string | null;
+  /** «Ventajas incluidas» que el administrador le activó a este llavero. perks_months null = para siempre. */
+  perks: boolean;
+  perks_months: number | null;
 };
+
+/** Opciones de «ventajas incluidas» para un lote (meses; null = para siempre). */
+export const PERKS_OPTIONS = [null, 12, 6] as const;
+
+export function perksLabel(months: number | null) {
+  return months ? `${months} meses` : 'para siempre';
+}
+
+/** Hasta cuándo duran las ventajas (null = para siempre o todavía no se agrega a una cuenta). */
+export function perksUntil(accountAt: string | null, months: number | null): Date | null {
+  if (!months || !accountAt) return null;
+  const d = new Date(accountAt);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
 
 export type LinkStats = {
   link_id: string;

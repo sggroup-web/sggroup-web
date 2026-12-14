@@ -223,6 +223,16 @@ function Terms() {
       <ul>
         <li>El QR de tu llavero funciona sin pago mensual. Lo configuras con el código y PIN de tu tarjetita.</li>
         <li>Guarda tu PIN: quien lo tenga puede cambiar a dónde lleva tu llavero. Si lo pierdes, escríbenos y lo revisamos.</li>
+        <li>
+          Puedes agregar tu llavero a tu cuenta con su código y PIN. Si alguien más lo agrega con el mismo PIN, pasa a su cuenta. Con un plan de pago
+          ves sus estadísticas.
+        </li>
+        <li>
+          Si tu llavero dice que incluye ventajas, al agregarlo a tu cuenta tienes estadísticas completas, descarga en Excel, resumen semanal por
+          correo y página con varios botones para ese llavero, sin pagar plan, por el tiempo indicado (contado desde el día en que lo agregas). Al
+          terminar, el llavero sigue funcionando y su página con botones se queda; las estadísticas requieren un plan. Las ventajas no aplican a otros
+          QR de tu cuenta.
+        </li>
       </ul>
 
       <h2>3. Plan gratis y planes de pago</h2>
