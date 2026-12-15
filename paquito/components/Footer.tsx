@@ -32,6 +32,9 @@ export function Footer() {
         <a href="#calculadora" className="site-footer__link">
           Calculadora para makers
         </a>
+        <a href="#filamentos" className="site-footer__link">
+          Guía de filamentos
+        </a>
         <a href="#privacidad" className="site-footer__link">
           Aviso de privacidad
         </a>

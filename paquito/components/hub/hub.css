@@ -164,3 +164,54 @@
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
+
+/* Guías del material de apoyo (#filamentos) */
+.guide {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+.guide__img {
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+.guide__actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.guide__actions .btn {
+  width: 100%;
+  justify-content: center;
+}
+.guide__text {
+  width: 100%;
+}
+.guide__text summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.guide__text dl {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+}
+.guide__text dt {
+  font-weight: 800;
+}
+.guide__text dt span {
+  font-weight: 600;
+  color: var(--muted);
+}
+.guide__text dd {
+  margin: 2px 0 0;
+}
+.guide__note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
