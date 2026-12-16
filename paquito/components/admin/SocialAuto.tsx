@@ -2,14 +2,23 @@
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { getBrowserSupabase } from '@/lib/supabase';
-import { PLATFORM_LABEL, matchRule, parseKeywords, type SocialEvent, type SocialPlatform, type SocialRule } from '@/lib/social-match';
+import {
+  BUTTON_LIMITS,
+  PLATFORM_LABEL,
+  hasButtons,
+  matchRule,
+  parseKeywords,
+  type SocialEvent,
+  type SocialPlatform,
+  type SocialRule,
+} from '@/lib/social-match';
 
 /*
  * Respuestas automáticas (solo admin): cuando alguien comenta una palabra clave en Instagram o Facebook,
  * le llega tu mensaje privado (y, si quieres, una respuesta pública a su comentario).
  */
 
-type Counts = { rule_id: string; sent: number; errors: number; last_at: string | null };
+type Counts = { rule_id: string; sent: number; errors: number; clicks: number; last_at: string | null };
 type Status = {
   env: { appId: boolean; appSecret: boolean; verifyToken: boolean; pageToken: boolean };
   webhookUrl: string;
@@ -26,9 +35,27 @@ type Draft = {
   dm_text: string;
   public_replies: string;
   active: boolean;
+  buttons: boolean;
+  open_button: string;
+  reply_text: string;
+  link_title: string;
+  link_url: string;
 };
 
-const EMPTY: Draft = { id: null, name: '', keywords: '', platforms: ['instagram', 'facebook'], dm_text: '', public_replies: '', active: true };
+const EMPTY: Draft = {
+  id: null,
+  name: '',
+  keywords: '',
+  platforms: ['instagram', 'facebook'],
+  dm_text: '',
+  public_replies: '',
+  active: true,
+  buttons: true,
+  open_button: 'Obtener GUÍA ✅',
+  reply_text: '¡Aquí la tienes! Muchas gracias por el apoyo ❤️',
+  link_title: 'Abrir',
+  link_url: 'https://paquitolife3d.com.mx/#benchy',
+};
 const STATUS_LABEL: Record<SocialEvent['status'], string> = {
   pending: 'Enviando…',
   sent: '✓ Enviado',
@@ -88,6 +115,14 @@ export function SocialAuto() {
     if (!keywords.length) return setError('Escribe al menos una palabra clave.');
     if (!draft.platforms.length) return setError('Elige al menos una red.');
     if (!draft.dm_text.trim()) return setError('Escribe el mensaje privado que les llegará.');
+    const b = draft.buttons;
+    if (b) {
+      if (draft.dm_text.trim().length > BUTTON_LIMITS.text)
+        return setError(`Con botones, el primer mensaje puede tener hasta ${BUTTON_LIMITS.text} letras.`);
+      if (!draft.open_button.trim() || !draft.link_title.trim()) return setError('Escribe el texto de los dos botones.');
+      if (!draft.reply_text.trim()) return setError('Escribe el segundo mensaje.');
+      if (!/^https:\/\/\S+$/.test(draft.link_url.trim())) return setError('El enlace debe empezar con https:// y no llevar espacios.');
+    }
     const row = {
       name: draft.name.trim() || keywords[0],
       keywords,
@@ -95,6 +130,10 @@ export function SocialAuto() {
       dm_text: draft.dm_text.trim(),
       public_replies,
       active: draft.active,
+      open_button: b ? draft.open_button.trim() : null,
+      reply_text: b ? draft.reply_text.trim() : null,
+      link_title: b ? draft.link_title.trim() : null,
+      link_url: b ? draft.link_url.trim() : null,
       updated_at: new Date().toISOString(),
     };
     const { error } = draft.id ? await supabase.from('social_rules').update(row).eq('id', draft.id) : await supabase.from('social_rules').insert(row);
@@ -124,6 +163,11 @@ export function SocialAuto() {
       dm_text: r.dm_text,
       public_replies: r.public_replies.join('\n'),
       active: r.active,
+      buttons: hasButtons(r),
+      open_button: r.open_button ?? EMPTY.open_button,
+      reply_text: r.reply_text ?? EMPTY.reply_text,
+      link_title: r.link_title ?? EMPTY.link_title,
+      link_url: r.link_url ?? EMPTY.link_url,
     });
 
   const tryMatch = useMemo(() => (tryText.trim() ? matchRule(tryText, tryNet, rules) : undefined), [tryText, tryNet, rules]);
@@ -199,18 +243,90 @@ export function SocialAuto() {
                 </label>
               ))}
             </fieldset>
+            <label className="social__check field--wide">
+              <input type="checkbox" checked={draft.buttons} onChange={(e) => setDraft({ ...draft, buttons: e.target.checked })} /> Con botones (como
+              ManyChat): primero un mensaje con botón y, al tocarlo, otro con el botón del enlace
+            </label>
             <div className="field field--wide">
-              <label htmlFor={`${id}-dm`}>Mensaje privado que les llega</label>
+              <label htmlFor={`${id}-dm`}>{draft.buttons ? '1er mensaje' : 'Mensaje privado que les llega'}</label>
               <textarea
                 id={`${id}-dm`}
-                rows={4}
-                maxLength={1000}
+                rows={5}
+                maxLength={draft.buttons ? BUTTON_LIMITS.text : 1000}
                 value={draft.dm_text}
                 onChange={(e) => setDraft({ ...draft, dm_text: e.target.value })}
-                placeholder="¡Hola! 🚤 Aquí está tu Benchy gratis con su guía: https://paquitolife3d.com.mx/#benchy"
+                placeholder="¡Hola! 👋 Aquí está tu Benchy gratis con su guía para tu primera impresión 🚤"
                 required
               />
-              <p className="field__hint">Pon el enlace completo (con https://). {draft.dm_text.length}/1000</p>
+              <p className="field__hint">
+                {draft.buttons ? 'El enlace va en el segundo mensaje.' : 'Pon el enlace completo (con https://).'} {draft.dm_text.length}/
+                {draft.buttons ? BUTTON_LIMITS.text : 1000}
+              </p>
+            </div>
+            {draft.buttons && (
+              <>
+                <div className="field">
+                  <label htmlFor={`${id}-ob`}>Botón del 1er mensaje</label>
+                  <input
+                    id={`${id}-ob`}
+                    value={draft.open_button}
+                    maxLength={BUTTON_LIMITS.title}
+                    onChange={(e) => setDraft({ ...draft, open_button: e.target.value })}
+                    placeholder="Obtener GUÍA ✅"
+                  />
+                  <p className="field__hint">Máximo {BUTTON_LIMITS.title} letras.</p>
+                </div>
+                <div className="field">
+                  <label htmlFor={`${id}-lt`}>Botón del enlace</label>
+                  <input
+                    id={`${id}-lt`}
+                    value={draft.link_title}
+                    maxLength={BUTTON_LIMITS.title}
+                    onChange={(e) => setDraft({ ...draft, link_title: e.target.value })}
+                    placeholder="Descargar Benchy"
+                  />
+                  <p className="field__hint">Máximo {BUTTON_LIMITS.title} letras.</p>
+                </div>
+                <div className="field field--wide">
+                  <label htmlFor={`${id}-rt`}>2º mensaje (cuando tocan el botón)</label>
+                  <textarea
+                    id={`${id}-rt`}
+                    rows={2}
+                    maxLength={BUTTON_LIMITS.text}
+                    value={draft.reply_text}
+                    onChange={(e) => setDraft({ ...draft, reply_text: e.target.value })}
+                  />
+                </div>
+                <div className="field field--wide">
+                  <label htmlFor={`${id}-url`}>Enlace que abre el botón</label>
+                  <input
+                    id={`${id}-url`}
+                    type="url"
+                    value={draft.link_url}
+                    onChange={(e) => setDraft({ ...draft, link_url: e.target.value })}
+                    placeholder="https://paquitolife3d.com.mx/#benchy"
+                    autoCapitalize="off"
+                  />
+                </div>
+              </>
+            )}
+            <div className="field field--wide">
+              <span className="social__preview-label">Así se verá en Instagram</span>
+              <div className="social__preview" aria-label="Vista previa del mensaje">
+                <div className="social__bubble">
+                  <p>{draft.dm_text || 'Tu mensaje…'}</p>
+                  {draft.buttons && <span className="social__btn">{draft.open_button || 'Botón'}</span>}
+                </div>
+                {draft.buttons && (
+                  <>
+                    <div className="social__bubble is-them">{draft.open_button || 'Botón'}</div>
+                    <div className="social__bubble">
+                      <p>{draft.reply_text || 'Segundo mensaje…'}</p>
+                      <span className="social__btn">{draft.link_title || 'Abrir'}</span>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
             <div className="field field--wide">
               <label htmlFor={`${id}-pub`}>
@@ -251,8 +367,14 @@ export function SocialAuto() {
                     ))}
                   </p>
                   <p className="social__dm">{r.dm_text}</p>
+                  {hasButtons(r) && (
+                    <p className="admin__muted">
+                      Botones: «{r.open_button}» → «{r.link_title}» ({r.link_url})
+                    </p>
+                  )}
                   <p className="admin__muted">
                     {r.active ? 'Encendida' : 'Apagada'} · {counts[r.id]?.sent ?? 0} mensajes enviados
+                    {hasButtons(r) ? ` · ${counts[r.id]?.clicks ?? 0} tocaron el botón` : ''}
                     {counts[r.id]?.errors ? ` · ${counts[r.id].errors} con error` : ''}
                     {r.public_replies.length ? ` · ${r.public_replies.length} respuestas públicas` : ' · sin respuesta pública'}
                   </p>

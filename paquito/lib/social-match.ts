@@ -10,6 +10,11 @@ export type SocialRule = {
   platforms: SocialPlatform[];
   dm_text: string;
   public_replies: string[];
+  /** Con botones (como ManyChat): botón del 1er mensaje, 2º mensaje y su botón con el enlace. Todo null = solo texto. */
+  open_button: string | null;
+  reply_text: string | null;
+  link_title: string | null;
+  link_url: string | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -28,6 +33,15 @@ export type SocialEvent = {
   detail: string | null;
   created_at: string;
 };
+
+/** Límites de Meta para mensajes con botones. */
+export const BUTTON_LIMITS = { title: 20, text: 640 } as const;
+
+export const hasButtons = (r: Pick<SocialRule, 'open_button' | 'reply_text' | 'link_title' | 'link_url'>) =>
+  Boolean(r.open_button && r.reply_text && r.link_title && r.link_url);
+
+/** Lo que va en el botón de apertura: al tocarlo, Meta nos regresa este texto para saber de qué regla era. */
+export const POSTBACK_PREFIX = 'paquito-regla:';
 
 export const PLATFORM_LABEL: Record<SocialPlatform, string> = { instagram: 'Instagram', facebook: 'Facebook' };
 

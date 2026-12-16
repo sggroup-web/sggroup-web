@@ -18,8 +18,8 @@ con el enlace, y opcionalmente se responde su comentario en público. Todo se ma
    Ahí mismo pon la política de privacidad y la URL de eliminación de datos: `https://paquitolife3d.com.mx/#privacidad`.
 4. En Vercel crea `META_VERIFY_TOKEN` (una clave inventada, larga) y haz **Redeploy**.
 5. Agrega los productos **Webhooks**, **Messenger** e **Instagram** a la app.
-   - Webhooks → objeto **Page**: URL `https://paquitolife3d.com.mx/api/redes/webhook`, el mismo token de verificación → suscribe **feed**.
-   - Webhooks → objeto **Instagram**: misma URL y token → suscribe **comments**.
+   - Webhooks → objeto **Page**: URL `https://paquitolife3d.com.mx/api/redes/webhook`, el mismo token de verificación → suscribe **feed** y **messaging_postbacks**.
+   - Webhooks → objeto **Instagram**: misma URL y token → suscribe **comments** y **messaging_postbacks**.
 6. **Graph API Explorer** (developers.facebook.com/tools/explorer): elige tu app → *Generar token* con los permisos
    `pages_show_list, pages_read_engagement, pages_manage_metadata, pages_manage_engagement, pages_messaging,
    instagram_basic, instagram_manage_comments, instagram_manage_messages, business_management` y elige tu página e Instagram.
@@ -35,3 +35,4 @@ Si Meta pide **revisión de la app** para algún permiso, se solicita desde *Rev
 - `app/api/redes/webhook` recibe el aviso de Meta (verifica la firma con `META_APP_SECRET`), responde al momento y después contesta.
 - `lib/social.ts`: Graph API. `lib/social-match.ts`: cómo se reconoce la palabra (sin mayúsculas, acentos ni signos; palabra completa).
 - Tablas `social_rules` (reglas) y `social_events` (historial, se borra a los 90 días). `social_claim` evita contestar dos veces el mismo comentario.
+- **Botones (como ManyChat)**: si la regla tiene botones, el 1er mensaje lleva un botón (payload `paquito-regla:<id>`). Al tocarlo, Meta avisa por `messaging_postbacks` y se manda el 2º mensaje con un botón que abre el enlace. Los toques se guardan en `social_clicks`. Si Meta rechaza el botón, se manda texto con el enlace.

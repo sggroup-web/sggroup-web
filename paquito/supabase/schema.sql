@@ -2300,3 +2300,59 @@ grant execute on function public.social_finish(bigint, text, text) to service_ro
 revoke truncate, trigger, references on public.social_rules, public.social_events, public.social_rule_counts from authenticated;
 -- Nadie desde la página puede vaciar tablas (TRUNCATE no respeta RLS).
 revoke truncate on all tables in schema public from anon, authenticated;
+
+-- 18. RESPUESTAS CON BOTONES (como ManyChat) -------------------------------------------------------
+-- 1er mensaje: texto + botón «Obtener …». Al tocarlo: 2º mensaje con botón que abre el enlace.
+alter table public.social_rules
+  add column if not exists open_button text check (char_length(open_button) between 1 and 20),
+  add column if not exists reply_text text check (char_length(reply_text) between 1 and 640),
+  add column if not exists link_title text check (char_length(link_title) between 1 and 20),
+  add column if not exists link_url text check (link_url ~ '^https://[^\s]+$' and char_length(link_url) <= 500);
+alter table public.social_rules drop constraint if exists social_rules_buttons;
+alter table public.social_rules add constraint social_rules_buttons check (
+  (open_button is null and reply_text is null and link_title is null and link_url is null)
+  or (open_button is not null and reply_text is not null and link_title is not null and link_url is not null and char_length(dm_text) <= 640)
+);
+
+-- Quién tocó el botón de apertura (para contar cuántos abrieron el enlace).
+create table if not exists public.social_clicks (
+  id bigint generated always as identity primary key,
+  rule_id uuid references public.social_rules (id) on delete cascade,
+  platform text not null check (platform in ('instagram', 'facebook')),
+  sender_id text,
+  ok boolean not null default true,
+  detail text,
+  created_at timestamptz not null default now()
+);
+create index if not exists social_clicks_rule on public.social_clicks (rule_id, created_at desc);
+alter table public.social_clicks enable row level security;
+drop policy if exists "social_clicks admin read" on public.social_clicks;
+create policy "social_clicks admin read" on public.social_clicks for select to authenticated using (public.is_admin());
+revoke all on public.social_clicks from anon, authenticated;
+grant select on public.social_clicks to authenticated;
+grant select, insert, delete on public.social_clicks to service_role;
+
+drop view if exists public.social_rule_counts;
+create view public.social_rule_counts with (security_invoker = true) as
+  select r.id as rule_id,
+    (select count(*) from public.social_events e where e.rule_id = r.id and e.status in ('sent', 'partial'))::int as sent,
+    (select count(*) from public.social_events e where e.rule_id = r.id and e.status = 'error')::int as errors,
+    (select count(*) from public.social_clicks c where c.rule_id = r.id and c.ok)::int as clicks,
+    (select max(e.created_at) from public.social_events e where e.rule_id = r.id) as last_at
+  from public.social_rules r;
+revoke all on public.social_rule_counts from anon;
+grant select on public.social_rule_counts to authenticated, service_role;
+
+create or replace function public.social_click(p_rule uuid, p_platform text, p_sender text, p_ok boolean, p_detail text)
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  delete from public.social_clicks where created_at < now() - interval '90 days';
+  insert into public.social_clicks (rule_id, platform, sender_id, ok, detail)
+  select p_rule, p_platform, p_sender, p_ok, left(p_detail, 300)
+  where exists (select 1 from public.social_rules where id = p_rule);
+$$;
+revoke all on function public.social_click(uuid, text, text, boolean, text) from public, anon, authenticated;
+grant execute on function public.social_click(uuid, text, text, boolean, text) to service_role;
+revoke truncate, trigger, references on public.social_clicks from authenticated;

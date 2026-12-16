@@ -26,7 +26,9 @@ export async function GET(request: Request) {
     out.page = { id: me.id, name: me.name };
     out.instagram = me.instagram_business_account ?? null;
     const subs = await graph<{ data: { id: string; subscribed_fields?: string[] }[] }>('/me/subscribed_apps');
-    out.subscribed = subs.data.some((a) => a.id === env.appId && (a.subscribed_fields ?? []).includes('feed'));
+    out.subscribed = subs.data.some(
+      (a) => a.id === env.appId && ['feed', 'messaging_postbacks'].every((f) => (a.subscribed_fields ?? []).includes(f)),
+    );
   } catch (e) {
     out.error = (e as Error).message;
   }
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
   if (body.action === 'subscribe') {
     if (!env.pageToken) return json({ message: 'Falta META_PAGE_TOKEN en Vercel.' }, 400);
     try {
-      await graph('/me/subscribed_apps', { method: 'POST', query: { subscribed_fields: 'feed' } });
+      await graph('/me/subscribed_apps', { method: 'POST', query: { subscribed_fields: 'feed,messaging_postbacks' } });
       return json({ ok: true });
     } catch (e) {
       return json({ message: (e as Error).message }, 502);

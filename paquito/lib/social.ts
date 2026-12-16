@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { matchRule, normalize, type SocialPlatform, type SocialRule } from './social-match';
+import { POSTBACK_PREFIX, hasButtons, matchRule, normalize, type SocialPlatform, type SocialRule } from './social-match';
 
 // SOLO SERVIDOR. Respuestas automáticas en Instagram y Facebook con la API oficial de Meta (Graph API).
 // Claves en Vercel (nunca en el código): META_APP_ID, META_APP_SECRET, META_VERIFY_TOKEN y META_PAGE_TOKEN.
@@ -95,9 +95,30 @@ export function parseComments(payload: Payload): IncomingComment[] {
   return out;
 }
 
+type Message = Record<string, unknown>;
+
+/** Mensaje con texto y un botón (plantilla de botones de Meta). */
+const buttonMessage = (text: string, button: Record<string, string>): Message => ({
+  attachment: { type: 'template', payload: { template_type: 'button', text, buttons: [button] } },
+});
+
 /** Mensaje privado a quien comentó (Meta permite uno por comentario, dentro de los 7 días). */
-export const sendPrivateReply = (commentId: string, text: string) =>
-  graph('/me/messages', { method: 'POST', body: { recipient: { comment_id: commentId }, message: { text } } });
+export const sendPrivateReply = (commentId: string, message: Message) =>
+  graph('/me/messages', { method: 'POST', body: { recipient: { comment_id: commentId }, message } });
+
+/** Mensaje normal a alguien que ya nos escribió o tocó un botón (dentro de las 24 h). */
+export const sendMessage = (recipientId: string, message: Message) =>
+  graph('/me/messages', { method: 'POST', body: { recipient: { id: recipientId }, messaging_type: 'RESPONSE', message } });
+
+/** 1er mensaje de la regla: con botón «Obtener…» o solo texto. */
+export const openingMessage = (r: SocialRule): Message =>
+  hasButtons(r) ? buttonMessage(r.dm_text, { type: 'postback', title: r.open_button!, payload: POSTBACK_PREFIX + r.id }) : { text: r.dm_text };
+
+/** 2º mensaje (al tocar el botón): texto con botón que abre el enlace. */
+export const linkMessage = (r: SocialRule): Message => buttonMessage(r.reply_text!, { type: 'web_url', title: r.link_title!, url: r.link_url! });
+
+/** Si Meta no acepta botones, el mismo mensaje en texto con el enlace escrito. */
+const plainFallback = (text: string, url: string | null) => ({ text: url && !text.includes(url) ? `${text}\n\n👉 ${url}` : text });
 
 /** Respuesta pública debajo del comentario. */
 export const replyPublicly = (c: Pick<IncomingComment, 'platform' | 'commentId'>, text: string) =>
@@ -137,10 +158,19 @@ export async function handleComments(db: SupabaseClient, comments: IncomingComme
     let dmOk = false;
     let replyOk = false;
     try {
-      await sendPrivateReply(c.commentId, rule.dm_text);
+      await sendPrivateReply(c.commentId, openingMessage(rule));
       dmOk = true;
     } catch (e) {
-      problems.push(`Mensaje: ${(e as Error).message}`);
+      if (hasButtons(rule)) {
+        // Por si Meta no acepta el botón en ese caso: se manda el texto con el enlace escrito.
+        try {
+          await sendPrivateReply(c.commentId, plainFallback(rule.dm_text, rule.link_url));
+          dmOk = true;
+          problems.push(`Sin botón (se mandó el enlace en texto): ${(e as Error).message}`);
+        } catch (e2) {
+          problems.push(`Mensaje: ${(e2 as Error).message}`);
+        }
+      } else problems.push(`Mensaje: ${(e as Error).message}`);
     }
     const replies = rule.public_replies.filter(Boolean);
     if (replies.length) {
@@ -154,6 +184,49 @@ export async function handleComments(db: SupabaseClient, comments: IncomingComme
     const status = dmOk && (replyOk || !replies.length) ? 'sent' : dmOk || replyOk ? 'partial' : 'error';
     await db.rpc('social_finish', { p_id: row.event_id, p_status: status, p_detail: problems.join(' · ') || null });
     results.push(`${c.commentId}: ${status}`);
+  }
+  return results;
+}
+
+export type IncomingPostback = { platform: SocialPlatform; senderId: string; ruleId: string };
+
+/** Toques al botón de apertura (Meta los manda como «messaging» con postback). */
+export function parsePostbacks(payload: { object?: string; entry?: { messaging?: Record<string, unknown>[] }[] }): IncomingPostback[] {
+  const platform: SocialPlatform | null = payload.object === 'instagram' ? 'instagram' : payload.object === 'page' ? 'facebook' : null;
+  if (!platform) return [];
+  const out: IncomingPostback[] = [];
+  for (const entry of payload.entry ?? []) {
+    for (const m of entry.messaging ?? []) {
+      const data = str(obj(m.postback).payload) ?? '';
+      const senderId = str(obj(m.sender).id);
+      if (senderId && data.startsWith(POSTBACK_PREFIX)) out.push({ platform, senderId, ruleId: data.slice(POSTBACK_PREFIX.length) });
+    }
+  }
+  return out;
+}
+
+/** Al tocar «Obtener…»: se manda el 2º mensaje con el botón que abre el enlace. */
+export async function handlePostbacks(db: SupabaseClient, list: IncomingPostback[]) {
+  const results: string[] = [];
+  for (const p of list) {
+    const { data } = await db.from('social_rules').select('*').eq('id', p.ruleId).maybeSingle();
+    const rule = data as SocialRule | null;
+    if (!rule || !hasButtons(rule)) continue;
+    let ok = true;
+    let detail: string | null = null;
+    try {
+      await sendMessage(p.senderId, linkMessage(rule));
+    } catch (e) {
+      try {
+        await sendMessage(p.senderId, plainFallback(rule.reply_text!, rule.link_url));
+        detail = `Sin botón (se mandó el enlace en texto): ${(e as Error).message}`;
+      } catch (e2) {
+        ok = false;
+        detail = (e2 as Error).message;
+      }
+    }
+    await db.rpc('social_click', { p_rule: rule.id, p_platform: p.platform, p_sender: p.senderId, p_ok: ok, p_detail: detail });
+    results.push(`botón ${rule.name}: ${ok ? 'ok' : 'error'}`);
   }
   return results;
 }

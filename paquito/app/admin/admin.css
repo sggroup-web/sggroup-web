@@ -1041,3 +1041,41 @@
   cursor: pointer;
   font-weight: 700;
 }
+.social__preview-label {
+  font-weight: 700;
+}
+.social__preview {
+  display: grid;
+  gap: 8px;
+  max-width: 360px;
+  padding: 14px;
+  margin-top: 6px;
+  border-radius: 18px;
+  background: #111316;
+}
+.social__bubble {
+  justify-self: end;
+  max-width: 85%;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: #3a3b40;
+  color: #fff;
+  font-size: 0.92rem;
+}
+.social__bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.social__bubble.is-them {
+  justify-self: start;
+  background: #26272b;
+}
+.social__btn {
+  display: block;
+  margin-top: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #26272b;
+  text-align: center;
+  font-weight: 700;
+}

@@ -1,6 +1,6 @@
 import { after } from 'next/server';
 import { getServiceSupabase } from '@/lib/supabase-server';
-import { handleComments, metaEnv, parseComments, validSignature } from '@/lib/social';
+import { handleComments, handlePostbacks, metaEnv, parseComments, parsePostbacks, validSignature } from '@/lib/social';
 
 // Aviso de Meta cada vez que alguien comenta en Instagram o Facebook.
 // GET  → Meta comprueba que la dirección es nuestra (META_VERIFY_TOKEN).
@@ -28,11 +28,12 @@ export async function POST(request: Request) {
     return new Response('ok');
   }
   const comments = parseComments(payload);
+  const postbacks = parsePostbacks(payload as Parameters<typeof parsePostbacks>[0]);
   const db = getServiceSupabase();
-  if (comments.length && db) {
+  if ((comments.length || postbacks.length) && db) {
     after(async () => {
       try {
-        const r = await handleComments(db, comments);
+        const r = [...(await handleComments(db, comments)), ...(await handlePostbacks(db, postbacks))];
         if (r.length) console.log('respuestas automáticas', r.join(' | '));
       } catch (e) {
         console.error('respuestas automáticas', (e as Error).message);
