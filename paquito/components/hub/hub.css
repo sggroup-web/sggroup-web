@@ -215,3 +215,154 @@
   color: var(--muted);
   font-size: 0.9rem;
 }
+
+/* — Biblioteca STL (#benchy, …) — */
+.lib {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 600px);
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+.lib__hero {
+  position: relative;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 6px 6px 0 var(--blue-deep);
+  overflow: hidden;
+}
+.lib__hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 34vh;
+  object-fit: contain;
+}
+.lib__price {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  font-family: var(--display);
+  font-weight: 700;
+  transform: rotate(-4deg);
+}
+.lib__name {
+  margin: 6px 0 0;
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  line-height: 1.05;
+}
+.lib__summary {
+  margin: 0;
+  color: var(--muted);
+}
+.lib__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lib__specs li {
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.lib__files {
+  display: grid;
+  gap: 12px;
+}
+.lib-file,
+.lib-guide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+.lib-file:hover,
+.lib-file:focus-visible,
+.lib-guide:hover,
+.lib-guide:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+.lib-file__ext {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--blue);
+  color: var(--white);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.lib-file__text {
+  display: grid;
+  gap: 4px;
+}
+.lib-file__text strong {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: var(--blue-deep);
+}
+.lib-file__text small {
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.lib-file__text > span {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.lib-guide {
+  background: var(--yellow-soft);
+}
+.lib-guide img {
+  width: 92px;
+  height: auto;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  transform: rotate(-3deg);
+}
+.lib-file__text .lib-guide__tag {
+  justify-self: start;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+.lib-file__text .lib-guide__cta {
+  color: var(--blue-ui);
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-file,
+  .lib-guide {
+    transition: none;
+  }
+}

@@ -1,57 +1,59 @@
 import { Icon } from './Icon';
 import { waLink } from '@/lib/site';
+import { LIBRARY } from '@/lib/library';
 
 const ROADMAP = [
-  { label: 'Catálogo de modelos con fichas técnicas', state: 'dev' },
-  { label: 'Visor 3D para girar el modelo antes de descargar', state: 'dev' },
-  { label: 'Descargas gratuitas con cuenta de usuario', state: 'dev' },
-  { label: 'Pagos con Mercado Pago y descarga protegida', state: 'ext' },
+  { label: 'Modelos gratis para descargar', state: 'ok' },
+  { label: 'Más modelos diseñados y probados por Paquito', state: 'dev' },
+  { label: 'Modelos de pago con Mercado Pago', state: 'ext' },
 ] as const;
 
+const STATUS = { ok: 'Disponible', dev: 'En desarrollo', ext: 'Servicio externo' } as const;
+
+/** Biblioteca STL: cada modelo se abre en una ventana con su propio enlace (ej. #benchy). */
 export function StlTeaser() {
   return (
     <section id="stl" className="section stl" aria-labelledby="stl-title">
       <div className="stl__card extrude extrude--ink reveal">
         <div className="stl__copy">
-          <span className="tag tag--yellow">Próximamente</span>
+          <span className="tag tag--yellow">¡Ya abrió!</span>
           <h2 id="stl-title" className="section__title">
             Biblioteca <span className="hl">STL</span> de Paquito.
           </h2>
           <p>
-            Estamos preparando una tienda de archivos para imprimir en casa: modelos gratuitos y de pago, diseñados y probados
-            en nuestra propia impresora. Todavía no está abierta.
+            Archivos para imprimir en casa, probados en nuestra propia impresora. Empezamos con un clásico gratis y poco a poco subiremos más modelos.
           </p>
           <a
             className="btn btn--primary"
-            href={waLink('Hola Paquito life 3D, avísenme cuando abra la biblioteca de archivos STL.')}
+            href={waLink('Hola Paquito life 3D, avísenme cuando suban nuevos modelos a la biblioteca STL.')}
             target="_blank"
             rel="noopener noreferrer"
           >
             <Icon name="whatsapp" />
-            Avísame cuando abra
+            Avísame de nuevos modelos
           </a>
+          <ul className="stl__roadmap" aria-label="Avance de la biblioteca STL">
+            {ROADMAP.map((r) => (
+              <li key={r.label}>
+                <span className={`status status--${r.state}`}>{STATUS[r.state]}</span>
+                {r.label}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <ul className="stl__roadmap" aria-label="Avance de la biblioteca STL">
-          {ROADMAP.map((r) => (
-            <li key={r.label}>
-              <span className={`status ${r.state === 'dev' ? 'status--dev' : 'status--ext'}`}>
-                {r.state === 'dev' ? 'En desarrollo' : 'Servicio externo'}
+        <div className="stl__models">
+          {LIBRARY.map((m) => (
+            <a key={m.id} className="stl-model" href={`#${m.id}`}>
+              <span className="stl-model__price">{m.price}</span>
+              <img src={m.thumb} alt="" width={480} height={414} loading="lazy" decoding="async" />
+              <span className="stl-model__text">
+                <strong>{m.title}</strong>
+                <span>{m.specs.slice(0, 3).join(' · ')}</span>
+                <span className="stl-model__cta">Ver y descargar →</span>
               </span>
-              {r.label}
-            </li>
+            </a>
           ))}
-        </ul>
-
-        <div className="stl__cube" aria-hidden="true">
-          <div className="cube">
-            <span className="cube__face cube__face--front" />
-            <span className="cube__face cube__face--back" />
-            <span className="cube__face cube__face--right" />
-            <span className="cube__face cube__face--left" />
-            <span className="cube__face cube__face--top" />
-            <span className="cube__face cube__face--bottom" />
-          </div>
         </div>
       </div>
     </section>

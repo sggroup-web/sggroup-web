@@ -27,10 +27,9 @@ const SERVICES = [
   {
     n: '04',
     title: 'Archivos STL',
-    text: 'Una biblioteca de modelos diseñados por Paquito para imprimir en casa, gratis y de pago.',
+    text: 'Una biblioteca de modelos para imprimir en casa. Ya puedes descargar el primero gratis.',
     photo: null,
-    cta: { label: 'Ver avance', href: '#stl' },
-    soon: true,
+    cta: { label: 'Ver biblioteca', href: '#stl' },
   },
 ] as const;
 
@@ -57,7 +56,7 @@ export function Services() {
                     <span>.STL</span>
                   </div>
                 )}
-                {'soon' in s && s.soon && <span className="tag tag--yellow">Próximamente</span>}
+                {s.photo === null && <span className="tag tag--yellow">¡Gratis el primero!</span>}
               </div>
               <div className="service-card__body">
                 <span className="service-card__n" aria-hidden="true">
@@ -65,11 +64,7 @@ export function Services() {
                 </span>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
-                <a
-                  className="link-arrow"
-                  href={s.cta.href}
-                  {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
+                <a className="link-arrow" href={s.cta.href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                   {s.cta.label}
                   <Icon name="arrow" size={18} />
                 </a>

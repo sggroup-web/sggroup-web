@@ -17,6 +17,7 @@ import { QrHub, LinkNotice } from '@/components/hub/QrHub';
 import { LegalDialog } from '@/components/hub/LegalDialog';
 import { MakerCalc } from '@/components/hub/MakerCalc';
 import { GuideDialog } from '@/components/hub/GuideDialog';
+import { LibraryDialog } from '@/components/hub/LibraryDialog';
 
 export default function Home() {
   return (
@@ -43,6 +44,7 @@ export default function Home() {
       <LegalDialog />
       <MakerCalc />
       <GuideDialog />
+      <LibraryDialog />
     </>
   );
 }
