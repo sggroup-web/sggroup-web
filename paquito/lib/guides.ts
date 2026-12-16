@@ -22,6 +22,32 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    id: 'primera-capa',
+    title: 'Tu primera capa perfecta',
+    summary: '8 pasos para que tus impresiones sí se peguen: limpieza, altura de boquilla, velocidad, temperatura, brim y PETG.',
+    pages: [{ src: '/guias/primera-capa/guia-primera-capa.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/primera-capa/mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/primera-capa/guia-primera-capa.png', filename: 'paquito-primera-capa.png', label: 'Descargar imagen' },
+    related: { href: '#biblioteca', label: 'Descargar archivos gratis para probar' },
+    sections: [
+      {
+        title: 'Los 8 pasos',
+        items: [
+          'Limpia la cama antes de imprimir: alcohol isopropílico 90 % o más, con papel o trapo limpio. ¿Sigue sin pegar? Agua tibia (no caliente) con jabón de trastes, y sécala muy bien.',
+          'No la toques (grasa de dedos): agarra la placa solo por las orillas. Evita pañuelos con suavizante o cremas: dejan residuo.',
+          'Altura de la boquilla (prueba del papel): una hoja debe rozar apenitas entre boquilla y cama, en las esquinas y el centro. Con nivelación automática, ajusta el Z-offset / Live Z poco a poco.',
+          'Lee tu primera capa: muy lejos se ven líneas redondas y separadas; muy cerca casi no sale plástico o raya la cama. Bien: líneas un poco aplastadas y unidas entre sí.',
+          'Despacito: imprime la primera capa más lenta que el resto, por ejemplo al 50–75 % de la velocidad normal.',
+          'Temperatura de cama: usa la que recomienda tu filamento (guía: PLA ≈ 55–65 °C). ¿Se despega? Súbele de 5 a 10 °C.',
+          'Piezas chiquitas: activa el brim en tu laminador para tener más superficie de agarre. También ayuda si las esquinas se levantan.',
+          'Ojo con el PETG: en PEI liso puede pegarse tanto que dañe la placa. Usa barra de pegamento (PVA) como separador. Nunca Kola Loca.',
+          'Cambia un ajuste a la vez y prueba con una pieza plana chiquita.',
+        ],
+      },
+    ],
+    note: 'Valores de referencia; cada impresora, cama y filamento se comporta distinto. Revisa las recomendaciones de tu fabricante.',
+  },
+  {
     id: 'filamentos',
     title: 'Guía de filamentos',
     summary: 'PLA, PETG, TPU, ABS y ASA: para qué sirve cada uno, temperaturas y qué cuidar al imprimir.',

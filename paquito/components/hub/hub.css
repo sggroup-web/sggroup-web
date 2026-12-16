@@ -540,6 +540,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.lib__social.guide__social {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--white);
+}
 .lib__social h3 {
   margin: 0;
   font-family: var(--display);

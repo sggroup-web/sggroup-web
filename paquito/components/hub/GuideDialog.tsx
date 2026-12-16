@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GUIDES, type Guide } from '@/lib/guides';
-import { SITE, waLink } from '@/lib/site';
+import { SITE, SOCIALS, waLink } from '@/lib/site';
+import { Icon } from '@/components/Icon';
 import './hub.css';
 
 /** Abre una guía del material de apoyo cuando el enlace trae su #id (ej. paquitolife3d.com.mx/#filamentos). */
@@ -91,6 +92,21 @@ export function GuideDialog() {
                 Que me la impriman (cotizar)
               </a>
             </div>
+            <section className="lib__social guide__social" aria-labelledby="guide-social-title">
+              <h3 id="guide-social-title">Sígueme para más guías y archivos gratis</h3>
+              <p>Subo tips de impresión 3D y diseños nuevos en mis redes.</p>
+              <div>
+                {SOCIALS.map((so) => (
+                  <a key={so.id} className={`lib__soc lib__soc--${so.id}`} href={so.href} target="_blank" rel="noopener noreferrer">
+                    <Icon name={so.id} />
+                    <span>
+                      <strong>{so.label}</strong>
+                      <small>{so.handle}</small>
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </section>
             <details className="guide__text">
               <summary>Ver la guía en texto</summary>
               {guide.rows && (
