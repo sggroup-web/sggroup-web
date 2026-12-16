@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!(await getRequestAdmin(request))) return json({ error: 'auth' }, 403);
   const env = metaEnv();
-  const body = (await request.json().catch(() => ({}))) as { action?: string; token?: string };
+  const body = (await request.json().catch(() => ({}))) as { action?: string; token?: string; pageId?: string };
 
   if (body.action === 'subscribe') {
     if (!env.pageToken) return json({ message: 'Falta META_PAGE_TOKEN en Vercel.' }, 400);
@@ -58,13 +58,28 @@ export async function POST(request: Request) {
         token: short,
         query: { grant_type: 'fb_exchange_token', client_id: env.appId, client_secret: env.appSecret, fb_exchange_token: short },
       });
-      // 2) Con ese token, el de cada página ya no caduca.
-      const pages = await graph<{ data: { id: string; name: string; access_token: string; instagram_business_account?: { username?: string } }[] }>(
-        '/me/accounts',
-        { token: long.access_token, query: { fields: 'id,name,access_token,instagram_business_account{username}' } },
-      );
+      // 2) Con ese token, el de cada página ya no caduca. Las páginas pueden venir directo o dentro de un portafolio comercial.
+      type Page = { id: string; name: string; access_token?: string; instagram_business_account?: { username?: string } };
+      const pageFields = 'id,name,access_token,instagram_business_account{username}';
+      const found = new Map<string, Page>();
+      const direct = await graph<{ data: Page[] }>('/me/accounts', { token: long.access_token, query: { fields: pageFields } });
+      for (const p of direct.data) found.set(p.id, p);
+      if (!found.size) {
+        const biz = await graph<{ data: { owned_pages?: { data: Page[] }; client_pages?: { data: Page[] } }[] }>('/me/businesses', {
+          token: long.access_token,
+          query: { fields: `owned_pages{${pageFields}},client_pages{${pageFields}}` },
+        }).catch(() => ({ data: [] }));
+        for (const b of biz.data) for (const p of [...(b.owned_pages?.data ?? []), ...(b.client_pages?.data ?? [])]) found.set(p.id, p);
+      }
+      // Si se da el número de la página, se pide directo (último recurso).
+      const pageId = body.pageId?.replace(/\D/g, '');
+      if (!found.size && pageId) {
+        const p = await graph<Page>(`/${pageId}`, { token: long.access_token, query: { fields: pageFields } });
+        found.set(p.id, p);
+      }
+      const pages = [...found.values()].filter((p) => p.access_token);
       return json({
-        pages: pages.data.map((p) => ({ id: p.id, name: p.name, token: p.access_token, instagram: p.instagram_business_account?.username ?? null })),
+        pages: pages.map((p) => ({ id: p.id, name: p.name, token: p.access_token, instagram: p.instagram_business_account?.username ?? null })),
       });
     } catch (e) {
       return json({ message: (e as Error).message }, 502);

@@ -346,6 +346,7 @@ function Connection() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [short, setShort] = useState('');
+  const [pageId, setPageId] = useState('');
   const [pages, setPages] = useState<{ id: string; name: string; token: string; instagram: string | null }[] | null>(null);
   const [copied, setCopied] = useState('');
 
@@ -370,7 +371,7 @@ function Connection() {
     e.preventDefault();
     setBusy(true);
     setPages(null);
-    const r = await api('POST', { action: 'exchange', token: short });
+    const r = await api('POST', { action: 'exchange', token: short, pageId });
     setBusy(false);
     if (!r.ok) return setNote({ ok: false, text: String(r.body.message ?? 'error') });
     setShort('');
@@ -461,6 +462,13 @@ function Connection() {
             autoComplete="off"
             aria-label="Token temporal"
           />
+          <input
+            value={pageId}
+            onChange={(e) => setPageId(e.target.value)}
+            placeholder="Número de tu página (opcional)"
+            inputMode="numeric"
+            aria-label="Número de identificador de tu página (opcional)"
+          />
           <button type="submit" className="btn btn--sm" disabled={busy || !short.trim()}>
             Convertir
           </button>
@@ -481,7 +489,10 @@ function Connection() {
               ))}
             </ul>
           ) : (
-            <p className="admin-error">Ese token no tiene páginas. Al crearlo, marca tu página y los permisos de la guía.</p>
+            <p className="admin-error">
+              Ese token no tiene páginas. Vuelve a generarlo y, en la ventana de Facebook, marca tu página, tu Instagram y tu negocio. O escribe
+              arriba el número de tu página (Meta Business Suite → Configuración → Páginas).
+            </p>
           ))}
       </details>
     </section>
