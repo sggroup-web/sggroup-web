@@ -70,7 +70,8 @@ export function LibraryDialog() {
 function Store() {
   const [cat, setCat] = useState<string>('Todos');
   const [q, setQ] = useState('');
-  const cats = ['Todos', ...LIBRARY_CATEGORIES.filter((c) => LIBRARY.some((m) => m.category === c))];
+  const inCat = (m: LibraryModel, c: string) => m.category === c || (m.alsoIn ?? []).some((x) => x === c);
+  const cats = ['Todos', ...LIBRARY_CATEGORIES.filter((c) => LIBRARY.some((m) => inCat(m, c)))];
   const list = useMemo(() => {
     const words = q
       .toLowerCase()
@@ -79,7 +80,7 @@ function Store() {
       .split(/\s+/)
       .filter(Boolean);
     return LIBRARY_SORTED.filter((m) => {
-      if (cat !== 'Todos' && m.category !== cat) return false;
+      if (cat !== 'Todos' && !inCat(m, cat)) return false;
       const text = [m.title, m.tagline, m.summary, m.category, m.keywords, ...m.specs]
         .join(' ')
         .toLowerCase()

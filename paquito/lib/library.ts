@@ -3,7 +3,7 @@
 
 export type LibraryFile = { label: string; href: string; download: string; size: string; hint: string };
 
-export const LIBRARY_CATEGORIES = ['Esferas navideñas', 'Llaveros', 'Pruebas y calibración'] as const;
+export const LIBRARY_CATEGORIES = ['Esferas navideñas', 'Llaveros', 'Día de Muertos', 'Pruebas y calibración'] as const;
 export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
 
 export type LibraryModel = {
@@ -14,6 +14,8 @@ export type LibraryModel = {
   price: 'Gratis';
   /** Filtro de la tienda (#biblioteca). */
   category: LibraryCategory;
+  /** Otras categorías donde también aparece en el filtro. */
+  alsoIn?: LibraryCategory[];
   /** Fecha en que se subió (AAAA-MM-DD): los más nuevos salen primero y llevan «Nuevo» 30 días. */
   added: string;
   /** Palabras extra para el buscador de la tienda. */
@@ -61,6 +63,51 @@ const ESFERA_NOTE = 'Necesitas impresora multicolor (AMS o similar). En una de u
 const ESFERA_CREDIT = 'Diseño de Paquito life 3D. Gratis para uso personal: imprímelo y regálalo, pero no vendas el archivo ni las impresiones.';
 
 export const LIBRARY: LibraryModel[] = [
+  {
+    id: 'llavero-catrina',
+    title: 'Llavero Catrina · Día de Muertos',
+    summary:
+      'Diseño propio de Paquito life 3D: una Catrina con sombrero de flores de cempasúchil, cara de calaverita y vestido con olanes, hecha para Día de Muertos. El proyecto trae 6 llaveros listos en una sola placa. Solo viene en 3MF porque así conserva los colores pintados.',
+    price: 'Gratis',
+    category: 'Día de Muertos',
+    alsoIn: ['Llaveros'],
+    added: '2026-12-16',
+    keywords: 'catrina calavera calaverita dia de muertos noviembre cempasuchil ofrenda mexicana llavero regalo',
+    tagline: 'Catrina con flores de cempasúchil, 6 por placa.',
+    image: '/biblioteca/llavero-catrina/llavero-catrina.webp',
+    thumb: '/biblioteca/llavero-catrina/llavero-catrina-mini.webp',
+    imageWidth: 900,
+    imageHeight: 763,
+    specs: ['38 × 34 × 50 mm', 'PLA · 4 colores', '6 por placa', 'Con soportes'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/llavero-catrina/llavero-catrina-paquitolife3d.3mf',
+        download: 'llavero-catrina-paquitolife3d.3mf',
+        size: '3.9 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con 6 llaveros y colores ya pintados (perfil Bambu Lab X2D, boquilla 0.4).',
+      },
+    ],
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 6 llaveros: si quieres menos, selecciona los que sobran y bórralos.',
+      },
+      {
+        title: 'Elige colores',
+        text: 'Usa PLA negro, naranja, verde y hueso (blanco crema). ¿Te falta alguno? En «Filamentos» cámbialo por uno que tengas; el hueso puede ser blanco.',
+      },
+      {
+        title: 'Imprime',
+        text: 'De pie, como viene, con capa 0.2 mm y relleno 5 % (así sale ligera). Ya trae los soportes tipo árbol activados: déjalos, sostienen el ala del sombrero. Si tu impresora no es una X2D, elígela antes de laminar.',
+      },
+      { title: 'Quita los soportes', text: 'Despégalos con calma, con pinzas o los dedos, sobre todo debajo del sombrero.' },
+      { title: 'Ponle argolla', text: 'Pasa una argolla de llavero o una cadenita por el orificio y lista para regalar o para tu ofrenda.' },
+    ],
+    stepsNote: 'Necesitas impresora multicolor (AMS, AMS lite o similar). En una de un solo color sale completa, pero de un solo color.',
+    credit: 'Diseño de Paquito life 3D. Gratis para uso personal: imprímela y regálala, pero no vendas el archivo ni las impresiones.',
+    makerworld: 'https://makerworld.com/es/models/3445001-catrina-multicolor-dia-de-muertos#profileId-3929050',
+  },
   {
     id: 'llavero-kitty',
     title: 'Llavero navideño · Gatita con gorro',
