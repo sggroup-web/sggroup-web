@@ -3,7 +3,7 @@
 
 export type LibraryFile = { label: string; href: string; download: string; size: string; hint: string };
 
-export const LIBRARY_CATEGORIES = ['Diseños de Paquito', 'Pruebas y calibración'] as const;
+export const LIBRARY_CATEGORIES = ['Esferas navideñas', 'Llaveros', 'Pruebas y calibración'] as const;
 export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
 
 export type LibraryModel = {
@@ -31,6 +31,8 @@ export type LibraryModel = {
   steps?: { title: string; text: string }[];
   stepsNote?: string;
   credit: string;
+  /** Si también está en MakerWorld: enlace a la publicación. */
+  makerworld?: string;
 };
 
 /** Pasos para las esferas con nombre (todas se preparan igual en Bambu Studio). */
@@ -60,12 +62,56 @@ const ESFERA_CREDIT = 'Diseño de Paquito life 3D. Gratis para uso personal: imp
 
 export const LIBRARY: LibraryModel[] = [
   {
+    id: 'llavero-kitty',
+    title: 'Llavero navideño · Gatita con gorro',
+    summary:
+      'Llavero 3D de una gatita con gorro de Santa, vestido rojo y ramita de muérdago, con arito para la argolla. El proyecto trae 9 llaveros listos en una sola placa. Solo viene en 3MF porque así conserva los colores pintados.',
+    price: 'Gratis',
+    category: 'Llaveros',
+    added: '2026-12-16',
+    keywords: 'llavero navidad navideña regalo gatita gato kitty hello kitty santa intercambio',
+    tagline: 'Llavero 3D con gorro de Santa, 9 por placa.',
+    image: '/biblioteca/llavero-kitty/llavero-kitty.webp',
+    thumb: '/biblioteca/llavero-kitty/llavero-kitty-mini.webp',
+    imageWidth: 900,
+    imageHeight: 775,
+    specs: ['42 × 34 × 55 mm', 'PLA · 4 colores', '9 por placa', 'Con soportes'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/llavero-kitty/llavero-kitty-navidena-paquitolife3d.3mf',
+        download: 'llavero-kitty-navidena-paquitolife3d.3mf',
+        size: '4.5 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con 9 llaveros y colores ya pintados (perfil Bambu Lab A1, boquilla 0.4).',
+      },
+    ],
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 9 llaveros: si quieres menos, selecciona los que sobran y bórralos.',
+      },
+      {
+        title: 'Elige colores',
+        text: 'Usa PLA rojo, negro, verde y blanco. ¿Te falta alguno? En «Filamentos» cámbialo por uno que tengas.',
+      },
+      {
+        title: 'Imprime',
+        text: 'De pie, como viene, con capa 0.16 mm y relleno 15 %. Ya trae los soportes tipo árbol activados: déjalos, sostienen el moño, el gorro y los brazos. Si tu impresora no es una A1, elígela antes de laminar.',
+      },
+      { title: 'Quita los soportes', text: 'Despégalos con calma, con pinzas o los dedos, empezando por los más grandes.' },
+      { title: 'Ponle argolla', text: 'Pasa una argolla de llavero o una cadenita por el arito y listo para regalar.' },
+    ],
+    stepsNote: 'Necesitas impresora multicolor (AMS, AMS lite o similar). En una de un solo color sale completo, pero de un solo color.',
+    credit: 'Diseño de Paquito life 3D. Gratis para uso personal: imprímelo y regálalo, pero no vendas el archivo ni las impresiones.',
+    makerworld: 'https://makerworld.com/es/models/3580399-hello-kitty-navidena-christmas-kitty-keychain#profileId-4099612',
+  },
+  {
     id: 'esferas-magos',
     title: 'Esferas con nombre · Mundo de magia',
     summary:
       'Diseño propio de Paquito life 3D: cinco esferas para el árbol (castillo, lentes con rayo, andén 9¾, bufanda y lechuza con carta) con el nombre que tú quieras. Solo viene en 3MF porque así conserva los colores pintados y el nombre editable.',
     price: 'Gratis',
-    category: 'Diseños de Paquito',
+    category: 'Esferas navideñas',
     added: '2026-12-16',
     keywords: 'navidad navideña adorno árbol regalo personalizado magia mago harry potter hogwarts lechuza',
     tagline: 'Cinco esferas de magia con el nombre que quieras.',
@@ -93,7 +139,7 @@ export const LIBRARY: LibraryModel[] = [
     summary:
       'Diseño propio de Paquito life 3D: cinco esferas de superhéroes con el nombre que tú quieras, más un adorno extra con espadas. Solo viene en 3MF porque así conserva los colores pintados y el nombre editable.',
     price: 'Gratis',
-    category: 'Diseños de Paquito',
+    category: 'Esferas navideñas',
     added: '2026-12-16',
     keywords: 'navidad navideña adorno árbol regalo personalizado superheroe héroes avengers marvel araña',
     tagline: 'Seis adornos de superhéroes, cinco con nombre.',
@@ -125,7 +171,7 @@ export const LIBRARY: LibraryModel[] = [
     summary:
       'Diseño propio de Paquito life 3D: tres esferas para el árbol (gatito bajo la luna, puerta con llave y niña de impermeable) con el nombre que tú quieras. Solo viene en 3MF porque así conserva los colores pintados y el nombre editable.',
     price: 'Gratis',
-    category: 'Diseños de Paquito',
+    category: 'Esferas navideñas',
     added: '2026-12-16',
     keywords: 'navidad navideña adorno árbol regalo personalizado gato',
     tagline: 'Tres esferas para el árbol con el nombre que quieras.',

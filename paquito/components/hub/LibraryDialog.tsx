@@ -148,6 +148,7 @@ function Store() {
                     {formats(m).map((f) => (
                       <span key={f}>{f}</span>
                     ))}
+                    {m.makerworld && <span className="shop-card__mw">MakerWorld</span>}
                   </span>
                   <span className="shop-card__foot">
                     <span className="shop-card__price">{m.price}</span>
@@ -249,6 +250,14 @@ function Detail({ model }: { model: LibraryModel }) {
             </ol>
             {model.stepsNote && <p>{model.stepsNote}</p>}
           </section>
+        )}
+
+        {model.makerworld && (
+          <a className="lib-mw" href={model.makerworld} target="_blank" rel="noopener noreferrer">
+            <span className="lib-mw__tag">También en MakerWorld</span>
+            <strong>Descárgalo desde MakerWorld y apóyame con un like ❤️</strong>
+            <span>Ahí lo puedes mandar directo a tu impresora Bambu Lab y ver las impresiones de otros.</span>
+          </a>
         )}
 
         <div className="lib__actions">

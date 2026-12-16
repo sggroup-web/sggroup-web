@@ -396,6 +396,11 @@
   font-size: 0.8rem;
   font-weight: 700;
 }
+.shop-card__formats .shop-card__mw {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
 .shop-card__foot {
   display: flex;
   align-items: center;
@@ -592,6 +597,38 @@
 .lib-guide:focus-visible {
   transform: translate(-2px, -2px);
   box-shadow: 7px 7px 0 var(--ink);
+}
+.lib-mw {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: 5px 5px 0 var(--blue);
+  transition: transform 0.2s var(--ease);
+}
+.lib-mw:hover,
+.lib-mw:focus-visible {
+  transform: translate(-2px, -2px);
+}
+.lib-mw__tag {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+.lib-mw strong {
+  font-family: var(--display);
+  font-size: 1.15rem;
+}
+.lib-mw span:last-child {
+  color: #d9dade;
+  font-size: 0.92rem;
 }
 .lib-steps {
   padding: 18px 20px;
