@@ -29,7 +29,7 @@ const SERVICES = [
     title: 'Archivos STL',
     text: 'Una biblioteca de modelos para imprimir en casa. Ya puedes descargar el primero gratis.',
     photo: null,
-    cta: { label: 'Ver biblioteca', href: '#stl' },
+    cta: { label: 'Ver biblioteca', href: '#biblioteca' },
   },
 ] as const;
 

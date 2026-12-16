@@ -1668,7 +1668,7 @@ p {
   --ex-color: var(--blue);
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: 28px 56px;
   align-items: center;
   padding: clamp(28px, 5vw, 64px);
@@ -1695,6 +1695,26 @@ p {
   color: #c4c5ca;
   max-width: 34rem;
 }
+.stl__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.stl__notify {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--white);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stl__notify svg {
+  width: 20px;
+  height: 20px;
+}
 .stl__roadmap {
   display: grid;
   gap: 14px;
@@ -1705,7 +1725,7 @@ p {
 .stl__models {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   align-items: start;
   gap: 20px;
 }

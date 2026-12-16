@@ -3,12 +3,23 @@
 
 export type LibraryFile = { label: string; href: string; download: string; size: string; hint: string };
 
+export const LIBRARY_CATEGORIES = ['Diseños de Paquito', 'Pruebas y calibración'] as const;
+export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
+
 export type LibraryModel = {
   /** Va en el enlace: paquitolife3d.com.mx/#<id> */
   id: string;
   title: string;
   summary: string;
   price: 'Gratis';
+  /** Filtro de la tienda (#biblioteca). */
+  category: LibraryCategory;
+  /** Fecha en que se subió (AAAA-MM-DD): los más nuevos salen primero y llevan «Nuevo» 30 días. */
+  added: string;
+  /** Palabras extra para el buscador de la tienda. */
+  keywords: string;
+  /** Frase corta para la tarjeta de la tienda. */
+  tagline: string;
   image: string;
   thumb: string;
   imageWidth: number;
@@ -29,6 +40,10 @@ export const LIBRARY: LibraryModel[] = [
     summary:
       'Diseño propio de Paquito life 3D: tres esferas para el árbol (gatito bajo la luna, puerta con llave y niña de impermeable) con el nombre que tú quieras. Solo viene en 3MF porque así conserva los colores pintados y el nombre editable.',
     price: 'Gratis',
+    category: 'Diseños de Paquito',
+    added: '2026-12-16',
+    keywords: 'navidad navideña adorno árbol regalo personalizado gato',
+    tagline: 'Tres esferas para el árbol con el nombre que quieras.',
     image: '/biblioteca/esferas/esferas.webp',
     thumb: '/biblioteca/esferas/esferas-mini.webp',
     imageWidth: 720,
@@ -70,6 +85,10 @@ export const LIBRARY: LibraryModel[] = [
     title: 'Benchy · tu primera prueba',
     summary: 'El barquito clásico para probar tu impresora 3D, con una guía para revisar el resultado paso a paso.',
     price: 'Gratis',
+    category: 'Pruebas y calibración',
+    added: '2026-12-15',
+    keywords: 'barco barquito calibración prueba torture test',
+    tagline: 'El barquito clásico para probar tu impresora, con guía.',
     image: '/biblioteca/benchy/benchy.webp',
     thumb: '/biblioteca/benchy/benchy-mini.webp',
     imageWidth: 900,
@@ -103,3 +122,18 @@ export const LIBRARY: LibraryModel[] = [
     credit: '3DBenchy de Daniel Norée y Paulo Kiefe, liberado al dominio público (CC0 1.0). Puedes imprimirlo, compartirlo y modificarlo libremente.',
   },
 ];
+
+/** Más nuevos primero. */
+export const LIBRARY_SORTED = [...LIBRARY].sort((a, b) => b.added.localeCompare(a.added));
+
+const NEW_DAYS = 30;
+export function isNew(m: LibraryModel, now = Date.now()) {
+  return now - new Date(`${m.added}T00:00:00-06:00`).getTime() < NEW_DAYS * 86_400_000;
+}
+
+/** Formatos que trae (3MF, STL, PDF…). */
+export function formats(m: LibraryModel) {
+  const ext = m.files.map((f) => f.download.split('.').pop()!.toUpperCase());
+  if (m.guide) ext.push('Guía PDF');
+  return ext;
+}

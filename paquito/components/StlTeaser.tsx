@@ -1,6 +1,6 @@
 import { Icon } from './Icon';
 import { waLink } from '@/lib/site';
-import { LIBRARY } from '@/lib/library';
+import { LIBRARY, LIBRARY_SORTED } from '@/lib/library';
 
 const ROADMAP = [
   { label: 'Modelos gratis para descargar', state: 'ok' },
@@ -25,15 +25,20 @@ export function StlTeaser() {
             Archivos para imprimir en casa, probados en nuestra propia impresora. Ya puedes bajar gratis un clásico y nuestros propios diseños; poco a
             poco subiremos más.
           </p>
-          <a
-            className="btn btn--primary"
-            href={waLink('Hola Paquito life 3D, avísenme cuando suban nuevos modelos a la biblioteca STL.')}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="whatsapp" />
-            Avísame de nuevos modelos
-          </a>
+          <div className="stl__ctas">
+            <a className="btn btn--primary" href="#biblioteca">
+              Entrar a la biblioteca ({LIBRARY.length})
+            </a>
+            <a
+              className="stl__notify"
+              href={waLink('Hola Paquito life 3D, avísenme cuando suban nuevos modelos a la biblioteca STL.')}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Icon name="whatsapp" />
+              Avísame de nuevos modelos
+            </a>
+          </div>
           <ul className="stl__roadmap" aria-label="Avance de la biblioteca STL">
             {ROADMAP.map((r) => (
               <li key={r.label}>
@@ -45,13 +50,13 @@ export function StlTeaser() {
         </div>
 
         <div className="stl__models">
-          {LIBRARY.map((m) => (
+          {LIBRARY_SORTED.slice(0, 2).map((m) => (
             <a key={m.id} className="stl-model" href={`#${m.id}`}>
               <span className="stl-model__price">{m.price}</span>
               <img src={m.thumb} alt="" width={480} height={414} loading="lazy" decoding="async" />
               <span className="stl-model__text">
                 <strong>{m.title}</strong>
-                <span>{m.specs.slice(0, 3).join(' · ')}</span>
+                <span>{m.tagline}</span>
                 <span className="stl-model__cta">Ver y descargar →</span>
               </span>
             </a>

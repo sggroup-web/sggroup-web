@@ -11,7 +11,7 @@ const LINKS = [
   { href: '#nfc', label: 'NFC y QR' },
   { href: '#mi-qr', label: 'Mi QR' },
   { href: '#planes', label: 'Planes QR' },
-  { href: '#stl', label: 'Archivos STL' },
+  { href: '#biblioteca', label: 'Archivos STL' },
   { href: '#contacto', label: 'Contacto' },
 ];
 

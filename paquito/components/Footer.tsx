@@ -35,11 +35,8 @@ export function Footer() {
         <a href="#filamentos" className="site-footer__link">
           Guía de filamentos
         </a>
-        <a href="#benchy" className="site-footer__link">
-          Benchy gratis
-        </a>
-        <a href="#esferas" className="site-footer__link">
-          Esferas con nombre gratis
+        <a href="#biblioteca" className="site-footer__link">
+          Biblioteca STL gratis
         </a>
         <a href="#privacidad" className="site-footer__link">
           Aviso de privacidad
