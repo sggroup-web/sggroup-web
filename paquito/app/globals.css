@@ -1701,6 +1701,20 @@ p {
   align-items: center;
   gap: 12px 20px;
 }
+.stl__enter {
+  flex-direction: column;
+  gap: 4px;
+  width: min(100%, 380px);
+  min-height: 76px;
+  padding: 16px 28px;
+  font-size: clamp(1.3rem, 2.4vw, 1.6rem);
+}
+.stl__enter-count {
+  font-family: var(--body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--yellow);
+}
 .stl__notify {
   display: inline-flex;
   align-items: center;
