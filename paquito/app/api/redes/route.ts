@@ -53,11 +53,11 @@ export async function POST(request: Request) {
     if (!short) return json({ message: 'Pega el token que copiaste del Explorador de la Graph API.' }, 400);
     if (!env.appId || !env.appSecret) return json({ message: 'Primero pon META_APP_ID y META_APP_SECRET en Vercel (y haz Redeploy).' }, 400);
     try {
-      // 1) Token de usuario de 1 hora → token de 60 días.
+      // 1) Token de usuario de 1 hora → token de 60 días. Un token de «usuario del sistema» (ya permanente) no se convierte: se usa tal cual.
       const long = await graph<{ access_token: string }>('/oauth/access_token', {
         token: short,
         query: { grant_type: 'fb_exchange_token', client_id: env.appId, client_secret: env.appSecret, fb_exchange_token: short },
-      });
+      }).catch(() => ({ access_token: short }));
       // 2) Con ese token, el de cada página ya no caduca. Las páginas pueden venir directo o dentro de un portafolio comercial.
       type Page = { id: string; name: string; access_token?: string; instagram_business_account?: { username?: string } };
       const pageFields = 'id,name,access_token,instagram_business_account{username}';
