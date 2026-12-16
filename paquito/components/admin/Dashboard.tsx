@@ -10,12 +10,14 @@ import { BatchView } from './BatchView';
 import { Customers } from './Customers';
 import { CostCalculator } from './CostCalculator';
 import { Security } from './Security';
+import { SocialAuto } from './SocialAuto';
 
 /** "mine" = enlaces normales; "__clientes" = clientes con plan; cualquier otro valor es el nombre de un lote. */
 type View = 'mine' | string;
 const CUSTOMERS = '__clientes';
 const CALC = '__calculadora';
 const SECURITY = '__seguridad';
+const SOCIAL = '__redes';
 
 export type LinkWithStats = LinkRow & { stats: LinkStats | null };
 
@@ -178,6 +180,9 @@ export function Dashboard() {
         <button type="button" role="tab" aria-selected={view === SECURITY} className="chip" onClick={() => setView(SECURITY)}>
           Seguridad
         </button>
+        <button type="button" role="tab" aria-selected={view === SOCIAL} className="chip" onClick={() => setView(SOCIAL)}>
+          Respuestas en redes
+        </button>
       </div>
 
       {loading && <p className="admin__muted">Cargando enlaces…</p>}
@@ -186,17 +191,19 @@ export function Dashboard() {
           No se pudieron cargar los enlaces: {loadError}
         </p>
       )}
-      {view !== CUSTOMERS && view !== CALC && view !== SECURITY && !loading && !loadError && links.length === 0 && (
+      {view !== CUSTOMERS && view !== CALC && view !== SECURITY && view !== SOCIAL && !loading && !loadError && links.length === 0 && (
         <div className="admin-card admin-empty">
           <img src="/brand/paquito.webp" alt="" width={311} height={420} />
           <p>Todavía no hay enlaces. Crea el primero con “+ Nuevo enlace”.</p>
         </div>
       )}
-      {view !== CUSTOMERS && view !== CALC && view !== SECURITY && !loading && links.length > 0 && filtered.length === 0 && (
+      {view !== CUSTOMERS && view !== CALC && view !== SECURITY && view !== SOCIAL && !loading && links.length > 0 && filtered.length === 0 && (
         <p className="admin__muted">{query ? `Ningún enlace coincide con “${query}”.` : 'Aquí todavía no hay enlaces.'}</p>
       )}
 
-      {view === SECURITY ? (
+      {view === SOCIAL ? (
+        <SocialAuto />
+      ) : view === SECURITY ? (
         <Security />
       ) : view === CALC ? (
         <CostCalculator />

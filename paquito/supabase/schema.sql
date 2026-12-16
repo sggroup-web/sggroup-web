@@ -2193,3 +2193,110 @@ grant execute on function public.collect_milestones() to service_role;
 grant execute on function public.weekly_digests() to service_role;
 revoke all on function public.self_link_get(text, text) from public;
 grant execute on function public.self_link_get(text, text) to anon, authenticated;
+
+-- 17. RESPUESTAS AUTOMÁTICAS EN REDES (Instagram y Facebook) ------------------------------------
+-- Cuando alguien comenta una palabra clave, el servidor le manda un mensaje privado (y opcionalmente responde el comentario).
+-- Reglas: las edita el administrador. Historial: solo lo escribe el servidor; se borra solo a los 90 días.
+
+create table if not exists public.social_rules (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 80),
+  keywords text[] not null check (cardinality(keywords) between 1 and 10),
+  platforms text[] not null default '{instagram,facebook}'
+    check (cardinality(platforms) >= 1 and platforms <@ array['instagram', 'facebook']::text[]),
+  dm_text text not null check (char_length(dm_text) between 1 and 1000),
+  public_replies text[] not null default '{}' check (cardinality(public_replies) <= 10),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.social_events (
+  id bigint generated always as identity primary key,
+  platform text not null check (platform in ('instagram', 'facebook')),
+  comment_id text not null,
+  post_id text,
+  from_id text,
+  from_name text,
+  comment text,
+  rule_id uuid references public.social_rules (id) on delete set null,
+  status text not null default 'pending' check (status in ('pending', 'sent', 'partial', 'repeat', 'error')),
+  detail text,
+  created_at timestamptz not null default now(),
+  unique (platform, comment_id)
+);
+create index if not exists social_events_created on public.social_events (created_at desc);
+create index if not exists social_events_from on public.social_events (from_id, rule_id, created_at desc);
+
+alter table public.social_rules enable row level security;
+alter table public.social_events enable row level security;
+
+drop policy if exists "social_rules admin" on public.social_rules;
+create policy "social_rules admin" on public.social_rules for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "social_events admin read" on public.social_events;
+create policy "social_events admin read" on public.social_events for select to authenticated using (public.is_admin());
+drop policy if exists "social_events admin delete" on public.social_events;
+create policy "social_events admin delete" on public.social_events for delete to authenticated using (public.is_admin());
+
+revoke all on public.social_rules, public.social_events from anon;
+grant select, insert, update, delete on public.social_rules to authenticated;
+grant select, delete on public.social_events to authenticated;
+grant select on public.social_rules to service_role;
+grant select, insert, update, delete on public.social_events to service_role;
+
+-- Cuántos mensajes mandó cada regla (para el panel). Respeta las reglas RLS de quien la consulta.
+create or replace view public.social_rule_counts with (security_invoker = true) as
+  select rule_id,
+    count(*) filter (where status in ('sent', 'partial'))::int as sent,
+    count(*) filter (where status = 'error')::int as errors,
+    max(created_at) as last_at
+  from public.social_events where rule_id is not null group by rule_id;
+grant select on public.social_rule_counts to authenticated, service_role;
+
+-- El servidor "aparta" un comentario antes de contestarlo: así un aviso repetido de Meta no manda dos mensajes.
+-- 'new' = contestar · 'seen' = ya se procesó · 'repeat' = esa persona ya recibió esta regla en las últimas 24 h.
+create or replace function public.social_claim(
+  p_platform text, p_comment_id text, p_post_id text, p_from_id text, p_from_name text, p_comment text, p_rule uuid
+) returns table (event_id bigint, state text)
+language plpgsql volatile security definer
+set search_path = ''
+as $$
+declare
+  v_id bigint;
+  v_repeat boolean;
+begin
+  delete from public.social_events where created_at < now() - interval '90 days';
+  v_repeat := p_from_id is not null and exists (
+    select 1 from public.social_events e
+    where e.from_id = p_from_id and e.rule_id = p_rule and e.platform = p_platform
+      and e.status in ('pending', 'sent', 'partial') and e.created_at > now() - interval '24 hours'
+  );
+  insert into public.social_events (platform, comment_id, post_id, from_id, from_name, comment, rule_id, status)
+  values (p_platform, p_comment_id, p_post_id, p_from_id, left(p_from_name, 100), left(p_comment, 500), p_rule,
+          case when v_repeat then 'repeat' else 'pending' end)
+  on conflict (platform, comment_id) do nothing
+  returning id into v_id;
+  if v_id is null then
+    return query select null::bigint, 'seen'::text;
+  else
+    return query select v_id, case when v_repeat then 'repeat' else 'new' end;
+  end if;
+end;
+$$;
+
+create or replace function public.social_finish(p_id bigint, p_status text, p_detail text)
+returns void
+language sql volatile security definer
+set search_path = ''
+as $$
+  update public.social_events set status = p_status, detail = left(p_detail, 300) where id = p_id;
+$$;
+
+revoke all on function public.social_claim(text, text, text, text, text, text, uuid) from public, anon, authenticated;
+revoke all on function public.social_finish(bigint, text, text) from public, anon, authenticated;
+grant execute on function public.social_claim(text, text, text, text, text, text, uuid) to service_role;
+grant execute on function public.social_finish(bigint, text, text) to service_role;
+revoke truncate, trigger, references on public.social_rules, public.social_events, public.social_rule_counts from authenticated;
+-- Nadie desde la página puede vaciar tablas (TRUNCATE no respeta RLS).
+revoke truncate on all tables in schema public from anon, authenticated;

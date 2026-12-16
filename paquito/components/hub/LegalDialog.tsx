@@ -142,6 +142,11 @@ function Privacy() {
           <strong>Si nos escribes</strong> por el formulario o por WhatsApp: lo que tú nos compartas (nombre, pedido, fechas). El formulario no se
           guarda en la página: solo abre WhatsApp con tu mensaje.
         </li>
+        <li>
+          <strong>Si comentas una palabra clave en nuestro Instagram o Facebook</strong> (por ejemplo, para pedir un archivo gratis): tu nombre de
+          usuario, el texto del comentario y los identificadores que nos da Meta, para mandarte por mensaje privado lo que pediste. Se borran solos a
+          los 90 días.
+        </li>
       </ul>
       <p>No pedimos datos sensibles (salud, religión, origen, etc.). Por favor no los pongas en tus QR ni en tus mensajes.</p>
 
@@ -155,6 +160,7 @@ function Privacy() {
           quieras en tu cuenta o con el enlace que viene en cada correo.
         </li>
         <li>Atender tus pedidos, cotizaciones y dudas.</li>
+        <li>Contestar automáticamente los comentarios en nuestras redes en los que pides algo (y no volver a mandarte lo mismo).</li>
       </ul>
       <p>
         No vendemos ni rentamos tus datos, y no los usamos para publicidad. Si algún día quisiéramos usarlos para algo distinto, te lo pediremos
@@ -173,6 +179,9 @@ function Privacy() {
         </li>
         <li>
           <strong>Resend</strong>, para enviar los correos (tu correo y el texto del aviso).
+        </li>
+        <li>
+          <strong>Meta</strong> (Instagram y Facebook), cuando te contestamos un comentario o te mandamos un mensaje en esas redes.
         </li>
       </ul>
       <p>Fuera de eso, solo los compartiríamos si una autoridad competente lo pide conforme a la ley.</p>
