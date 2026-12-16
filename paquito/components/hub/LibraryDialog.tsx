@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LIBRARY, LIBRARY_CATEGORIES, LIBRARY_SORTED, formats, isNew, type LibraryModel } from '@/lib/library';
-import { SITE, waLink } from '@/lib/site';
+import { SITE, SOCIALS, waLink } from '@/lib/site';
+import { Icon } from '@/components/Icon';
 import './hub.css';
 
 const STORE = 'biblioteca';
@@ -187,6 +188,37 @@ function Detail({ model }: { model: LibraryModel }) {
     setTimeout(() => setCopied(false), 1800);
   };
 
+  const extras = (
+    <>
+      {model.makerworld && (
+        <a className="lib-mw" href={model.makerworld} target="_blank" rel="noopener noreferrer">
+          <span className="lib-mw__tag">También en MakerWorld</span>
+          <strong>Descárgalo desde MakerWorld y apóyame con un like ❤️</strong>
+          <span>Ahí lo puedes mandar directo a tu impresora Bambu Lab y ver las impresiones de otros.</span>
+        </a>
+      )}
+
+      <div className="lib__actions">
+        {model.guide?.view && (
+          <a className="btn btn--ghost" href={model.guide.view}>
+            Leer la guía aquí, sin descargar
+          </a>
+        )}
+        <button type="button" className="btn btn--ghost" onClick={copy}>
+          {copied ? '¡Enlace copiado!' : 'Copiar enlace para compartir'}
+        </button>
+        <a
+          className="btn btn--ghost"
+          href={waLink(`Hola ${SITE.name}, vi el modelo ${model.title} en la biblioteca y quiero que me lo impriman.`)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          ¿Sin impresora? Te lo imprimimos
+        </a>
+      </div>
+    </>
+  );
+
   return (
     <div className="lib">
       <a className="lib__back" href={`#${STORE}`}>
@@ -202,6 +234,22 @@ function Detail({ model }: { model: LibraryModel }) {
             <li key={s}>{s}</li>
           ))}
         </ul>
+        <div className="lib__extras lib__extras--side">{extras}</div>
+        <section className="lib__social" aria-labelledby="lib-social-title">
+          <h3 id="lib-social-title">Sígueme para más modelos gratis</h3>
+          <p>Subo los diseños nuevos primero en mis redes.</p>
+          <div>
+            {SOCIALS.map((so) => (
+              <a key={so.id} className={`lib__soc lib__soc--${so.id}`} href={so.href} target="_blank" rel="noopener noreferrer">
+                <Icon name={so.id} />
+                <span>
+                  <strong>{so.label}</strong>
+                  <small>{so.handle}</small>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
 
       <div className="lib__info">
@@ -252,32 +300,7 @@ function Detail({ model }: { model: LibraryModel }) {
           </section>
         )}
 
-        {model.makerworld && (
-          <a className="lib-mw" href={model.makerworld} target="_blank" rel="noopener noreferrer">
-            <span className="lib-mw__tag">También en MakerWorld</span>
-            <strong>Descárgalo desde MakerWorld y apóyame con un like ❤️</strong>
-            <span>Ahí lo puedes mandar directo a tu impresora Bambu Lab y ver las impresiones de otros.</span>
-          </a>
-        )}
-
-        <div className="lib__actions">
-          {model.guide?.view && (
-            <a className="btn btn--ghost" href={model.guide.view}>
-              Leer la guía aquí, sin descargar
-            </a>
-          )}
-          <button type="button" className="btn btn--ghost" onClick={copy}>
-            {copied ? '¡Enlace copiado!' : 'Copiar enlace para compartir'}
-          </button>
-          <a
-            className="btn btn--ghost"
-            href={waLink(`Hola ${SITE.name}, vi el modelo ${model.title} en la biblioteca y quiero que me lo impriman.`)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ¿Sin impresora? Te lo imprimimos
-          </a>
-        </div>
+        <div className="lib__extras lib__extras--main">{extras}</div>
         <p className="guide__note">{model.credit}</p>
       </div>
     </div>

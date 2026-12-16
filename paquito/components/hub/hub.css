@@ -486,23 +486,23 @@
 .lib .shop-card__cat {
   margin-bottom: -10px;
 }
-/* iPad y laptops chicas: más ancho y botones en fila. */
-@media (min-width: 700px) {
-  .lib {
-    width: min(100%, 760px);
-    padding: 24px var(--gutter) 48px;
-  }
-  .lib__actions {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  }
+/* Celular: extras debajo de la información y sin bloque de redes (hay botón flotante y pie de página). */
+.lib__extras {
+  display: grid;
+  gap: 12px;
 }
-/* Computadora: imagen a la izquierda (fija al bajar) e información a la derecha. */
-@media (min-width: 1000px) {
+.lib__extras--side,
+.lib__social {
+  display: none;
+}
+/* iPad, laptop y PC: imagen a la izquierda (fija al bajar) e información a la derecha.
+   Debajo de la imagen van MakerWorld, los botones y las redes para aprovechar el espacio. */
+@media (min-width: 760px) {
   .lib {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    column-gap: clamp(28px, 4vw, 56px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(24px, 4vw, 56px);
     width: min(100%, 1240px);
-    padding-top: 28px;
+    padding: 24px var(--gutter) 48px;
   }
   .lib__back {
     grid-column: 1 / -1;
@@ -512,12 +512,95 @@
     top: 84px;
   }
   .lib__hero img {
-    max-height: calc(100vh - 220px);
+    max-height: 46vh;
   }
   .lib__name {
-    font-size: clamp(2rem, 3vw, 2.8rem);
+    font-size: clamp(1.8rem, 3vw, 2.8rem);
+  }
+  .lib__extras--main {
+    display: none;
+  }
+  .lib__extras--side {
+    display: grid;
+  }
+  .lib__social {
+    display: grid;
+    gap: 10px;
+    padding: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 18px;
+    background: var(--white);
   }
 }
+@media (min-width: 1000px) {
+  .lib {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+  .lib__actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lib__social h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.2rem;
+}
+.lib__social p {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.lib__social > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.lib__soc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  color: var(--white);
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform 0.2s var(--ease);
+}
+.lib__soc:hover,
+.lib__soc:focus-visible {
+  transform: translate(-2px, -2px);
+}
+.lib__soc svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.lib__soc span {
+  display: grid;
+  min-width: 0;
+  line-height: 1.15;
+}
+.lib__soc strong {
+  font-family: var(--display);
+}
+.lib__soc small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+.lib__soc--instagram {
+  background: linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af);
+}
+.lib__soc--tiktok {
+  background: var(--ink);
+}
+.lib__soc--facebook {
+  background: #1877f2;
+}
+
 .lib__hero {
   position: relative;
   border: 2px solid var(--ink);
