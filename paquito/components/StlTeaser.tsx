@@ -4,7 +4,8 @@ import { LIBRARY } from '@/lib/library';
 
 const ROADMAP = [
   { label: 'Modelos gratis para descargar', state: 'ok' },
-  { label: 'Más modelos diseñados y probados por Paquito', state: 'dev' },
+  { label: 'Diseños propios de Paquito', state: 'ok' },
+  { label: 'Más modelos en camino', state: 'dev' },
   { label: 'Modelos de pago con Mercado Pago', state: 'ext' },
 ] as const;
 
@@ -21,7 +22,8 @@ export function StlTeaser() {
             Biblioteca <span className="hl">STL</span> de Paquito.
           </h2>
           <p>
-            Archivos para imprimir en casa, probados en nuestra propia impresora. Empezamos con un clásico gratis y poco a poco subiremos más modelos.
+            Archivos para imprimir en casa, probados en nuestra propia impresora. Ya puedes bajar gratis un clásico y nuestros propios diseños; poco a
+            poco subiremos más.
           </p>
           <a
             className="btn btn--primary"

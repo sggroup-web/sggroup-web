@@ -16,10 +16,55 @@ export type LibraryModel = {
   specs: string[];
   files: LibraryFile[];
   guide?: { href: string; download: string; size: string; cover: string; title: string; text: string; view?: string };
+  /** Instrucciones para imprimirlo, se muestran junto a las descargas. */
+  steps?: { title: string; text: string }[];
+  stepsNote?: string;
   credit: string;
 };
 
 export const LIBRARY: LibraryModel[] = [
+  {
+    id: 'esferas',
+    title: 'Esferas navideñas con nombre',
+    summary:
+      'Diseño propio de Paquito life 3D: tres esferas para el árbol (gatito bajo la luna, puerta con llave y niña de impermeable) con el nombre que tú quieras. Solo viene en 3MF porque así conserva los colores pintados y el nombre editable.',
+    price: 'Gratis',
+    image: '/biblioteca/esferas/esferas.webp',
+    thumb: '/biblioteca/esferas/esferas-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    specs: ['100 × 120 mm c/u', 'PLA · 6 colores', 'Nombre editable', 'Sin soportes'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/esferas/esferas-con-nombre-paquitolife3d.3mf',
+        download: 'esferas-con-nombre-paquitolife3d.3mf',
+        size: '1 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 3 esferas, colores ya pintados (perfil Bambu Lab X2D, boquilla 0.4).',
+      },
+    ],
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Si te pregunta, carga también la configuración del proyecto.',
+      },
+      {
+        title: 'Pon el nombre',
+        text: 'En la lista de objetos despliega la esfera, selecciona la parte «text_shape» y dale clic derecho → «Editar texto» (o tecla T). Escribe el nombre: hasta 6 letras se ve mejor; si es más largo, baja el tamaño de la letra.',
+      },
+      {
+        title: 'Elige colores',
+        text: 'Usa PLA negro, azul, blanco, amarillo, rosa y color piel. ¿Te falta alguno? En «Filamentos» cámbialo por uno que tengas (por ejemplo rosa y piel por blanco).',
+      },
+      {
+        title: 'Imprime',
+        text: 'Acostada sobre la cama, sin soportes, capa 0.2 mm y relleno 15 %. Si tu impresora no es una X2D, elígela antes de laminar: los colores pintados se conservan.',
+      },
+      { title: 'Cuélgala', text: 'Pasa un listón o hilo por el arito de arriba y lista para el árbol o para regalar.' },
+    ],
+    stepsNote: 'Necesitas impresora multicolor (AMS o similar). En una de un solo color sale completa, pero de un solo color.',
+    credit: 'Diseño de Paquito life 3D. Gratis para uso personal: imprímelo y regálalo, pero no vendas el archivo ni las impresiones.',
+  },
   {
     id: 'benchy',
     title: 'Benchy · tu primera prueba',

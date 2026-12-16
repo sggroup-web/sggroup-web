@@ -1705,6 +1705,8 @@ p {
 .stl__models {
   position: relative;
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  align-items: start;
   gap: 20px;
 }
 .stl-model {

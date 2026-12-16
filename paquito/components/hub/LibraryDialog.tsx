@@ -83,6 +83,21 @@ export function LibraryDialog() {
               ))}
             </div>
 
+            {model.steps && (
+              <section className="lib-steps" aria-labelledby="lib-steps-title">
+                <h3 id="lib-steps-title">Cómo imprimirlo</h3>
+                <ol>
+                  {model.steps.map((st) => (
+                    <li key={st.title}>
+                      <strong>{st.title}</strong>
+                      <span>{st.text}</span>
+                    </li>
+                  ))}
+                </ol>
+                {model.stepsNote && <p>{model.stepsNote}</p>}
+              </section>
+            )}
+
             {model.guide && (
               <a className="lib-guide" href={model.guide.href} download={model.guide.download}>
                 <img src={model.guide.cover} alt="" width={816} height={1056} loading="lazy" decoding="async" />

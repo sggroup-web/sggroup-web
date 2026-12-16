@@ -38,6 +38,9 @@ export function Footer() {
         <a href="#benchy" className="site-footer__link">
           Benchy gratis
         </a>
+        <a href="#esferas" className="site-footer__link">
+          Esferas con nombre gratis
+        </a>
         <a href="#privacidad" className="site-footer__link">
           Aviso de privacidad
         </a>
