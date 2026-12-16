@@ -15,7 +15,7 @@ export type LibraryModel = {
   imageHeight: number;
   specs: string[];
   files: LibraryFile[];
-  guide?: { href: string; download: string; size: string; cover: string; title: string; text: string };
+  guide?: { href: string; download: string; size: string; cover: string; title: string; text: string; view?: string };
   credit: string;
 };
 
@@ -51,6 +51,7 @@ export const LIBRARY: LibraryModel[] = [
       download: 'guia-tu-primer-benchy.pdf',
       size: '0.8 MB',
       cover: '/biblioteca/benchy/guia-portada.webp',
+      view: '#guia-benchy',
       title: 'Guía «Tu primer Benchy» (PDF)',
       text: 'Qué revisar antes y durante la impresión, las 7 zonas del barco, un diagnóstico inicial y una hoja para anotar tu prueba.',
     },

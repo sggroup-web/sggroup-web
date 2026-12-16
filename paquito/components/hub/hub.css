@@ -179,6 +179,11 @@
   height: auto;
   border-radius: 16px;
 }
+.guide__img + .guide__img,
+.guide__img:has(+ .guide__img) {
+  border: 2px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+}
 .guide__actions {
   display: grid;
   gap: 10px;
@@ -365,4 +370,18 @@
   .lib-guide {
     transition: none;
   }
+}
+.guide__sec {
+  margin-top: 14px;
+}
+.guide__sec h3 {
+  margin: 0 0 6px;
+  font-family: var(--display);
+  font-size: 1.1rem;
+}
+.guide__sec ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
 }

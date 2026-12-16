@@ -6,14 +6,18 @@ export type Guide = {
   id: string;
   title: string;
   summary: string;
-  /** Imagen completa (PNG para descargar) y versiones ligeras para la página. */
-  png: string;
-  webp: string;
-  thumb: string;
-  width: number;
-  height: number;
-  /** El contenido de la imagen en texto (lectores de pantalla y buscadores). */
-  rows: { name: string; use: string; data: string; note: string }[];
+  /** Imágenes que se ven en la página (una o varias hojas). */
+  pages: { src: string; width: number; height: number }[];
+  /** Miniatura para la tarjeta de «Material de apoyo». */
+  thumb: { src: string; width: number; height: number };
+  /** Archivo para descargar (imagen o PDF). */
+  download: { href: string; filename: string; label: string };
+  /** Botón extra opcional (ej. ir a descargar el modelo). */
+  related?: { href: string; label: string };
+  /** El contenido en texto (lectores de pantalla y buscadores): tabla de filamentos o secciones con puntos. */
+  rows?: { name: string; use: string; data: string; note: string }[];
+  sections?: { title: string; items: string[] }[];
+  note?: string;
 };
 
 export const GUIDES: Guide[] = [
@@ -21,11 +25,10 @@ export const GUIDES: Guide[] = [
     id: 'filamentos',
     title: 'Guía de filamentos',
     summary: 'PLA, PETG, TPU, ABS y ASA: para qué sirve cada uno, temperaturas y qué cuidar al imprimir.',
-    png: '/guias/guia-filamentos.png',
-    webp: '/guias/guia-filamentos.webp',
-    thumb: '/guias/guia-filamentos-mini.webp',
-    width: 1080,
-    height: 1920,
+    pages: [{ src: '/guias/guia-filamentos.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/guia-filamentos-mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/guia-filamentos.png', filename: 'paquito-filamentos.png', label: 'Descargar imagen' },
+    note: 'Valores de referencia. Revisa siempre lo que indica tu carrete: cada marca cambia un poco.',
     rows: [
       {
         name: 'PLA',
@@ -58,5 +61,77 @@ export const GUIDES: Guide[] = [
         note: 'Como el ABS pero resistente a los rayos UV: ideal para piezas al aire libre. Necesita ventilación.',
       },
     ],
+  },
+  {
+    id: 'guia-benchy',
+    title: 'Guía «Tu primer Benchy»',
+    summary: 'Qué revisar antes y durante tu primera impresión, las 7 zonas del barquito y cómo leer los defectos.',
+    pages: [1, 2, 3, 4].map((n) => ({ src: `/guias/benchy/pagina-${n}.webp`, width: 1224, height: 1584 })),
+    thumb: { src: '/guias/benchy/mini.webp', width: 360, height: 466 },
+    download: { href: '/biblioteca/benchy/guia-tu-primer-benchy.pdf', filename: 'guia-tu-primer-benchy.pdf', label: 'Descargar PDF' },
+    related: { href: '#benchy', label: 'Descargar el Benchy gratis (STL / 3MF)' },
+    sections: [
+      {
+        title: '¿Qué es el Benchy?',
+        items: [
+          'Es un pequeño barco 3D diseñado como modelo de prueba. Su forma reúne detalles que ayudan a observar cómo responde tu impresora: paredes, puentes, voladizos, curvas, esquinas y superficies.',
+          'Importante: es una prueba orientativa, no una certificación de que tu impresora esté perfectamente calibrada. Un solo defecto puede tener varias causas; cambia una variable a la vez y vuelve a probar.',
+          'Objetivo: imprimirlo con un perfil PLA estándar y usarlo como punto de referencia para futuras mejoras.',
+        ],
+      },
+      {
+        title: '1. Antes de imprimir',
+        items: [
+          'Filamento: usa PLA en buen estado y seco. Si sospechas humedad, sécalo siguiendo las indicaciones del fabricante.',
+          'Superficie: limpia la cama con el método recomendado para tu tipo de superficie. Evita tocar la zona de impresión con los dedos.',
+          'Perfil: selecciona el perfil correcto de impresora, boquilla y material en tu laminador.',
+          'Primera capa: confirma que la cama esté correctamente instalada y que la primera capa se adhiera de forma uniforme.',
+          'Archivo: descarga un Benchy confiable y revisa la orientación. Normalmente se imprime apoyado sobre su base, sin soportes.',
+          'Entorno: evita corrientes de aire y asegúrate de que la impresora tenga ventilación adecuada según el material y el fabricante.',
+          'Ajustes sugeridos: PLA; altura de capa del perfil (por ejemplo 0.20 mm); soportes desactivados; velocidad y temperatura del perfil validado. No existe un tiempo o temperatura universal: anota qué configuración usaste.',
+        ],
+      },
+      {
+        title: '2. Mientras imprimes',
+        items: [
+          'Mira la primera capa completa: debe pegarse parejo, sin levantarse ni arrastrarse.',
+          'Si no se pega, detén y corrige: es mejor reiniciar a los 2 minutos que perder toda la impresión.',
+          'No muevas ni golpees la impresora y evita corrientes de aire.',
+          'No la dejes totalmente sola y sigue las recomendaciones de seguridad del fabricante.',
+        ],
+      },
+      {
+        title: '3. Las 7 zonas que debes revisar',
+        items: [
+          'Primera capa y base: debe verse continua y bien adherida. Si hay zonas despegadas, líneas separadas o una base muy aplastada, revisa limpieza, nivelación y Z-offset.',
+          'Paredes del casco: busca líneas uniformes. Ondulaciones o ecos cerca de las esquinas pueden indicar vibración, holguras o ajustes de movimiento.',
+          'Proa y voladizos: bordes caídos o deformados pueden relacionarse con refrigeración, velocidad, temperatura o geometría.',
+          'Puentes: hilos flojos o caídos pueden señalar que conviene revisar ventilación, velocidad de puente y flujo.',
+          'Ventanas: los marcos deben conservar su forma. Si se cierran o deforman, revisa flujo, temperatura, precisión y enfriamiento.',
+          'Techo y superficies superiores: huecos, líneas muy marcadas o acabado irregular; revisa capas superiores, flujo y altura de capa.',
+          'Chimenea y detalles pequeños: bordes definidos y sin exceso de material. Hilos finos pueden ser stringing; pequeños bultos pueden venir de la costura o la presión.',
+          'Tip: toma una foto del Benchy desde el mismo ángulo cada vez para comparar cambios reales.',
+        ],
+      },
+      {
+        title: '4. Diagnóstico inicial',
+        items: [
+          'Hilos finos entre partes (stringing): humedad del filamento, temperatura y ajustes de retracción.',
+          'Base levantada o esquinas despegadas: limpieza de cama, adhesión, temperatura de cama y corrientes de aire.',
+          'Ondas o ecos después de esquinas: vibraciones, fijación de la impresora, correas y aceleración.',
+          'Puentes caídos: ventilación, velocidad de puente, temperatura y longitud del puente.',
+          'Huecos o líneas insuficientes: flujo, alimentación del filamento, boquilla parcialmente obstruida y perfil.',
+          'Bultos o costura visible: ubicación de la costura, presión/flujo y configuración del laminador.',
+        ],
+      },
+      {
+        title: '5. Registra tu primera prueba',
+        items: [
+          'Anota fecha, impresora, filamento y marca, color, boquilla, altura de capa, temperaturas de boquilla y cama, tiempo de impresión, si usaste soportes y tu observación.',
+          'Guarda este Benchy como referencia: cuando cambies de filamento, boquilla o perfil, imprime otro y compara. La mejora se consigue con pruebas controladas, no cambiando todo al mismo tiempo.',
+        ],
+      },
+    ],
+    note: 'Material educativo general. Consulta siempre las recomendaciones del fabricante de tu impresora, filamento y superficie de impresión. 3DBenchy de Daniel Norée y Paulo Kiefe, dominio público (CC0 1.0).',
   },
 ];

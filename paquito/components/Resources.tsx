@@ -11,7 +11,7 @@ export function Resources() {
       <div className="resources__grid">
         {GUIDES.map((g) => (
           <a key={g.id} className="resource-card reveal" href={`#${g.id}`}>
-            <img src={g.thumb} alt="" width={360} height={640} loading="lazy" decoding="async" />
+            <img src={g.thumb.src} alt="" width={g.thumb.width} height={g.thumb.height} loading="lazy" decoding="async" />
             <span className="resource-card__text">
               <strong>{g.title}</strong>
               <span>{g.summary}</span>

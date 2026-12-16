@@ -58,18 +58,27 @@ export function GuideDialog() {
             </button>
           </header>
           <div className="guide">
-            <img
-              className="guide__img"
-              src={guide.webp}
-              alt={`${guide.title}: ${guide.summary}`}
-              width={guide.width}
-              height={guide.height}
-              decoding="async"
-            />
+            {guide.pages.map((pg, i) => (
+              <img
+                key={pg.src}
+                className="guide__img"
+                src={pg.src}
+                alt={guide.pages.length > 1 ? `${guide.title}, hoja ${i + 1} de ${guide.pages.length}` : `${guide.title}: ${guide.summary}`}
+                width={pg.width}
+                height={pg.height}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            ))}
             <div className="guide__actions">
-              <a className="btn btn--primary" href={guide.png} download={`paquito-${guide.id}.png`}>
-                Descargar imagen
+              <a className="btn btn--primary" href={guide.download.href} download={guide.download.filename}>
+                {guide.download.label}
               </a>
+              {guide.related && (
+                <a className="btn btn--ink" href={guide.related.href}>
+                  {guide.related.label}
+                </a>
+              )}
               <button type="button" className="btn btn--ghost" onClick={copy}>
                 {copied ? '¡Enlace copiado!' : 'Copiar enlace'}
               </button>
@@ -84,18 +93,30 @@ export function GuideDialog() {
             </div>
             <details className="guide__text">
               <summary>Ver la guía en texto</summary>
-              <dl>
-                {guide.rows.map((r) => (
-                  <div key={r.name}>
-                    <dt>
-                      {r.name} <span>· {r.use}</span>
-                    </dt>
-                    <dd>{r.data}</dd>
-                    <dd>{r.note}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="guide__note">Valores de referencia. Revisa siempre lo que indica tu carrete: cada marca cambia un poco.</p>
+              {guide.rows && (
+                <dl>
+                  {guide.rows.map((r) => (
+                    <div key={r.name}>
+                      <dt>
+                        {r.name} <span>· {r.use}</span>
+                      </dt>
+                      <dd>{r.data}</dd>
+                      <dd>{r.note}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {guide.sections?.map((sec) => (
+                <div key={sec.title} className="guide__sec">
+                  <h3>{sec.title}</h3>
+                  <ul>
+                    {sec.items.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {guide.note && <p className="guide__note">{guide.note}</p>}
             </details>
           </div>
         </>

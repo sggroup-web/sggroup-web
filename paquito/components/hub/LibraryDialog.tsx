@@ -100,6 +100,11 @@ export function LibraryDialog() {
             <p className="lib__summary">{model.summary}</p>
 
             <div className="guide__actions">
+              {model.guide?.view && (
+                <a className="btn btn--ghost" href={model.guide.view}>
+                  Leer la guía aquí, sin descargar
+                </a>
+              )}
               <button type="button" className="btn btn--ghost" onClick={copy}>
                 {copied ? '¡Enlace copiado!' : 'Copiar enlace para compartir'}
               </button>
