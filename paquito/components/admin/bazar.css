@@ -334,7 +334,7 @@
 .bazar__hint {
   position: absolute;
   left: 50%;
-  top: 2vh;
+  bottom: 22vh;
   z-index: 2;
   margin: 0;
   padding: 8px 16px;
