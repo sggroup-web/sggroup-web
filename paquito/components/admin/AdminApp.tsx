@@ -44,6 +44,9 @@ export function AdminApp() {
         <span className="admin__title">Panel de enlaces QR y NFC</span>
         {session && (
           <div className="admin__user">
+            <a className="btn btn--ghost btn--sm" href="/admin/pantalla" target="_blank" rel="noopener">
+              Pantalla para bazar
+            </a>
             <span>{session.user.email}</span>
             <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
               Cerrar sesión
@@ -59,12 +62,10 @@ export function AdminApp() {
           <div className="admin-card admin-notice">
             <h1>Tu usuario todavía no es administrador</h1>
             <p>
-              Entraste como <strong>{session?.user.email}</strong>, pero falta darle permiso. En Supabase abre{' '}
-              <strong>SQL Editor</strong> y ejecuta (cambia el correo por el tuyo):
+              Entraste como <strong>{session?.user.email}</strong>, pero falta darle permiso. En Supabase abre <strong>SQL Editor</strong> y ejecuta
+              (cambia el correo por el tuyo):
             </p>
-            <pre>
-              {`insert into public.admins (user_id)\nselect id from auth.users where email = '${session?.user.email ?? 'tu-correo'}';`}
-            </pre>
+            <pre>{`insert into public.admins (user_id)\nselect id from auth.users where email = '${session?.user.email ?? 'tu-correo'}';`}</pre>
             <p>Después recarga esta página.</p>
           </div>
         )}
@@ -82,8 +83,8 @@ function SetupNotice() {
           <img src="/brand/paquito.webp" alt="" width={311} height={420} className="admin-notice__mascot" />
           <h1>Falta conectar la base de datos</h1>
           <p>
-            El panel de QR y NFC necesita Supabase. Crea el archivo <code>.env.local</code> en la carpeta del proyecto con tus
-            datos (copia <code>.env.example</code>) y vuelve a iniciar <code>npm run dev</code>.
+            El panel de QR y NFC necesita Supabase. Crea el archivo <code>.env.local</code> en la carpeta del proyecto con tus datos (copia{' '}
+            <code>.env.example</code>) y vuelve a iniciar <code>npm run dev</code>.
           </p>
           <p>
             Los pasos completos están en <code>docs/CONFIGURAR-QR.md</code>.
