@@ -14,6 +14,45 @@ import './makercalc.css';
 const HASH = '#calculadora';
 const COSTS_KEY = 'pl3d-maker-costs';
 const PIECE_KEY = 'pl3d-maker-piece';
+const ORDER_KEY = 'pl3d-maker-order';
+
+/** Camas comunes (área útil en mm). */
+const BEDS = [
+  { id: 'bambu', label: 'Bambu Lab X1 / P1 / A1 / X2D (256 × 256)', w: 256, d: 256 },
+  { id: 'mini', label: 'Bambu Lab A1 mini (180 × 180)', w: 180, d: 180 },
+  { id: 'ender', label: 'Creality Ender 3 (220 × 220)', w: 220, d: 220 },
+  { id: 'prusa', label: 'Prusa MK4 (250 × 210)', w: 250, d: 210 },
+  { id: 'custom', label: 'Otra medida', w: 0, d: 0 },
+] as const;
+
+type Order = {
+  qty: number;
+  perBed: number;
+  hoursPerDay: number;
+  pieceW: number;
+  pieceD: number;
+  gap: number;
+  bed: string;
+  bedW: number;
+  bedD: number;
+};
+const DEFAULT_ORDER: Order = { qty: 50, perBed: 0, hoursPerDay: 10, pieceW: 0, pieceD: 0, gap: 5, bed: 'bambu', bedW: 256, bedD: 256 };
+
+/** Cuántas piezas caben en la cama, en cuadrícula, probando la pieza derecha y girada. Deja 5 mm de orilla. */
+function fitOnBed(bedW: number, bedD: number, w: number, d: number, gap: number) {
+  if (bedW <= 0 || bedD <= 0 || w <= 0 || d <= 0) return 0;
+  const uw = bedW - 10;
+  const ud = bedD - 10;
+  const grid = (a: number, b: number) => Math.max(0, Math.floor((uw + gap) / (a + gap))) * Math.max(0, Math.floor((ud + gap) / (b + gap)));
+  return Math.max(grid(w, d), grid(d, w));
+}
+
+const hoursText = (h: number) => {
+  const total = Math.round(h * 60);
+  const hh = Math.floor(total / 60);
+  const mm = total % 60;
+  return hh ? `${hh} h${mm ? ` ${mm} min` : ''}` : `${mm} min`;
+};
 
 const DEFAULT_COSTS: PrintCosts = {
   spoolPrice: 350,
@@ -139,6 +178,178 @@ function PowerHelper({ onUse }: { onUse: (perHour: number) => void }) {
         </p>
       )}
     </details>
+  );
+}
+
+/** Paso 4: el pedido completo (ej. 50 llaveros) a partir de los datos de una pieza o de una cama. */
+function OrderPlan({ piece, s, cost, prices }: { piece: PrintPiece; s: PrintCosts; cost: number; prices: { min: number; price: number }[] }) {
+  const [o, setO] = useState<Order>(DEFAULT_ORDER);
+  const [ready, setReady] = useState(false);
+  const id = useId();
+  const [fitOpen, setFitOpen] = useState(false);
+  useEffect(() => {
+    const saved = load(ORDER_KEY, DEFAULT_ORDER).value;
+    setO(saved);
+    // Abierto la primera vez (sin medida ni piezas por cama); después lo abre o cierra la persona.
+    setFitOpen(!saved.perBed && !(saved.pieceW && saved.pieceD));
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (ready) localStorage.setItem(ORDER_KEY, JSON.stringify(o));
+  }, [o, ready]);
+  const setOrder = (patch: Partial<Order>) => setO((x) => ({ ...x, ...patch }));
+
+  const batch = piece.mode === 'batch';
+  const qty = Math.max(1, Math.round(o.qty));
+  const n = batch ? Math.max(1, piece.batchQty) : 1;
+  const gramsEach = piece.grams / n;
+  const hoursEach = (piece.hours + piece.minutes / 60) / n;
+  const fitted = fitOnBed(o.bedW, o.bedD, o.pieceW, o.pieceD, o.gap);
+  // Lote: ya sabes cuántas salen por cama. Una pieza: lo que calcules con la medida, o lo que escribas a mano.
+  const perBed = batch ? n : Math.max(1, Math.round(o.perBed) || fitted || 1);
+  const beds = Math.ceil(qty / perBed);
+  const fail = 1 + s.failPct / 100;
+  const grams = gramsEach * qty * fail;
+  const rolls = grams / (s.spoolGrams || 1);
+  const hours = hoursEach * qty * fail;
+  const days = o.hoursPerDay > 0 ? hours / o.hoursPerDay : 0;
+  const tier = [...prices].reverse().find((t) => qty >= t.min) ?? prices[0];
+  const totalCost = cost * qty;
+  const totalPrice = tier.price * qty;
+  const bedInfo = BEDS.find((b) => b.id === o.bed) ?? BEDS[0];
+
+  return (
+    <section className="mcalc__card mcalc__order" aria-labelledby="mcalc-order" aria-live="polite">
+      <h2 id="mcalc-order" className="mcalc__h2">
+        <span className="mcalc__step">4</span> Pedido completo
+      </h2>
+      <p className="mcalc__hint">
+        ¿Te pidieron varias? Pon cuántas y te decimos cuánto filamento, cuántas camas y cuánto tiempo necesitas, con los datos de{' '}
+        {batch ? 'tu cama del paso 2' : 'tu pieza del paso 2'}.
+      </p>
+      <div className="mcalc__row">
+        <NumField label="Piezas que te pidieron" value={o.qty} onChange={(qty) => setOrder({ qty: Math.round(qty) })} step="1" suffix="pzs" />
+        {!batch && (
+          <NumField
+            label="Piezas que caben por cama"
+            value={o.perBed}
+            onChange={(perBed) => setOrder({ perBed: Math.round(perBed) })}
+            step="1"
+            suffix="pzs"
+            hint={
+              fitted
+                ? `Con la medida de abajo caben unas ${fitted}. Déjalo en 0 para usar ese número.`
+                : 'Si no sabes, calcúlalo abajo con la medida de tu pieza.'
+            }
+          />
+        )}
+        <NumField
+          label="Horas que imprimes al día"
+          value={o.hoursPerDay}
+          onChange={(hoursPerDay) => setOrder({ hoursPerDay: Math.min(24, hoursPerDay) })}
+          step="1"
+          suffix="h"
+        />
+      </div>
+
+      {!batch && (
+        <details className="mcalc__helper" open={fitOpen} onToggle={(e) => setFitOpen(e.currentTarget.open)}>
+          <summary>¿Cuántas caben en mi cama? Calcúlalo con la medida de tu pieza</summary>
+          <p className="mcalc__hint">
+            La medida viene en tu laminador al seleccionar la pieza (largo × ancho, vista desde arriba). Es un cálculo en cuadrícula: acomodándolas a
+            mano a veces caben unas más.
+          </p>
+          <div className="mcalc__row">
+            <div className="field mcalc__num">
+              <label htmlFor={`${id}-bed`}>Tu impresora</label>
+              <select
+                id={`${id}-bed`}
+                value={o.bed}
+                onChange={(e) => {
+                  const b = BEDS.find((x) => x.id === e.target.value) ?? BEDS[0];
+                  setOrder(b.id === 'custom' ? { bed: b.id } : { bed: b.id, bedW: b.w, bedD: b.d });
+                }}
+              >
+                {BEDS.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          {bedInfo.id === 'custom' && (
+            <div className="mcalc__row">
+              <NumField label="Cama: ancho" value={o.bedW} onChange={(bedW) => setOrder({ bedW })} step="1" suffix="mm" />
+              <NumField label="Cama: fondo" value={o.bedD} onChange={(bedD) => setOrder({ bedD })} step="1" suffix="mm" />
+            </div>
+          )}
+          <div className="mcalc__row">
+            <NumField label="Pieza: largo" value={o.pieceW} onChange={(pieceW) => setOrder({ pieceW })} step="1" suffix="mm" />
+            <NumField label="Pieza: ancho" value={o.pieceD} onChange={(pieceD) => setOrder({ pieceD })} step="1" suffix="mm" />
+            <NumField label="Separación entre piezas" value={o.gap} onChange={(gap) => setOrder({ gap })} step="1" suffix="mm" />
+          </div>
+          {o.pieceW > 0 && o.pieceD > 0 && (
+            <p className="mcalc__helper-out">
+              {fitted > 0 ? (
+                <>
+                  Caben unas <strong>{fitted} piezas</strong> por cama.
+                </>
+              ) : (
+                'Esa pieza no cabe en la cama.'
+              )}
+            </p>
+          )}
+        </details>
+      )}
+
+      <ul className="mcalc__order-grid">
+        <li>
+          <span>Filamento</span>
+          <strong>{grams >= 1000 ? `${(grams / 1000).toLocaleString('es-MX', { maximumFractionDigits: 2 })} kg` : `${Math.ceil(grams)} g`}</strong>
+          <small>
+            ≈ {rolls.toLocaleString('es-MX', { maximumFractionDigits: 1 })} {rolls > 1 ? 'rollos' : 'rollo'} de {s.spoolGrams} g
+          </small>
+        </li>
+        <li>
+          <span>Camas</span>
+          <strong>{beds}</strong>
+          <small>
+            de {perBed} {perBed === 1 ? 'pieza' : 'piezas'}
+            {qty % perBed ? ` (la última con ${qty % perBed})` : ''}
+          </small>
+        </li>
+        <li>
+          <span>Tiempo de impresión</span>
+          <strong>{hoursText(hours)}</strong>
+          <small>
+            {days > 0 ? `≈ ${days.toLocaleString('es-MX', { maximumFractionDigits: 1 })} días imprimiendo ${o.hoursPerDay} h al día` : ''}
+          </small>
+        </li>
+        <li>
+          <span>Te cuesta el pedido</span>
+          <strong>{money(totalCost)}</strong>
+          <small>{money(cost)} por pieza</small>
+        </li>
+        <li className="is-price">
+          <span>Cóbralo en</span>
+          <strong>{money(totalPrice)}</strong>
+          <small>
+            {money(tier.price)} c/u{tier.min > 1 ? ` (precio de ${tier.min} o más)` : ''}
+          </small>
+        </li>
+        <li className={totalPrice >= totalCost ? 'is-gain' : 'is-loss'}>
+          <span>{totalPrice >= totalCost ? 'Ganas' : 'Pierdes'}</span>
+          <strong>{money(Math.abs(totalPrice - totalCost))}</strong>
+          <small>en todo el pedido</small>
+        </li>
+      </ul>
+      <p className="mcalc__hint">
+        Incluye el {s.failPct}% de impresiones que salen mal en filamento y tiempo.
+        {!batch &&
+          ' El tiempo es una estimación con el de tu pieza; en una cama llena suele ser un poco menos. Para el número exacto, lamina la cama completa y usa el modo «Lote».'}
+      </p>
+    </section>
   );
 }
 
@@ -474,6 +685,8 @@ function Calculator() {
           )}
         </div>
       </section>
+
+      <OrderPlan piece={piece} s={s} cost={c.total} prices={sugg} />
 
       <aside className="mcalc__cta">
         <p>

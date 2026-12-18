@@ -272,3 +272,45 @@
   flex-basis: 100%;
   padding-left: 40px;
 }
+
+/* Paso 4: pedido completo */
+.mcalc__order-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mcalc__order-grid li {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.mcalc__order-grid span {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.mcalc__order-grid strong {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.mcalc__order-grid small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.mcalc__order-grid .is-price {
+  background: var(--yellow-soft);
+}
+.mcalc__order-grid .is-gain {
+  background: #e6f6ea;
+}
+.mcalc__order-grid .is-loss {
+  background: #fde8e6;
+}
