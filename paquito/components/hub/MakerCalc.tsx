@@ -27,6 +27,9 @@ const BEDS = [
 
 type Order = {
   qty: number;
+  grams: number;
+  hours: number;
+  minutes: number;
   perBed: number;
   hoursPerDay: number;
   pieceW: number;
@@ -36,7 +39,20 @@ type Order = {
   bedW: number;
   bedD: number;
 };
-const DEFAULT_ORDER: Order = { qty: 50, perBed: 0, hoursPerDay: 10, pieceW: 0, pieceD: 0, gap: 5, bed: 'bambu', bedW: 256, bedD: 256 };
+const DEFAULT_ORDER: Order = {
+  qty: 50,
+  grams: 10,
+  hours: 0,
+  minutes: 40,
+  perBed: 0,
+  hoursPerDay: 10,
+  pieceW: 0,
+  pieceD: 0,
+  gap: 5,
+  bed: 'bambu',
+  bedW: 256,
+  bedD: 256,
+};
 
 /** Cuántas piezas caben en la cama, en cuadrícula, probando la pieza derecha y girada. Deja 5 mm de orilla. */
 function fitOnBed(bedW: number, bedD: number, w: number, d: number, gap: number) {
@@ -181,8 +197,8 @@ function PowerHelper({ onUse }: { onUse: (perHour: number) => void }) {
   );
 }
 
-/** Paso 4: el pedido completo (ej. 50 llaveros) a partir de los datos de una pieza o de una cama. */
-function OrderPlan({ piece, s, cost, prices }: { piece: PrintPiece; s: PrintCosts; cost: number; prices: { min: number; price: number }[] }) {
+/** Calculadora aparte (no usa los pasos de arriba): pedido completo con solo los gramos y el tiempo de UNA pieza. */
+function OrderPlan() {
   const [o, setO] = useState<Order>(DEFAULT_ORDER);
   const [ready, setReady] = useState(false);
   const id = useId();
@@ -199,50 +215,47 @@ function OrderPlan({ piece, s, cost, prices }: { piece: PrintPiece; s: PrintCost
   }, [o, ready]);
   const setOrder = (patch: Partial<Order>) => setO((x) => ({ ...x, ...patch }));
 
-  const batch = piece.mode === 'batch';
   const qty = Math.max(1, Math.round(o.qty));
-  const n = batch ? Math.max(1, piece.batchQty) : 1;
-  const gramsEach = piece.grams / n;
-  const hoursEach = (piece.hours + piece.minutes / 60) / n;
+  const gramsEach = Math.max(0, o.grams);
+  const hoursEach = Math.max(0, o.hours) + Math.max(0, o.minutes) / 60;
   const fitted = fitOnBed(o.bedW, o.bedD, o.pieceW, o.pieceD, o.gap);
-  // Lote: ya sabes cuántas salen por cama. Una pieza: lo que calcules con la medida, o lo que escribas a mano.
-  const perBed = batch ? n : Math.max(1, Math.round(o.perBed) || fitted || 1);
+  // Lo que escribas a mano manda; si lo dejas en 0, se usa lo que caben con la medida.
+  const perBed = Math.max(1, Math.round(o.perBed) || fitted || 1);
   const beds = Math.ceil(qty / perBed);
-  const fail = 1 + s.failPct / 100;
-  const grams = gramsEach * qty * fail;
-  const rolls = grams / (s.spoolGrams || 1);
-  const hours = hoursEach * qty * fail;
+  const grams = gramsEach * qty;
+  const rolls = grams / 1000;
+  const hours = hoursEach * qty;
   const days = o.hoursPerDay > 0 ? hours / o.hoursPerDay : 0;
-  const tier = [...prices].reverse().find((t) => qty >= t.min) ?? prices[0];
-  const totalCost = cost * qty;
-  const totalPrice = tier.price * qty;
   const bedInfo = BEDS.find((b) => b.id === o.bed) ?? BEDS[0];
 
   return (
     <section className="mcalc__card mcalc__order" aria-labelledby="mcalc-order" aria-live="polite">
       <h2 id="mcalc-order" className="mcalc__h2">
-        <span className="mcalc__step">4</span> Pedido completo
+        Calculadora de piezas totales
       </h2>
       <p className="mcalc__hint">
-        ¿Te pidieron varias? Pon cuántas y te decimos cuánto filamento, cuántas camas y cuánto tiempo necesitas, con los datos de{' '}
-        {batch ? 'tu cama del paso 2' : 'tu pieza del paso 2'}.
+        Aparte de la de arriba: solo pon los gramos y el tiempo de UNA pieza (como te los da tu laminador) y cuántas te pidieron. Te decimos el
+        filamento, las camas y el tiempo de todo el pedido.
       </p>
       <div className="mcalc__row">
+        <NumField label="Gramos de una pieza" value={o.grams} onChange={(grams) => setOrder({ grams })} suffix="g" />
+        <NumField label="Tiempo de una pieza: horas" value={o.hours} onChange={(hours) => setOrder({ hours })} step="1" suffix="h" />
+        <NumField label="Tiempo de una pieza: minutos" value={o.minutes} onChange={(minutes) => setOrder({ minutes })} step="1" suffix="min" />
+      </div>
+      <div className="mcalc__row">
         <NumField label="Piezas que te pidieron" value={o.qty} onChange={(qty) => setOrder({ qty: Math.round(qty) })} step="1" suffix="pzs" />
-        {!batch && (
-          <NumField
-            label="Piezas que caben por cama"
-            value={o.perBed}
-            onChange={(perBed) => setOrder({ perBed: Math.round(perBed) })}
-            step="1"
-            suffix="pzs"
-            hint={
-              fitted
-                ? `Con la medida de abajo caben unas ${fitted}. Déjalo en 0 para usar ese número.`
-                : 'Si no sabes, calcúlalo abajo con la medida de tu pieza.'
-            }
-          />
-        )}
+        <NumField
+          label="Piezas que caben por cama"
+          value={o.perBed}
+          onChange={(perBed) => setOrder({ perBed: Math.round(perBed) })}
+          step="1"
+          suffix="pzs"
+          hint={
+            fitted
+              ? `Con la medida de abajo caben unas ${fitted}. Déjalo en 0 para usar ese número.`
+              : 'Si no sabes, calcúlalo abajo con la medida de tu pieza.'
+          }
+        />
         <NumField
           label="Horas que imprimes al día"
           value={o.hoursPerDay}
@@ -252,63 +265,61 @@ function OrderPlan({ piece, s, cost, prices }: { piece: PrintPiece; s: PrintCost
         />
       </div>
 
-      {!batch && (
-        <details className="mcalc__helper" open={fitOpen} onToggle={(e) => setFitOpen(e.currentTarget.open)}>
-          <summary>¿Cuántas caben en mi cama? Calcúlalo con la medida de tu pieza</summary>
-          <p className="mcalc__hint">
-            La medida viene en tu laminador al seleccionar la pieza (largo × ancho, vista desde arriba). Es un cálculo en cuadrícula: acomodándolas a
-            mano a veces caben unas más.
+      <details className="mcalc__helper" open={fitOpen} onToggle={(e) => setFitOpen(e.currentTarget.open)}>
+        <summary>¿Cuántas caben en mi cama? Calcúlalo con la medida de tu pieza</summary>
+        <p className="mcalc__hint">
+          La medida viene en tu laminador al seleccionar la pieza (largo × ancho, vista desde arriba). Es un cálculo en cuadrícula: acomodándolas a
+          mano a veces caben unas más.
+        </p>
+        <div className="mcalc__row">
+          <div className="field mcalc__num">
+            <label htmlFor={`${id}-bed`}>Tu impresora</label>
+            <select
+              id={`${id}-bed`}
+              value={o.bed}
+              onChange={(e) => {
+                const b = BEDS.find((x) => x.id === e.target.value) ?? BEDS[0];
+                setOrder(b.id === 'custom' ? { bed: b.id } : { bed: b.id, bedW: b.w, bedD: b.d });
+              }}
+            >
+              {BEDS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {bedInfo.id === 'custom' && (
+          <div className="mcalc__row">
+            <NumField label="Cama: ancho" value={o.bedW} onChange={(bedW) => setOrder({ bedW })} step="1" suffix="mm" />
+            <NumField label="Cama: fondo" value={o.bedD} onChange={(bedD) => setOrder({ bedD })} step="1" suffix="mm" />
+          </div>
+        )}
+        <div className="mcalc__row">
+          <NumField label="Pieza: largo" value={o.pieceW} onChange={(pieceW) => setOrder({ pieceW })} step="1" suffix="mm" />
+          <NumField label="Pieza: ancho" value={o.pieceD} onChange={(pieceD) => setOrder({ pieceD })} step="1" suffix="mm" />
+          <NumField label="Separación entre piezas" value={o.gap} onChange={(gap) => setOrder({ gap })} step="1" suffix="mm" />
+        </div>
+        {o.pieceW > 0 && o.pieceD > 0 && (
+          <p className="mcalc__helper-out">
+            {fitted > 0 ? (
+              <>
+                Caben unas <strong>{fitted} piezas</strong> por cama.
+              </>
+            ) : (
+              'Esa pieza no cabe en la cama.'
+            )}
           </p>
-          <div className="mcalc__row">
-            <div className="field mcalc__num">
-              <label htmlFor={`${id}-bed`}>Tu impresora</label>
-              <select
-                id={`${id}-bed`}
-                value={o.bed}
-                onChange={(e) => {
-                  const b = BEDS.find((x) => x.id === e.target.value) ?? BEDS[0];
-                  setOrder(b.id === 'custom' ? { bed: b.id } : { bed: b.id, bedW: b.w, bedD: b.d });
-                }}
-              >
-                {BEDS.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          {bedInfo.id === 'custom' && (
-            <div className="mcalc__row">
-              <NumField label="Cama: ancho" value={o.bedW} onChange={(bedW) => setOrder({ bedW })} step="1" suffix="mm" />
-              <NumField label="Cama: fondo" value={o.bedD} onChange={(bedD) => setOrder({ bedD })} step="1" suffix="mm" />
-            </div>
-          )}
-          <div className="mcalc__row">
-            <NumField label="Pieza: largo" value={o.pieceW} onChange={(pieceW) => setOrder({ pieceW })} step="1" suffix="mm" />
-            <NumField label="Pieza: ancho" value={o.pieceD} onChange={(pieceD) => setOrder({ pieceD })} step="1" suffix="mm" />
-            <NumField label="Separación entre piezas" value={o.gap} onChange={(gap) => setOrder({ gap })} step="1" suffix="mm" />
-          </div>
-          {o.pieceW > 0 && o.pieceD > 0 && (
-            <p className="mcalc__helper-out">
-              {fitted > 0 ? (
-                <>
-                  Caben unas <strong>{fitted} piezas</strong> por cama.
-                </>
-              ) : (
-                'Esa pieza no cabe en la cama.'
-              )}
-            </p>
-          )}
-        </details>
-      )}
+        )}
+      </details>
 
       <ul className="mcalc__order-grid">
         <li>
           <span>Filamento</span>
           <strong>{grams >= 1000 ? `${(grams / 1000).toLocaleString('es-MX', { maximumFractionDigits: 2 })} kg` : `${Math.ceil(grams)} g`}</strong>
           <small>
-            ≈ {rolls.toLocaleString('es-MX', { maximumFractionDigits: 1 })} {rolls > 1 ? 'rollos' : 'rollo'} de {s.spoolGrams} g
+            ≈ {rolls.toLocaleString('es-MX', { maximumFractionDigits: 1 })} {rolls > 1 ? 'rollos' : 'rollo'} de 1 kg
           </small>
         </li>
         <li>
@@ -326,28 +337,10 @@ function OrderPlan({ piece, s, cost, prices }: { piece: PrintPiece; s: PrintCost
             {days > 0 ? `≈ ${days.toLocaleString('es-MX', { maximumFractionDigits: 1 })} días imprimiendo ${o.hoursPerDay} h al día` : ''}
           </small>
         </li>
-        <li>
-          <span>Te cuesta el pedido</span>
-          <strong>{money(totalCost)}</strong>
-          <small>{money(cost)} por pieza</small>
-        </li>
-        <li className="is-price">
-          <span>Cóbralo en</span>
-          <strong>{money(totalPrice)}</strong>
-          <small>
-            {money(tier.price)} c/u{tier.min > 1 ? ` (precio de ${tier.min} o más)` : ''}
-          </small>
-        </li>
-        <li className={totalPrice >= totalCost ? 'is-gain' : 'is-loss'}>
-          <span>{totalPrice >= totalCost ? 'Ganas' : 'Pierdes'}</span>
-          <strong>{money(Math.abs(totalPrice - totalCost))}</strong>
-          <small>en todo el pedido</small>
-        </li>
       </ul>
       <p className="mcalc__hint">
-        Incluye el {s.failPct}% de impresiones que salen mal en filamento y tiempo.
-        {!batch &&
-          ' El tiempo es una estimación con el de tu pieza; en una cama llena suele ser un poco menos. Para el número exacto, lamina la cama completa y usa el modo «Lote».'}
+        El tiempo es la suma pieza por pieza; en una cama llena suele tardar un poco menos. Si quieres margen por impresiones que salen mal, pide unas
+        piezas de más.
       </p>
     </section>
   );
@@ -686,7 +679,7 @@ function Calculator() {
         </div>
       </section>
 
-      <OrderPlan piece={piece} s={s} cost={c.total} prices={sugg} />
+      <OrderPlan />
 
       <aside className="mcalc__cta">
         <p>
