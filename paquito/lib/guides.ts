@@ -22,6 +22,40 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    id: 'impresoras',
+    title: 'Las mejores impresoras para empezar',
+    summary: '5 impresoras 3D para principiantes por presupuesto, con precios aproximados en México y qué revisar antes de comprar.',
+    pages: [{ src: '/guias/impresoras/guia-impresoras.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/impresoras/mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/impresoras/guia-impresoras.png', filename: 'paquito-impresoras-para-empezar.png', label: 'Descargar imagen' },
+    related: { href: '#biblioteca', label: 'Descargar archivos gratis para tu primera impresión' },
+    sections: [
+      {
+        title: 'Presupuesto ajustado',
+        items: [
+          'Creality Ender-3 V3 SE (≈ $4,000): nivelación automática, cama de 22×22 cm, PLA, PETG y TPU. Ojo: pide más ajustes a mano y no tiene versión multicolor.',
+          'Bambu Lab A1 mini (≈ $4,800), la más recomendada: se calibra sola, rápida, silenciosa y compacta. Cama de 18 cm: solo piezas chicas o medianas. Combo AMS lite (4 colores) ≈ $8,000.',
+        ],
+      },
+      {
+        title: 'Un poco más de presupuesto',
+        items: [
+          'Bambu Lab A1 (≈ $6,500–7,300): igual de fácil que la mini, cama de 25.6×25.6 cm. Para macetas, organizadores o piezas de cosplay. Combo AMS lite ≈ $9,400.',
+          'Elegoo Centauri Carbon (≈ $7,600, precio visto en oferta): cerrada, muy rápida, boquilla de acero endurecido. Permite probar ABS, ASA y filamentos con fibra de carbono. Multicolor: Centauri Carbon 2 Combo ≈ $13,600.',
+          'Creality K2 Combo (≈ $15,000), la más completa: cerrada, rápida, se calibra sola. Incluye su sistema multicolor de 4 colores.',
+        ],
+      },
+      {
+        title: 'Antes de comprar',
+        items: [
+          '¿Combo multicolor? Ojo con las purgas: cada cambio de color hace una purga y gastas más material. Si no quieres eso, cómprala sin combo; en varios modelos se agrega después.',
+          '¿Vas a usar ABS o ASA? Mejor una impresora cerrada. Para PLA y PETG, una abierta es suficiente.',
+        ],
+      },
+    ],
+    note: 'Precios aproximados en pesos mexicanos (dic. 2026), con base en tiendas mexicanas; cambian seguido y varían por tienda. Los precios de combos también son aproximados. Revisa el precio actual antes de comprar.',
+  },
+  {
     id: 'primera-capa',
     title: 'Tu primera capa perfecta',
     summary: '8 pasos para que tus impresiones sí se peguen: limpieza, altura de boquilla, velocidad, temperatura, brim y PETG.',
