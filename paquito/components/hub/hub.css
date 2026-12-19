@@ -850,3 +850,86 @@
   margin: 0;
   padding-left: 20px;
 }
+
+/* Guía con recomendación al lado (#impresoras): en celular arriba; en iPad horizontal y PC, a la derecha de la imagen. */
+.guide-pick {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 18px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--yellow-soft);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.guide-pick__label {
+  justify-self: start;
+  padding: 3px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.guide-pick img {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: var(--white);
+}
+.guide-pick h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+.guide-pick p {
+  margin: 0;
+  font-weight: 600;
+}
+.guide-pick ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-pick li {
+  padding: 2px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.guide-pick__cta {
+  width: 100%;
+  justify-content: center;
+}
+.guide-pick small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+@media (min-width: 900px) {
+  .guide--pick {
+    width: min(100%, 1060px);
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 28px;
+  }
+  .guide--pick > .guide__img {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+  }
+  .guide--pick > :not(.guide__img) {
+    grid-column: 2;
+  }
+  .guide--pick .guide-pick {
+    position: sticky;
+    top: 16px;
+  }
+}

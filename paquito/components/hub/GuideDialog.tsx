@@ -58,7 +58,24 @@ export function GuideDialog() {
               ×
             </button>
           </header>
-          <div className="guide">
+          <div className={guide.pick ? 'guide guide--pick' : 'guide'}>
+            {guide.pick && (
+              <aside className="guide-pick" aria-labelledby="guide-pick-title">
+                <span className="guide-pick__label">★ {guide.pick.label}</span>
+                <img src={guide.pick.image.src} alt={guide.pick.name} width={guide.pick.image.width} height={guide.pick.image.height} />
+                <h3 id="guide-pick-title">{guide.pick.name}</h3>
+                <p>{guide.pick.text}</p>
+                <ul>
+                  {guide.pick.points.map((pt) => (
+                    <li key={pt}>{pt}</li>
+                  ))}
+                </ul>
+                <a className="btn btn--primary guide-pick__cta" href={guide.pick.href} target="_blank" rel="noopener noreferrer sponsored">
+                  {guide.pick.cta} →
+                </a>
+                <small>Revisa el precio actual en Mercado Libre antes de comprar.</small>
+              </aside>
+            )}
             {guide.pages.map((pg, i) => (
               <img
                 key={pg.src}

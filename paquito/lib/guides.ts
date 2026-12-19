@@ -18,6 +18,16 @@ export type Guide = {
   rows?: { name: string; use: string; data: string; note: string }[];
   sections?: { title: string; items: string[] }[];
   note?: string;
+  /** Recomendación destacada al lado de la guía (ej. la impresora que recomiendo con su link de compra). */
+  pick?: {
+    label: string;
+    name: string;
+    text: string;
+    points: string[];
+    image: { src: string; width: number; height: number };
+    href: string;
+    cta: string;
+  };
 };
 
 export const GUIDES: Guide[] = [
@@ -25,22 +35,31 @@ export const GUIDES: Guide[] = [
     id: 'impresoras',
     title: 'Las mejores impresoras para empezar',
     summary: '5 impresoras 3D para principiantes por presupuesto, con precios aproximados en México y qué revisar antes de comprar.',
-    pages: [{ src: '/guias/impresoras/guia-impresoras.webp', width: 1080, height: 1920 }],
-    thumb: { src: '/guias/impresoras/mini.webp', width: 360, height: 640 },
-    download: { href: '/guias/impresoras/guia-impresoras.png', filename: 'paquito-impresoras-para-empezar.png', label: 'Descargar imagen' },
+    pages: [{ src: '/guias/impresoras/guia-impresoras-v2.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/impresoras/mini-v2.webp', width: 360, height: 640 },
+    download: { href: '/guias/impresoras/guia-impresoras-v2.png', filename: 'paquito-impresoras-para-empezar.png', label: 'Descargar imagen' },
     related: { href: '#biblioteca', label: 'Descargar archivos gratis para tu primera impresión' },
+    pick: {
+      label: 'Mi mejor recomendación calidad-precio',
+      name: 'Bambu Lab A1 Combo',
+      text: 'La que yo compraría para empezar: fácil, rápida y ya trae el AMS lite para imprimir hasta en 4 colores.',
+      points: ['Se calibra sola', 'Cama de 25.6 × 25.6 cm', 'Multicolor (AMS lite, 4 colores)'],
+      image: { src: '/guias/impresoras/bambu-a1-combo.webp', width: 720, height: 602 },
+      href: 'https://meli.la/1Tqw2nG',
+      cta: 'Verla en Mercado Libre',
+    },
     sections: [
       {
         title: 'Presupuesto ajustado',
         items: [
           'Creality Ender-3 V3 SE (≈ $4,000): nivelación automática, cama de 22×22 cm, PLA, PETG y TPU. Ojo: pide más ajustes a mano y no tiene versión multicolor.',
-          'Bambu Lab A1 mini (≈ $4,800), la más recomendada: se calibra sola, rápida, silenciosa y compacta. Cama de 18 cm: solo piezas chicas o medianas. Combo AMS lite (4 colores) ≈ $8,000.',
+          'Bambu Lab A1 mini (≈ $4,800), ideal para empezar: se calibra sola, rápida, silenciosa y compacta. Cama de 18 cm: solo piezas chicas o medianas. Combo AMS lite (4 colores) ≈ $8,000.',
         ],
       },
       {
         title: 'Un poco más de presupuesto',
         items: [
-          'Bambu Lab A1 (≈ $6,500–7,300): igual de fácil que la mini, cama de 25.6×25.6 cm. Para macetas, organizadores o piezas de cosplay. Combo AMS lite ≈ $9,400.',
+          'Bambu Lab A1 (≈ $6,500–7,300), mi recomendación: igual de fácil que la mini, cama de 25.6×25.6 cm. Para macetas, organizadores o piezas de cosplay. Mejor calidad-precio: A1 Combo (AMS lite) ≈ $9,400.',
           'Elegoo Centauri Carbon (≈ $7,600, precio visto en oferta): cerrada, muy rápida, boquilla de acero endurecido. Permite probar ABS, ASA y filamentos con fibra de carbono. Multicolor: Centauri Carbon 2 Combo ≈ $13,600.',
           'Creality K2 Combo (≈ $15,000), la más completa: cerrada, rápida, se calibra sola. Incluye su sistema multicolor de 4 colores.',
         ],
