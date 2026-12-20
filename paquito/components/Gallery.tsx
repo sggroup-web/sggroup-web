@@ -13,15 +13,51 @@ export function Gallery() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const items = filter === 'todos' ? WORK : WORK.filter((w) => w.category === filter);
 
+  // Carrusel: avanza solo cada pocos segundos; se pausa al tocarlo, al pasar el mouse, con el visor abierto o fuera de pantalla.
+  const trackRef = useRef<HTMLUListElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [active, setActive] = useState(0);
+  const slide = useCallback((dir: 1 | -1) => {
+    const t = trackRef.current;
+    if (!t || !t.firstElementChild) return;
+    const card = (t.firstElementChild as HTMLElement).offsetWidth + 14;
+    const atEnd = t.scrollLeft + t.clientWidth >= t.scrollWidth - 8;
+    if (dir === 1 && atEnd) t.scrollTo({ left: 0, behavior: 'smooth' });
+    else if (dir === -1 && t.scrollLeft <= 8) t.scrollTo({ left: t.scrollWidth, behavior: 'smooth' });
+    else t.scrollBy({ left: dir * card, behavior: 'smooth' });
+  }, []);
+  const onTrackScroll = () => {
+    const t = trackRef.current;
+    if (!t || !t.firstElementChild) return;
+    const card = (t.firstElementChild as HTMLElement).offsetWidth + 14;
+    const atEnd = t.scrollLeft + t.clientWidth >= t.scrollWidth - 8;
+    setActive(atEnd ? items.length - 1 : Math.round(t.scrollLeft / card));
+  };
+  useEffect(() => {
+    const t = trackRef.current;
+    if (!t) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.3 });
+    io.observe(t);
+    return () => io.disconnect();
+  }, [filter]);
+  useEffect(() => {
+    trackRef.current?.scrollTo({ left: 0 });
+    setActive(0);
+  }, [filter]);
+  useEffect(() => {
+    if (paused || !visible || index !== null) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => slide(1), 3200);
+    return () => window.clearInterval(timer);
+  }, [paused, visible, index, slide]);
+
   const open = (i: number) => {
     setIndex(i);
     dialogRef.current?.showModal();
   };
   const close = useCallback(() => dialogRef.current?.close(), []);
-  const step = useCallback(
-    (dir: 1 | -1) => setIndex((i) => (i === null ? i : (i + dir + items.length) % items.length)),
-    [items.length],
-  );
+  const step = useCallback((dir: 1 | -1) => setIndex((i) => (i === null ? i : (i + dir + items.length) % items.length)), [items.length]);
 
   // Flechas del teclado dentro del visor.
   useEffect(() => {
@@ -58,42 +94,54 @@ export function Gallery() {
 
       <div className="filters reveal" role="group" aria-label="Filtrar trabajos">
         {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            className="filter"
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-          >
+          <button key={f} type="button" className="filter" aria-pressed={filter === f} onClick={() => setFilter(f)}>
             {f === 'todos' ? 'Todos' : CATEGORY_LABELS[f]}
-            <span className="filter__count">
-              {f === 'todos' ? WORK.length : WORK.filter((w) => w.category === f).length}
-            </span>
+            <span className="filter__count">{f === 'todos' ? WORK.length : WORK.filter((w) => w.category === f).length}</span>
           </button>
         ))}
       </div>
 
-      <ul className="masonry" key={filter}>
+      <div
+        className="carousel"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        onTouchStart={() => setPaused(true)}
+        onTouchEnd={() => setPaused(false)}
+      >
+        <ul className="carousel__track" ref={trackRef} key={filter} onScroll={onTrackScroll} aria-label="Trabajos">
+          {items.map((w, i) => (
+            <li key={w.slug} className="carousel__item">
+              <button type="button" className="work-card" onClick={() => open(i)} aria-label={`Ampliar: ${w.title}`}>
+                <img
+                  src={workSrc(w.slug, 480)}
+                  srcSet={workSrcSet(w.slug)}
+                  sizes="(max-width: 640px) 75vw, 320px"
+                  alt={`${w.title}: ${w.detail}`}
+                  loading={i < 4 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+                <span className="work-card__info">
+                  <span className="tag">{CATEGORY_LABELS[w.category]}</span>
+                  <strong>{w.title}</strong>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="carousel__btn carousel__btn--prev" onClick={() => slide(-1)} aria-label="Ver trabajos anteriores">
+          <Icon name="chevron-left" />
+        </button>
+        <button type="button" className="carousel__btn carousel__btn--next" onClick={() => slide(1)} aria-label="Ver más trabajos">
+          <Icon name="chevron-right" />
+        </button>
+      </div>
+      <div className="carousel__dots" aria-hidden="true">
         {items.map((w, i) => (
-          <li key={w.slug} className="masonry__item" style={{ '--i': i } as React.CSSProperties}>
-            <button type="button" className="work-card" onClick={() => open(i)} aria-label={`Ampliar: ${w.title}`}>
-              <img
-                src={workSrc(w.slug, 480)}
-                srcSet={workSrcSet(w.slug)}
-                sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 300px"
-                alt={`${w.title}: ${w.detail}`}
-                loading="lazy"
-                decoding="async"
-                style={{ aspectRatio: w.ratio }}
-              />
-              <span className="work-card__info">
-                <span className="tag">{CATEGORY_LABELS[w.category]}</span>
-                <strong>{w.title}</strong>
-              </span>
-            </button>
-          </li>
+          <span key={w.slug} className={i === active ? 'is-on' : ''} />
         ))}
-      </ul>
+      </div>
 
       <dialog
         ref={dialogRef}

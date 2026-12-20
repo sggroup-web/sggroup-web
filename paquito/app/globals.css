@@ -863,29 +863,36 @@ p {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
 }
-.masonry {
-  columns: 2;
-  column-gap: 14px;
+.carousel {
+  position: relative;
+}
+.carousel__track {
+  display: flex;
+  gap: 14px;
+  margin: 0 -4px;
+  padding: 4px 4px 10px;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.carousel__track::-webkit-scrollbar {
+  display: none;
+}
+.carousel__item {
+  flex: none;
+  width: min(72vw, 300px);
+  scroll-snap-align: start;
+  animation: pop 0.55s var(--ease) both;
+}
+.carousel__item .work-card img {
+  aspect-ratio: 3 / 4;
+  height: auto;
 }
 @media (min-width: 760px) {
-  .masonry {
-    columns: 3;
-    column-gap: 18px;
-  }
-}
-@media (min-width: 1100px) {
-  .masonry {
-    columns: 4;
-  }
-}
-.masonry__item {
-  break-inside: avoid;
-  margin-bottom: 14px;
-  animation: pop 0.55s var(--ease) calc(var(--i) * 45ms) both;
-}
-@media (min-width: 760px) {
-  .masonry__item {
-    margin-bottom: 18px;
+  .carousel__item {
+    width: 280px;
   }
 }
 @keyframes pop {
@@ -893,6 +900,60 @@ p {
     opacity: 0;
     transform: translateY(18px) scale(0.98);
   }
+}
+.carousel__btn {
+  position: absolute;
+  top: calc(50% - 30px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--blue);
+}
+.carousel__btn--prev {
+  left: -8px;
+}
+.carousel__btn--next {
+  right: -8px;
+}
+.carousel__btn svg {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 759px) {
+  .carousel__btn {
+    width: 40px;
+    height: 40px;
+  }
+  .carousel__btn--prev {
+    left: 2px;
+  }
+  .carousel__btn--next {
+    right: 2px;
+  }
+}
+.carousel__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.carousel__dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  transition:
+    width 0.3s var(--ease),
+    background-color 0.3s;
+}
+.carousel__dots .is-on {
+  width: 22px;
+  background: var(--yellow);
 }
 .work-card {
   position: relative;
