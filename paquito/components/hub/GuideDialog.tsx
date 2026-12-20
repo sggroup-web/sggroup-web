@@ -58,24 +58,7 @@ export function GuideDialog() {
               ×
             </button>
           </header>
-          <div className={guide.pick ? 'guide guide--pick' : 'guide'}>
-            {guide.pick && (
-              <aside className="guide-pick" aria-labelledby="guide-pick-title">
-                <span className="guide-pick__label">★ {guide.pick.label}</span>
-                <img src={guide.pick.image.src} alt={guide.pick.name} width={guide.pick.image.width} height={guide.pick.image.height} />
-                <h3 id="guide-pick-title">{guide.pick.name}</h3>
-                <p>{guide.pick.text}</p>
-                <ul>
-                  {guide.pick.points.map((pt) => (
-                    <li key={pt}>{pt}</li>
-                  ))}
-                </ul>
-                <a className="btn btn--primary guide-pick__cta" href={guide.pick.href} target="_blank" rel="noopener noreferrer sponsored">
-                  {guide.pick.cta} →
-                </a>
-                <small>Revisa el precio actual en Mercado Libre antes de comprar.</small>
-              </aside>
-            )}
+          <div className={guide.picks?.length ? 'guide guide--pick' : 'guide'}>
             {guide.pages.map((pg, i) => (
               <img
                 key={pg.src}
@@ -88,69 +71,92 @@ export function GuideDialog() {
                 decoding="async"
               />
             ))}
-            <div className="guide__actions">
-              <a className="btn btn--primary" href={guide.download.href} download={guide.download.filename}>
-                {guide.download.label}
-              </a>
-              {guide.related && (
-                <a className="btn btn--ink" href={guide.related.href}>
-                  {guide.related.label}
-                </a>
-              )}
-              <button type="button" className="btn btn--ghost" onClick={copy}>
-                {copied ? '¡Enlace copiado!' : 'Copiar enlace'}
-              </button>
-              <a
-                className="btn btn--ghost"
-                href={waLink(`Hola ${SITE.name}, vi la ${guide.title.toLowerCase()} y quiero cotizar una pieza.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Que me la impriman (cotizar)
-              </a>
-            </div>
-            <section className="lib__social guide__social" aria-labelledby="guide-social-title">
-              <h3 id="guide-social-title">Sígueme para más guías y archivos gratis</h3>
-              <p>Subo tips de impresión 3D y diseños nuevos en mis redes.</p>
-              <div>
-                {SOCIALS.map((so) => (
-                  <a key={so.id} className={`lib__soc lib__soc--${so.id}`} href={so.href} target="_blank" rel="noopener noreferrer">
-                    <Icon name={so.id} />
-                    <span>
-                      <strong>{so.label}</strong>
-                      <small>{so.handle}</small>
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </section>
-            <details className="guide__text">
-              <summary>Ver la guía en texto</summary>
-              {guide.rows && (
-                <dl>
-                  {guide.rows.map((r) => (
-                    <div key={r.name}>
-                      <dt>
-                        {r.name} <span>· {r.use}</span>
-                      </dt>
-                      <dd>{r.data}</dd>
-                      <dd>{r.note}</dd>
-                    </div>
+            <div className="guide__side">
+              {guide.picks?.length ? (
+                <div className={guide.picks.length > 1 ? 'guide-picks guide-picks--multi' : 'guide-picks'}>
+                  {guide.picks.map((pk, i) => (
+                    <aside key={pk.href} className="guide-pick" aria-labelledby={`guide-pick-${i}`}>
+                      <span className="guide-pick__label">★ {pk.label}</span>
+                      <img src={pk.image.src} alt={pk.name} width={pk.image.width} height={pk.image.height} />
+                      <h3 id={`guide-pick-${i}`}>{pk.name}</h3>
+                      <p>{pk.text}</p>
+                      <ul>
+                        {pk.points.map((pt) => (
+                          <li key={pt}>{pt}</li>
+                        ))}
+                      </ul>
+                      <a className="btn btn--primary guide-pick__cta" href={pk.href} target="_blank" rel="noopener noreferrer sponsored">
+                        {pk.cta} →
+                      </a>
+                      <small>Revisa el precio actual en Mercado Libre antes de comprar.</small>
+                    </aside>
                   ))}
-                </dl>
-              )}
-              {guide.sections?.map((sec) => (
-                <div key={sec.title} className="guide__sec">
-                  <h3>{sec.title}</h3>
-                  <ul>
-                    {sec.items.map((it) => (
-                      <li key={it}>{it}</li>
-                    ))}
-                  </ul>
                 </div>
-              ))}
-              {guide.note && <p className="guide__note">{guide.note}</p>}
-            </details>
+              ) : null}
+              <div className="guide__actions">
+                <a className="btn btn--primary" href={guide.download.href} download={guide.download.filename}>
+                  {guide.download.label}
+                </a>
+                {guide.related && (
+                  <a className="btn btn--ink" href={guide.related.href}>
+                    {guide.related.label}
+                  </a>
+                )}
+                <button type="button" className="btn btn--ghost" onClick={copy}>
+                  {copied ? '¡Enlace copiado!' : 'Copiar enlace'}
+                </button>
+                <a
+                  className="btn btn--ghost"
+                  href={waLink(`Hola ${SITE.name}, vi la ${guide.title.toLowerCase()} y quiero cotizar una pieza.`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Que me la impriman (cotizar)
+                </a>
+              </div>
+              <section className="lib__social guide__social" aria-labelledby="guide-social-title">
+                <h3 id="guide-social-title">Sígueme para más guías y archivos gratis</h3>
+                <p>Subo tips de impresión 3D y diseños nuevos en mis redes.</p>
+                <div>
+                  {SOCIALS.map((so) => (
+                    <a key={so.id} className={`lib__soc lib__soc--${so.id}`} href={so.href} target="_blank" rel="noopener noreferrer">
+                      <Icon name={so.id} />
+                      <span>
+                        <strong>{so.label}</strong>
+                        <small>{so.handle}</small>
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </section>
+              <details className="guide__text">
+                <summary>Ver la guía en texto</summary>
+                {guide.rows && (
+                  <dl>
+                    {guide.rows.map((r) => (
+                      <div key={r.name}>
+                        <dt>
+                          {r.name} <span>· {r.use}</span>
+                        </dt>
+                        <dd>{r.data}</dd>
+                        <dd>{r.note}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {guide.sections?.map((sec) => (
+                  <div key={sec.title} className="guide__sec">
+                    <h3>{sec.title}</h3>
+                    <ul>
+                      {sec.items.map((it) => (
+                        <li key={it}>{it}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+                {guide.note && <p className="guide__note">{guide.note}</p>}
+              </details>
+            </div>
           </div>
         </>
       )}

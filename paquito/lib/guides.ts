@@ -18,8 +18,8 @@ export type Guide = {
   rows?: { name: string; use: string; data: string; note: string }[];
   sections?: { title: string; items: string[] }[];
   note?: string;
-  /** Recomendación destacada al lado de la guía (ej. la impresora que recomiendo con su link de compra). */
-  pick?: {
+  /** Recomendaciones destacadas al lado de la guía (ej. la impresora que recomiendo con su link de compra). */
+  picks?: {
     label: string;
     name: string;
     text: string;
@@ -27,7 +27,7 @@ export type Guide = {
     image: { src: string; width: number; height: number };
     href: string;
     cta: string;
-  };
+  }[];
 };
 
 export const GUIDES: Guide[] = [
@@ -39,15 +39,17 @@ export const GUIDES: Guide[] = [
     thumb: { src: '/guias/impresoras/mini-v2.webp', width: 360, height: 640 },
     download: { href: '/guias/impresoras/guia-impresoras-v2.png', filename: 'paquito-impresoras-para-empezar.png', label: 'Descargar imagen' },
     related: { href: '#biblioteca', label: 'Descargar archivos gratis para tu primera impresión' },
-    pick: {
-      label: 'Mi mejor recomendación calidad-precio',
-      name: 'Bambu Lab A1 Combo',
-      text: 'La que yo compraría para empezar: fácil, rápida y ya trae el AMS lite para imprimir hasta en 4 colores.',
-      points: ['Se calibra sola', 'Cama de 25.6 × 25.6 cm', 'Multicolor (AMS lite, 4 colores)'],
-      image: { src: '/guias/impresoras/bambu-a1-combo.webp', width: 720, height: 602 },
-      href: 'https://meli.la/1Tqw2nG',
-      cta: 'Verla en Mercado Libre',
-    },
+    picks: [
+      {
+        label: 'Mi mejor recomendación calidad-precio',
+        name: 'Bambu Lab A1 Combo',
+        text: 'La que yo compraría para empezar: fácil, rápida y ya trae el AMS lite para imprimir hasta en 4 colores.',
+        points: ['Se calibra sola', 'Cama de 25.6 × 25.6 cm', 'Multicolor (AMS lite, 4 colores)'],
+        image: { src: '/guias/impresoras/bambu-a1-combo.webp', width: 720, height: 602 },
+        href: 'https://meli.la/1Tqw2nG',
+        cta: 'Verla en Mercado Libre',
+      },
+    ],
     sections: [
       {
         title: 'Presupuesto ajustado',
@@ -107,6 +109,26 @@ export const GUIDES: Guide[] = [
     pages: [{ src: '/guias/guia-filamentos.webp', width: 1080, height: 1920 }],
     thumb: { src: '/guias/guia-filamentos-mini.webp', width: 360, height: 640 },
     download: { href: '/guias/guia-filamentos.png', filename: 'paquito-filamentos.png', label: 'Descargar imagen' },
+    picks: [
+      {
+        label: 'Filamento que uso y recomiendo',
+        name: 'Bambu Lab PLA Lite · Negro (recarga)',
+        text: 'Viene sin carrete: es más barato y lo montas en un carrete reutilizable que ya tengas.',
+        points: ['PLA fácil de imprimir', 'Recarga sin carrete'],
+        image: { src: '/guias/filamentos/pla-lite-negro-recarga.webp', width: 600, height: 521 },
+        href: 'https://meli.la/1FKEBQy',
+        cta: 'Verlo en Mercado Libre',
+      },
+      {
+        label: 'Filamento que uso y recomiendo',
+        name: 'Bambu Lab PLA Lite · Amarillo',
+        text: 'Con su carrete, listo para poner en tu impresora.',
+        points: ['PLA fácil de imprimir', 'Con carrete'],
+        image: { src: '/guias/filamentos/pla-lite-amarillo.webp', width: 600, height: 484 },
+        href: 'https://meli.la/2mPg5cE',
+        cta: 'Verlo en Mercado Libre',
+      },
+    ],
     note: 'Valores de referencia. Revisa siempre lo que indica tu carrete: cada marca cambia un poco.',
     rows: [
       {
