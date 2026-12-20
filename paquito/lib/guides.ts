@@ -28,9 +28,78 @@ export type Guide = {
     href: string;
     cta: string;
   }[];
+  /** En celular, mostrar las recomendaciones hasta abajo (después de redes y texto) en vez de arriba. */
+  picksLast?: boolean;
 };
 
 export const GUIDES: Guide[] = [
+  {
+    id: 'hilitos',
+    title: 'Adiós hilitos: temperatura y retracción',
+    summary:
+      'Temperatura de boquilla y retracción (extrusor directo y bowden) para PLA, PETG, TPU, ABS y ASA, y cómo ajustarlo paso a paso para quitar los hilos.',
+    pages: [{ src: '/guias/hilitos/guia-hilitos.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/hilitos/mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/hilitos/guia-hilitos.png', filename: 'paquito-adios-hilitos.png', label: 'Descargar imagen' },
+    related: { href: '#biblioteca', label: 'Descargar archivos gratis para practicar' },
+    picksLast: true,
+    picks: [
+      {
+        label: 'Mi mejor recomendación calidad-precio',
+        name: 'Bambu Lab A1 Combo',
+        text: 'La que yo compraría para empezar: fácil, rápida y ya trae el AMS lite para imprimir hasta en 4 colores.',
+        points: ['Se calibra sola', 'Cama de 25.6 × 25.6 cm', 'Multicolor (AMS lite, 4 colores)'],
+        image: { src: '/guias/impresoras/bambu-a1-combo.webp', width: 720, height: 602 },
+        href: 'https://meli.la/1Tqw2nG',
+        cta: 'Verla en Mercado Libre',
+      },
+    ],
+    rows: [
+      {
+        name: 'PLA',
+        use: 'Boquilla 190–220 °C',
+        data: 'Retracción directo 0.5–1 mm a 30–40 mm/s · bowden 4–6 mm a 35–45 mm/s',
+        note: 'El más fácil. Si hay hilos, baja 5 °C.',
+      },
+      {
+        name: 'PETG',
+        use: 'Boquilla 230–250 °C',
+        data: 'Retracción directo 0.8–1.5 mm a 25–40 mm/s · bowden 4–6 mm a 25–40 mm/s',
+        note: 'El que más hilos hace. Sécalo y baja temperatura.',
+      },
+      {
+        name: 'TPU',
+        use: 'Boquilla 210–235 °C',
+        data: 'Retracción directo mínima o apagada, lenta (~20 mm/s) · bowden no recomendado',
+        note: 'Mucha retracción lo atasca. Imprime lento y sécalo.',
+      },
+      {
+        name: 'ABS',
+        use: 'Boquilla 240–260 °C',
+        data: 'Retracción directo 0.5–1 mm a 30–40 mm/s · bowden 4–6 mm a 35–45 mm/s',
+        note: 'Mejor en impresora cerrada.',
+      },
+      {
+        name: 'ASA',
+        use: 'Boquilla 240–260 °C',
+        data: 'Retracción directo 0.5–1 mm a 30–40 mm/s · bowden 4–6 mm a 35–45 mm/s',
+        note: 'Igual que ABS; ventila tu espacio.',
+      },
+    ],
+    sections: [
+      {
+        title: 'Cómo ajustarlo',
+        items: [
+          'Temperatura: imprime una torre de temperatura y quédate con el piso más limpio que no pierda resistencia.',
+          'Retracción: cambia de 0.2 mm (directo) o 0.5 mm (bowden) a la vez. Si te pasas, puede atascarse.',
+          'Humedad: ¿chasquidos o burbujitas? Seca el filamento y guárdalo con desecante.',
+          'Laminador: activa «evitar cruzar perímetros» y «limpiar al retraer» (wipe), si tu laminador lo tiene.',
+          'Ya salieron: pistola de calor 1–2 segundos por zona. Más tiempo deforma la pieza.',
+        ],
+      },
+    ],
+    note: 'Valores de referencia para empezar. Revisa siempre la etiqueta de tu rollo y el perfil de tu laminador: cada marca, impresora y boquilla se comporta distinto. Cambia un ajuste a la vez.',
+  },
   {
     id: 'impresoras',
     title: 'Las mejores impresoras para empezar',

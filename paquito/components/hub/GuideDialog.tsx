@@ -73,7 +73,7 @@ export function GuideDialog() {
             ))}
             <div className="guide__side">
               {guide.picks?.length ? (
-                <div className={guide.picks.length > 1 ? 'guide-picks guide-picks--multi' : 'guide-picks'}>
+                <div className={`guide-picks${guide.picks.length > 1 ? ' guide-picks--multi' : ''}${guide.picksLast ? ' guide-picks--last' : ''}`}>
                   {guide.picks.map((pk, i) => (
                     <aside key={pk.href} className="guide-pick" aria-labelledby={`guide-pick-${i}`}>
                       <span className="guide-pick__label">★ {pk.label}</span>

@@ -925,6 +925,10 @@
 }
 /* Varias recomendaciones en celular: tarjeta compacta con la foto a un lado. */
 @media (max-width: 899px) {
+  /* Guías que piden la recomendación hasta abajo en celular. */
+  .guide-picks--last {
+    order: 10;
+  }
   .guide-picks--multi .guide-pick {
     grid-template-columns: 104px minmax(0, 1fr);
     align-items: start;
