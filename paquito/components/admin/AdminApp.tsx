@@ -47,6 +47,9 @@ export function AdminApp() {
             <a className="btn btn--ghost btn--sm" href="/admin/pantalla" target="_blank" rel="noopener">
               Pantalla para bazar
             </a>
+            <a className="btn btn--ghost btn--sm" href="/admin/stands" target="_blank" rel="noopener">
+              Generador de stands
+            </a>
             <span>{session.user.email}</span>
             <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
               Cerrar sesión

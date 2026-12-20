@@ -1,0 +1,248 @@
+/* Generador de stands (/admin/stands) */
+.stand-pad {
+  padding: 24px;
+}
+.stand {
+  min-height: 100vh;
+  padding: 16px clamp(12px, 3vw, 32px) 40px;
+  background: var(--paper);
+}
+.stand__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.stand__top h1 {
+  font-family: var(--display);
+  font-size: clamp(1.3rem, 1rem + 1vw, 1.8rem);
+  margin: 0;
+}
+.stand__beta {
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.stand__grid {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 980px) {
+  .stand__grid {
+    grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .stand__view {
+    position: sticky;
+    top: 12px;
+  }
+}
+.stand__form {
+  display: grid;
+  gap: 14px;
+}
+.stand__form fieldset {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: var(--white);
+}
+.stand__form legend {
+  padding: 0 6px;
+  font-family: var(--display);
+  font-weight: 700;
+}
+.stand__form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.stand__form input:not([type]),
+.stand__form input[type='text'],
+.stand__form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--white);
+  font: inherit;
+  font-weight: 500;
+}
+.stand__form input[type='range'] {
+  width: 100%;
+  accent-color: var(--blue-ui);
+}
+.stand__form small,
+.stand__hint {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.82rem;
+  margin: 0;
+}
+.stand__row {
+  display: flex;
+  gap: 10px;
+}
+.stand__row label:first-child {
+  width: 34%;
+}
+.stand__grow {
+  flex: 1;
+}
+.stand__check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+}
+.stand__chips,
+.stand__count,
+.stand__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.stand__chips button,
+.stand__count button,
+.stand__tabs button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--white);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.stand__count button {
+  min-width: 44px;
+}
+.stand__count--wide button {
+  flex: 1;
+}
+.stand__count--wide small {
+  display: block;
+  font-size: 0.72rem;
+  color: inherit;
+  opacity: 0.8;
+}
+.stand__chips .is-on,
+.stand__count .is-on,
+.stand__tabs .is-on {
+  background: var(--blue-ui);
+  border-color: var(--blue-ui);
+  color: #fff;
+}
+.stand__dims {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--blue-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.stand__view {
+  display: grid;
+  gap: 12px;
+}
+/* En celular y iPad vertical, la vista 3D va arriba del formulario. */
+@media (max-width: 979px) {
+  .stand__view {
+    order: -1;
+  }
+  .stand__canvas {
+    height: 46vh;
+  }
+}
+.stand__canvas {
+  position: relative;
+  height: min(62vh, 560px);
+  min-height: 320px;
+  border: 2px solid var(--ink);
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 30%, #ffffff, #e9ebee);
+  overflow: hidden;
+}
+.stand__canvas > p {
+  padding: 20px;
+}
+.stand-preview {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.stand-preview canvas {
+  display: block;
+}
+.stand__colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.stand__colors label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stand__colors input {
+  width: 38px;
+  height: 30px;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.stand__colors small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-weight: 500;
+}
+.stand__warn {
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid #c58f00;
+  border-radius: 10px;
+  background: var(--yellow-soft);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+.stand__dl {
+  width: 100%;
+  justify-content: center;
+}
+.stand__parts {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.stand__parts th,
+.stand__parts td {
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.stand__link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-ui);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
