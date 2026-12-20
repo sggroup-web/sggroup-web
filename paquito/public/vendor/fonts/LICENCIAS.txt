@@ -1,0 +1,3 @@
+Tipografías del generador de stands (todas con licencia SIL Open Font License 1.1, uso libre y comercial):
+- Fredoka, Montserrat, Pacifico, Playfair Display, Lilita One, Oswald, Dancing Script
+Obtenidas de Fontsource (https://fontsource.org), originalmente de Google Fonts. Texto de la licencia: https://openfontlicense.org

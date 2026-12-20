@@ -6,13 +6,22 @@ import type { ManifoldToplevel } from 'manifold-3d';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { SITE } from '@/lib/site';
 import { downloadBlob } from '@/lib/qr';
-import { buildFitTest, buildStand, panelRange, TEST_CLEARANCES, type Part, type StandParams, type StandResult } from '@/lib/stand/geometry';
+import {
+  buildFitTest,
+  buildStand,
+  panelRange,
+  TEST_CLEARANCES,
+  type ObjSlot,
+  type Part,
+  type StandParams,
+  type StandResult,
+} from '@/lib/stand/geometry';
 import { PRESETS, PRO_ICON_LABELS, SOCIALS, type SocialId } from '@/lib/stand/presets';
 import { THEMES } from '@/lib/stand/themes';
 import { OBJECTS } from '@/lib/stand/objects';
 import { COLOR_NAMES, PALETTE } from '@/lib/stand/palette';
 import { slug, standZip, toStl, to3mf } from '@/lib/stand/export';
-import { loadStandRuntime } from '@/lib/stand/runtime';
+import { FONTS, loadFont, loadStandRuntime } from '@/lib/stand/runtime';
 import { StandPreview } from './StandPreview';
 import './stand.css';
 
@@ -27,12 +36,26 @@ const CLEARANCES = [
 
 const STORE = 'pl3d-stand-params';
 
+const SLOTS: { id: ObjSlot; label: string }[] = [
+  { id: 'frente-izq', label: 'Enfrente, izquierda' },
+  { id: 'frente-der', label: 'Enfrente, derecha' },
+  { id: 'atras-izq', label: 'Atrás, junto al letrero (izq.)' },
+  { id: 'atras-der', label: 'Atrás, junto al letrero (der.)' },
+];
+
 function fromPreset(id: string, prev?: Partial<StandParams>): StandParams {
   const pr = PRESETS.find((x) => x.id === id) ?? PRESETS[0];
   return {
     theme: pr.theme,
-    objLeft: pr.objects[0],
-    objRight: pr.objects[1],
+    style: prev?.style ?? 'recuadro',
+    font: prev?.font ?? 'fredoka',
+    line3: '',
+    qrPos: prev?.qrPos ?? 'placa',
+    socialsFlat: prev?.socialsFlat ?? false,
+    objects: [
+      { id: pr.objects[0], slot: 'frente-izq', dx: 0, dy: 0 },
+      { id: pr.objects[1], slot: 'frente-der', dx: 0, dy: 0 },
+    ],
     icon: pr.icon,
     title: pr.title,
     name: pr.name,
@@ -125,8 +148,13 @@ export function StandGenerator() {
     localStorage.setItem(STORE, JSON.stringify({ p, preset, qrCode }));
     const t = setTimeout(() => {
       try {
-        setResult(buildStand(rt.w, rt.font, params));
-        setGenError('');
+        // La tipografía se carga la primera vez que se elige.
+        loadFont(params.font)
+          .then((font) => {
+            setResult(buildStand(rt.w, font, params));
+            setGenError('');
+          })
+          .catch((e) => setGenError(String((e as Error)?.message ?? e)));
       } catch (e) {
         setGenError(String((e as Error)?.message ?? e));
       }
@@ -135,6 +163,8 @@ export function StandGenerator() {
   }, [rt, params, p, preset, qrCode]);
 
   const set = (patch: Partial<StandParams>) => setP((x) => ({ ...x, ...patch }));
+  const setObj = (i: number, patch: Partial<StandParams['objects'][number]>) =>
+    setP((x) => ({ ...x, objects: x.objects.map((o, j) => (j === i ? { ...o, ...patch } : o)) }));
   const range = panelRange(p.baseW);
   const usePreset = (id: string) => {
     setPreset(id);
@@ -195,6 +225,25 @@ export function StandGenerator() {
 
           <fieldset>
             <legend>2. Letrero</legend>
+            <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Estilo">
+              {(
+                [
+                  ['recuadro', 'Recuadro con forma'],
+                  ['letras', 'Solo letras 3D'],
+                ] as const
+              ).map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.style === v}
+                  className={p.style === v ? 'is-on' : ''}
+                  onClick={() => set({ style: v })}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
             <div className="stand__row">
               <label>
                 Título
@@ -215,6 +264,20 @@ export function StandGenerator() {
               />
             </label>
             <label>
+              Tercer renglón (opcional)
+              <input value={p.line3} onChange={(e) => set({ line3: e.target.value })} placeholder="Ej. Cédula 1234567 o un horario" maxLength={40} />
+            </label>
+            <label>
+              Tipografía
+              <select value={p.font} onChange={(e) => set({ font: e.target.value })}>
+                {FONTS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
               Ícono
               <select value={p.icon} onChange={(e) => set({ icon: e.target.value })}>
                 {Object.entries(PRO_ICON_LABELS).map(([id, l]) => (
@@ -225,7 +288,7 @@ export function StandGenerator() {
               </select>
             </label>
             <label>
-              Forma del letrero
+              {p.style === 'letras' ? 'Colores (según el tema)' : 'Forma del letrero'}
               <select value={p.theme} onChange={(e) => set({ theme: e.target.value })}>
                 {THEMES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -237,23 +300,73 @@ export function StandGenerator() {
           </fieldset>
 
           <fieldset>
-            <legend>3. Objetos 3D en las esquinas</legend>
-            <div className="stand__row">
-              {(['objLeft', 'objRight'] as const).map((key) => (
-                <label key={key} className="stand__grow">
-                  {key === 'objLeft' ? 'Izquierda' : 'Derecha'}
-                  <select value={p[key]} onChange={(e) => set({ [key]: e.target.value })}>
-                    <option value="ninguno">Sin objeto</option>
-                    {OBJECTS.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </div>
-            <small className="stand__hint">Cada objeto se imprime aparte y se encaja en un perno de la base (o en su ranura, si es plano).</small>
+            <legend>3. Objetos 3D</legend>
+            {p.objects.map((o, i) => (
+              <div key={i} className="stand__obj">
+                <div className="stand__row">
+                  <label className="stand__grow">
+                    Objeto {i + 1}
+                    <select value={o.id} onChange={(e) => setObj(i, { id: e.target.value })}>
+                      {OBJECTS.map((ob) => (
+                        <option key={ob.id} value={ob.id}>
+                          {ob.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="stand__grow">
+                    Lugar
+                    <select value={o.slot} onChange={(e) => setObj(i, { slot: e.target.value as ObjSlot, dx: 0, dy: 0 })}>
+                      {SLOTS.map((sl) => (
+                        <option key={sl.id} value={sl.id} disabled={sl.id !== o.slot && p.objects.some((x) => x.slot === sl.id)}>
+                          {sl.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="stand__move">
+                  <span>Mover</span>
+                  <label>
+                    ← →{' '}
+                    <strong>
+                      {o.dx > 0 ? '+' : ''}
+                      {o.dx} mm
+                    </strong>
+                    <input type="range" min={-40} max={40} step={1} value={o.dx} onChange={(e) => setObj(i, { dx: Number(e.target.value) })} />
+                  </label>
+                  <label>
+                    adelante ↕ atrás{' '}
+                    <strong>
+                      {o.dy > 0 ? '+' : ''}
+                      {o.dy} mm
+                    </strong>
+                    <input type="range" min={-25} max={25} step={1} value={o.dy} onChange={(e) => setObj(i, { dy: Number(e.target.value) })} />
+                  </label>
+                  <button type="button" className="stand__link" onClick={() => setP((x) => ({ ...x, objects: x.objects.filter((_, j) => j !== i) }))}>
+                    Quitar
+                  </button>
+                </div>
+              </div>
+            ))}
+            {p.objects.length < 4 && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() =>
+                  setP((x) => {
+                    const free = SLOTS.find((sl) => !x.objects.some((o) => o.slot === sl.id));
+                    return free ? { ...x, objects: [...x.objects, { id: OBJECTS[0].id, slot: free.id, dx: 0, dy: 0 }] } : x;
+                  })
+                }
+              >
+                + Agregar objeto
+              </button>
+            )}
+            <small className="stand__hint">
+              Hasta 4 objetos: 2 enfrente y 2 atrás junto al letrero. Cada uno se imprime aparte y se encaja en un perno de la base (o en su ranura,
+              si es plano). Si al moverlo se encima con otra pieza, te aviso abajo de la vista.
+            </small>
           </fieldset>
 
           <fieldset>
@@ -265,6 +378,27 @@ export function StandGenerator() {
                 </button>
               ))}
             </div>
+            {p.socials.length > 0 && (
+              <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Cómo van las redes">
+                {(
+                  [
+                    [false, 'Círculos parados'],
+                    [true, 'Acostadas en la base'],
+                  ] as const
+                ).map(([v, l]) => (
+                  <button
+                    key={l}
+                    type="button"
+                    role="radio"
+                    aria-checked={p.socialsFlat === v}
+                    className={p.socialsFlat === v ? 'is-on' : ''}
+                    onClick={() => set({ socialsFlat: v })}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            )}
             {p.socials.map((s, i) => (
               <label key={i}>
                 Círculo {i + 1}
@@ -291,10 +425,31 @@ export function StandGenerator() {
           <fieldset>
             <legend>5. QR dinámico</legend>
             <label className="stand__check">
-              <input type="checkbox" checked={p.qr} onChange={(e) => set({ qr: e.target.checked })} /> Llevar placa con QR
+              <input type="checkbox" checked={p.qr} onChange={(e) => set({ qr: e.target.checked })} /> Llevar QR
             </label>
             {p.qr && (
               <>
+                <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Dónde va el QR">
+                  {(
+                    [
+                      ['placa', 'Placa parada'],
+                      ['letrero', 'En el letrero'],
+                      ['base', 'Acostado en la base'],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={p.qrPos === v}
+                      className={p.qrPos === v ? 'is-on' : ''}
+                      disabled={v === 'letrero' && p.style === 'letras'}
+                      onClick={() => set({ qrPos: v })}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
                 <label>
                   Enlace del panel
                   <select value={links.some((l) => l.code === qrCode) ? qrCode : ''} onChange={(e) => e.target.value && setQrCode(e.target.value)}>
