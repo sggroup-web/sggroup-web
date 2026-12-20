@@ -811,6 +811,110 @@ p {
   flex: 1;
 }
 
+/* Cómo funciona (dentro de Servicios) */
+.howto {
+  margin-top: clamp(36px, 4vw, 56px);
+  padding: clamp(20px, 2.6vw, 30px);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: 6px 6px 0 var(--blue);
+}
+.howto__title {
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.6rem);
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+.howto__title span {
+  color: var(--blue-ui);
+}
+.howto__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 22px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.howto__steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.howto__steps strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.1rem;
+  line-height: 1.2;
+}
+.howto__steps p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+.howto__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--yellow);
+  font-family: var(--display);
+  font-weight: 700;
+}
+
+/* En celular, servicios y planes se deslizan de lado en vez de apilarse. */
+.swipe-hint {
+  display: none;
+}
+@media (max-width: 759px) {
+  .services .services__grid,
+  .planes .planes__grid {
+    display: flex;
+    gap: 16px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 18px var(--gutter) 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .services .services__grid::-webkit-scrollbar,
+  .planes .planes__grid::-webkit-scrollbar {
+    display: none;
+  }
+  .services .services__grid > li,
+  .planes .planes__grid > li {
+    flex: none;
+    width: 82%;
+    scroll-snap-align: start;
+  }
+  .services .services__grid > li {
+    width: 74%;
+  }
+  .service-card__body {
+    padding: 16px 16px 18px;
+  }
+  /* Las tarjetas que están de lado no deben quedarse invisibles esperando su animación. */
+  .js .services .services__grid > .reveal,
+  .js .planes .planes__grid > .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .swipe-hint {
+    display: block;
+    margin-top: 4px;
+    text-align: right;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--blue-ui);
+  }
+}
+
 /* — Galería — */
 .gallery {
   background: var(--night);
@@ -1117,59 +1221,6 @@ p {
   .lightbox__next {
     right: calc(50% - 64px);
   }
-}
-
-/* — Proceso — */
-.process__steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  gap: clamp(28px, 3vw, 40px);
-  counter-reset: step;
-}
-.step {
-  position: relative;
-  padding-top: 8px;
-}
-.step__layer {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 4px;
-  height: 64px;
-  justify-content: flex-start;
-  margin-bottom: 22px;
-}
-.step__layer i {
-  display: block;
-  height: 11px;
-  width: 132px;
-  border-radius: 4px;
-  background: var(--blue);
-  box-shadow: 3px 3px 0 var(--blue-deep);
-  transform-origin: left;
-}
-.step__layer i:nth-child(even) {
-  width: 120px;
-  margin-left: 6px;
-}
-.step__layer i:last-child {
-  background: var(--yellow);
-  box-shadow: 3px 3px 0 #c58f00;
-}
-.step__n {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--blue-ui);
-}
-.step h3 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 8px 0 10px;
-}
-.step p {
-  color: var(--muted);
 }
 
 /* — NFC — */
@@ -2292,22 +2343,6 @@ p {
   clip-path: inset(-0.2em 0 -0.3em 0);
 }
 /* Las capas de cada paso se depositan una tras otra. */
-.js .step .step__layer i {
-  transform: scaleX(0);
-  transition: transform 0.5s var(--ease);
-}
-.js .step.is-visible .step__layer i {
-  transform: scaleX(1);
-}
-.js .step.is-visible .step__layer i:nth-child(2) {
-  transition-delay: 0.15s;
-}
-.js .step.is-visible .step__layer i:nth-child(3) {
-  transition-delay: 0.3s;
-}
-.js .step.is-visible .step__layer i:nth-child(4) {
-  transition-delay: 0.45s;
-}
 
 /* Respeta "reducir movimiento" del sistema: todo queda estático y visible. */
 @media (prefers-reduced-motion: reduce) {

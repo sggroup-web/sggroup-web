@@ -76,6 +76,9 @@ export function PlanGrid() {
           </li>
         ))}
       </ul>
+      <p className="swipe-hint" aria-hidden="true">
+        Desliza para ver los demás planes →
+      </p>
     </>
   );
 }

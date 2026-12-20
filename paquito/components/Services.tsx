@@ -33,6 +33,13 @@ const SERVICES = [
   },
 ] as const;
 
+const STEPS = [
+  { title: 'Cuéntanos tu idea', text: 'Por WhatsApp: una foto, un boceto, tu logo o solo la idea.' },
+  { title: 'Diseñamos contigo', text: 'Te mostramos una vista previa en 3D antes de imprimir.' },
+  { title: 'Imprimimos', text: 'En multicolor, capa por capa, con acabado a mano.' },
+  { title: 'La recibes', text: 'Entrega o envío; si lleva NFC o QR, ya va configurada.' },
+];
+
 export function Services() {
   return (
     <section id="servicios" className="section services" aria-labelledby="servicios-title">
@@ -73,6 +80,28 @@ export function Services() {
           );
         })}
       </ol>
+      <p className="swipe-hint" aria-hidden="true">
+        Desliza para ver más →
+      </p>
+
+      <div id="proceso" className="howto reveal" aria-labelledby="proceso-title">
+        <h3 id="proceso-title" className="howto__title">
+          Cómo funciona: <span>de la idea a tus manos</span>
+        </h3>
+        <ol className="howto__steps">
+          {STEPS.map((st, i) => (
+            <li key={st.title}>
+              <span className="howto__n" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <strong>{st.title}</strong>
+                <p>{st.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
