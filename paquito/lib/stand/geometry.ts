@@ -2,19 +2,23 @@ import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import type { Font } from 'opentype.js';
 import QRCode from 'qrcode';
 import { makeKit, PRO_ICONS, SOCIAL_ICONS, type Kit } from './icons';
-import { pathToPolys } from './svgpath';
+import { flatObject, OBJECTS, type G, type ObjLayer } from './objects';
+import type { ColorKey } from './palette';
 import type { SocialId } from './presets';
+import { pathToPolys } from './svgpath';
+import { THEMES } from './themes';
 
 /**
  * Generador de stands de escritorio por piezas que se encajan:
- *  - Base con ranuras pasantes.
- *  - Letrero (ícono + nombre), placa QR y círculos de redes, cada uno con una pestaña abajo que entra en su ranura.
- * Todas las piezas se modelan ACOSTADAS (como se imprimen): el cuerpo es una figura 2D extruida y los detalles
- * (letras, íconos, cuadritos del QR) son otra pieza encima, para imprimirlos de otro color (AMS) o pintarlos.
+ *  - Base con ranuras pasantes y pernos.
+ *  - Letrero con forma de la profesión, placa QR y círculos de redes: piezas planas con pestaña que entra en su ranura.
+ *  - Objetos 3D de la profesión en las esquinas: llevan un hueco abajo que entra en un perno de la base.
+ * Cada pieza se modela como se imprime y cada color es un sólido aparte (AMS, cambio de filamento o pintura).
  * Medidas en milímetros.
  */
 
 export type StandParams = {
+  theme: string;
   icon: string;
   title: string;
   name: string;
@@ -26,34 +30,49 @@ export type StandParams = {
   baseText: string;
   baseW: number;
   panelH: number;
-  /** Holgura por lado entre pestaña y ranura. */
+  /** Holgura por lado entre pestaña y ranura (y entre perno y hueco). */
   clearance: number;
-  border: boolean;
+  objLeft: string;
+  objRight: string;
 };
 
 export type MeshData = { pos: Float32Array; idx: Uint32Array };
+export type Layer = { color: ColorKey; mesh: MeshData };
 
 export type Part = {
   id: string;
   file: string;
   label: string;
-  kind: 'base' | 'panel' | 'qr' | 'disc' | 'test';
-  body: MeshData;
-  detail?: MeshData;
-  /** Tamaño acostado (como se imprime). */
+  kind: 'base' | 'panel' | 'qr' | 'disc' | 'object' | 'test';
+  layers: Layer[];
+  /** Tamaño como se imprime. */
   size: [number, number, number];
-  /** Para la vista armada: dónde va parada (centro x y centro de la ranura en y). */
-  stand?: { x: number; slotY: number };
+  /** Matriz 4×4 (por renglones, como Matrix4.set de three) de "como se imprime" → "armado en el escritorio". */
+  place?: number[];
 };
 
 export type StandResult = {
   parts: Part[];
   warnings: string[];
-  dims: { W: number; D: number; tb: number; tp: number; panelH: number; panelW: number; frontH: number; minPanelH: number; maxPanelH: number };
+  dims: {
+    W: number;
+    D: number;
+    tb: number;
+    tp: number;
+    panelH: number;
+    panelW: number;
+    frontH: number;
+    objH: number;
+    minPanelH: number;
+    maxPanelH: number;
+    totalH: number;
+  };
 };
 
 export const DETAIL_H = 0.8; // relieve de letras e íconos
 const CHAMFER = 0.8; // chaflán en la punta de las pestañas
+export const PEG = 6; // perno cuadrado de la base
+export const PEG_H = 3.2;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -83,15 +102,14 @@ function toMesh(m: Manifold): MeshData {
   return { pos, idx: new Uint32Array(mesh.triVerts) };
 }
 
-/** Texto como figura 2D (coordenadas normales: y hacia arriba), con su caja. */
+/** Texto como figura 2D (y hacia arriba). */
 function textShape(c: Ctx, text: string) {
   const p = c.font.getPath(text, 0, 0, 10);
   const polys = pathToPolys(p.toPathData(3), 6);
-  const cs = c.keep(c.keep(c.w.CrossSection.nonZero(polys)).mirror([0, 1]));
-  return cs;
+  return c.keep(c.keep(c.w.CrossSection.nonZero(polys)).mirror([0, 1]));
 }
 
-/** Acomoda una figura dentro de una caja (escala uniforme). align: centro o pegada a la izquierda. */
+/** Acomoda una figura dentro de una caja (escala uniforme). */
 function fit(c: Ctx, cs: CrossSection, x: number, y: number, wd: number, h: number, align: 'center' | 'left' = 'center') {
   const b = cs.bounds();
   const bw = b.max[0] - b.min[0],
@@ -105,7 +123,6 @@ function fit(c: Ctx, cs: CrossSection, x: number, y: number, wd: number, h: numb
   return { cs: c.keep(sc.translate([ox, y + (h - oh) / 2])), w: ow, h: oh };
 }
 
-/** Ícono (caja de 24, y hacia abajo) volteado y centrado en (cx, cy) con lado `size`. */
 function icon(c: Ctx, draw: (k: Kit) => CrossSection, cx: number, cy: number, size: number) {
   const raw = c.keep(draw(c.k).mirror([0, 1]));
   return fit(c, raw, cx - size / 2, cy - size / 2, size, size).cs;
@@ -129,8 +146,59 @@ function extrude(c: Ctx, cs: CrossSection, h: number, z = 0) {
   return z ? c.keep(m.translate([0, 0, z])) : m;
 }
 
-function rrectC(c: Ctx, cx: number, y: number, wd: number, h: number, r: number) {
-  return c.k.rrect(cx - wd / 2, y, wd, h, r);
+/** Matriz de pieza plana acostada → parada en su ranura (x, centro de la ranura en y). */
+function standMatrix(x: number, slotY: number, tp: number, tb: number) {
+  return [1, 0, 0, x, 0, 0, -1, slotY + tp / 2, 0, 1, 0, tb, 0, 0, 0, 1];
+}
+
+type FL = { c: ColorKey; cs: CrossSection; z: number; h: number };
+
+/**
+ * Convierte capas 2D (cada una con su altura) en sólidos por color:
+ *  - la capa que va después gana donde se enciman (como pintar encima),
+ *  - ninguna capa queda flotando: se recorta a lo que tiene abajo.
+ */
+function flatLayers(c: Ctx, layers: FL[]): { layers: Layer[]; height: number } {
+  const { k } = c;
+  const n = layers.length;
+  const cs = layers.map((l) => l.cs);
+  const overlap = (a: FL, b: FL) => a.z < b.z + b.h - 1e-6 && b.z < a.z + a.h - 1e-6;
+  for (let i = 0; i < n; i++) {
+    const later = layers.slice(i + 1).filter((l) => overlap(layers[i], l));
+    if (later.length) cs[i] = k.sub(cs[i], ...later.map((l) => l.cs));
+  }
+  for (let i = 0; i < n; i++) {
+    const L = layers[i];
+    if (L.z <= 1e-6) continue;
+    const sup = layers.map((l, j) => (j !== i && l.z < L.z - 1e-6 && l.z + l.h >= L.z - 1e-6 ? cs[j] : null)).filter(Boolean) as CrossSection[];
+    cs[i] = sup.length ? c.keep(cs[i].intersect(k.union(...sup))) : k.sub(cs[i], cs[i]);
+  }
+  const byColor = new Map<ColorKey, Manifold[]>();
+  let height = 0;
+  layers.forEach((l, i) => {
+    if (cs[i].isEmpty()) return;
+    const m = extrude(c, cs[i], l.h, l.z);
+    if (m.isEmpty()) return;
+    height = Math.max(height, l.z + l.h);
+    byColor.set(l.c, [...(byColor.get(l.c) ?? []), m]);
+  });
+  const out: Layer[] = [];
+  for (const [color, ms] of byColor) out.push({ color, mesh: toMesh(ms.length > 1 ? c.keep(c.w.Manifold.union(ms)) : ms[0]) });
+  return { layers: out, height };
+}
+
+function flatPart(c: Ctx, o: { id: string; file: string; label: string; kind: Part['kind']; layers: FL[]; place?: number[] }): Part {
+  const { layers, height } = flatLayers(c, o.layers);
+  const b = o.layers[0].cs.bounds();
+  return {
+    id: o.id,
+    file: o.file,
+    label: o.label,
+    kind: o.kind,
+    layers,
+    size: [r1(b.max[0] - b.min[0]), r1(b.max[1] - b.min[1]), r1(height)],
+    place: o.place,
+  };
 }
 
 export function buildStand(w: ManifoldToplevel, font: Font, p: StandParams): StandResult {
@@ -153,10 +221,22 @@ export function buildStand(w: ManifoldToplevel, font: Font, p: StandParams): Sta
   }
 }
 
+type Obj = {
+  id: string;
+  side: 'izq' | 'der';
+  label: string;
+  type: 'peg' | 'slot';
+  tilt: number;
+  layers: ObjLayer[];
+  /** Caja nominal (escala 1). */
+  bb: { min: number[]; max: number[] };
+};
+
 function build(c: Ctx, p: StandParams): StandResult {
-  const { k, keep } = c;
+  const { k, keep, w } = c;
   const warnings: string[] = [];
-  const W = clamp(p.baseW, 100, 250);
+  const theme = THEMES.find((t) => t.id === p.theme) ?? THEMES[THEMES.length - 1];
+  const W = clamp(p.baseW, 100, 260);
   const range = panelRange(W);
   let panelH = clamp(p.panelH, range.min, range.max);
   if (p.panelH !== panelH) warnings.push(`La altura del letrero se ajustó a ${panelH} mm para que quede proporcionada con la base.`);
@@ -169,26 +249,72 @@ function build(c: Ctx, p: StandParams): StandResult {
   const gap = r1(Math.max(4, W * 0.025));
   const panelW = r1(W - 2 * m);
 
-  // Fila de enfrente: placa QR + círculos de redes.
-  const avail = W - 2 * m;
+  // ── Objetos de las esquinas (se construyen a escala 1 y se escalan después) ──
+  const g: G = { w, k, keep, text: (s) => textShape(c, s) };
+  const objs: Obj[] = [];
+  for (const [side, id] of [
+    ['izq', p.objLeft],
+    ['der', p.objRight],
+  ] as const) {
+    const def = OBJECTS.find((o) => o.id === id);
+    if (!def) continue;
+    if (def.type === 'peg') {
+      const layers = def.build(g);
+      const bb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+      for (const l of layers) {
+        const b = l.m.boundingBox();
+        for (let a = 0; a < 3; a++) {
+          bb.min[a] = Math.min(bb.min[a], b.min[a]);
+          bb.max[a] = Math.max(bb.max[a], b.max[a]);
+        }
+      }
+      objs.push({ id, side, label: def.label, type: 'peg', tilt: def.printTiltX ?? 0, layers, bb });
+    } else {
+      const fo = flatObject(id, k, keep, 30);
+      const b = fo.outline.bounds();
+      objs.push({
+        id,
+        side,
+        label: def.label,
+        type: 'slot',
+        tilt: 0,
+        layers: [],
+        bb: { min: [b.min[0], -tp / 2, 0], max: [b.max[0], tp / 2, b.max[1]] },
+      });
+    }
+  }
+  // Tamaño de los objetos según la base (nominal 30 mm).
+  let os = clamp(W * 0.2, 24, 54) / 30;
+  const objW = (o: Obj) => (o.bb.max[0] - o.bb.min[0]) * os;
+  const sideW = () => objs.reduce((a, o) => a + objW(o) + gap, 0);
+
+  // Fila de enfrente: placa QR + círculos de redes (entre los objetos).
   const Q_MIN = 30; // QR más chico ya no se escanea bien impreso
   const D_MIN = 22; // círculos más chicos ya no se ve el ícono
+  let avail = W - 2 * m - sideW();
+  const need = p.qr ? Q_MIN : p.socials.length ? D_MIN : 0;
+  if (objs.length && avail < need) {
+    const room = W - 2 * m - need - objs.length * gap;
+    const nominal = objs.reduce((a, o) => a + (o.bb.max[0] - o.bb.min[0]), 0);
+    os = Math.max(0.6, room / nominal);
+    avail = W - 2 * m - sideW();
+    if (avail < need) warnings.push('La base es angosta para los objetos y el QR: hazla más ancha o quita un objeto.');
+  }
   const socials = [...p.socials];
   const fits = (nn: number) => (p.qr ? Q_MIN : 0) + nn * D_MIN + Math.max(0, (p.qr ? 1 : 0) + nn - 1) * gap <= avail;
   while (socials.length && !fits(socials.length)) socials.pop();
   if (socials.length < p.socials.length)
     warnings.push(
-      `Con una base de ${W} mm caben máximo ${socials.length} ${socials.length === 1 ? 'red' : 'redes'}${p.qr ? ' junto al QR' : ''}. Haz la base más ancha para poner más.`,
+      `Con una base de ${W} mm caben máximo ${socials.length} ${socials.length === 1 ? 'red' : 'redes'}${p.qr ? ' junto al QR' : ''}${objs.length ? ' y los objetos' : ''}. Haz la base más ancha o quita un objeto.`,
     );
   const n = socials.length;
-  const frontMax = panelH * 0.5;
+  const frontMax = panelH * 0.4;
   const labelK = p.qr && p.qrLabel.trim() ? 0.24 : 0;
   let q = p.qr ? Math.max(Q_MIN, frontMax / (1 + labelK)) : 0;
   let d = n ? Math.max(D_MIN, Math.min(frontMax * 0.8, 56)) : 0;
   const count = (p.qr ? 1 : 0) + n;
   const gaps = Math.max(0, count - 1) * gap;
   const over = () => q + n * d + gaps > avail;
-  // Si no caben: primero se achican los círculos, luego el QR (sin bajar de sus mínimos).
   if (n && over()) d = Math.max(Math.min(d, 26), (avail - gaps - q) / n);
   if (p.qr && over()) q = Math.max(Q_MIN, avail - gaps - n * d);
   if (n && over()) d = (avail - gaps - q) / n;
@@ -196,24 +322,25 @@ function build(c: Ctx, p: StandParams): StandResult {
   d = r1(d);
   const qh = r1(q * (1 + labelK));
   const frontH = Math.max(p.qr ? qh : 0, d);
-  // Si el QR o los círculos taparían casi todo el letrero, el letrero sube un poco.
   if (frontH > panelH * 0.6 && panelH < range.max) {
     panelH = Math.min(range.max, Math.ceil(frontH / 0.55));
     warnings.push(`Subí el letrero a ${panelH} mm para que el QR y los círculos no tapen el nombre.`);
   }
+  const objH = objs.reduce((a, o) => Math.max(a, (o.type === 'slot' ? o.bb.max[2] : o.tilt ? o.bb.max[2] - o.bb.min[2] : o.bb.max[2]) * os), 0);
 
-  // Fondo de la base: franja para el texto, fila de enfrente, espacio, letrero.
+  // Fondo de la base: franja para el texto, fila de enfrente (con los objetos), espacio, letrero.
   const strip = p.baseText.trim() ? r1(clamp(W * 0.085, 9, 16)) : 0;
-  const rowGap = r1(Math.max(8, W * 0.05));
-  let yF = m + strip + tp / 2;
-  let yP = count ? yF + tp + rowGap : m + strip + tp / 2;
+  const rowGap = r1(Math.max(7, W * 0.04));
+  const bandD = Math.max(count ? tp + 6 : 0, ...objs.map((o) => (o.type === 'peg' ? (o.bb.max[1] - o.bb.min[1]) * os : tp + 6)));
+  let yF = m + strip + bandD / 2;
+  let yP = bandD ? m + strip + bandD + rowGap + tp / 2 : m + strip + tp / 2;
   let D = yP + tp / 2 + m;
   const minD = Math.max(42, panelH * 0.42, W * 0.28);
   if (D < minD) {
     const extra = minD - D;
-    if (count) {
-      yF += extra * 0.35;
-      yP += extra;
+    if (bandD) {
+      yF += extra * 0.3;
+      yP += extra * 0.6;
     } else yP += extra / 2;
     D = minD;
   }
@@ -224,37 +351,37 @@ function build(c: Ctx, p: StandParams): StandResult {
   const parts: Part[] = [];
   const slots: CrossSection[] = [];
   const slot = (x: number, y: number, tabW: number) => slots.push(k.rect(x - tabW / 2 - cl, y - tp / 2 - cl, tabW + 2 * cl, tp + 2 * cl));
+  const pegs: [number, number][] = [];
 
   // ── Letrero ──
-  const panelR = Math.min(8, panelH * 0.08);
+  const low = Math.max(count ? frontH + Math.max(4, panelH * 0.05) : 0, objH ? objH * 0.9 : 0);
+  const th0 = theme.draw(k, panelW, panelH, low);
   const panelTabW = r1(panelW * 0.62);
-  const panelOutline = rrectC(c, 0, 0, panelW, panelH, panelR);
-  const panelBody = k.union(panelOutline, tab(c, panelTabW, th));
-  const pDetails: CrossSection[] = [];
-  const pad = r1(Math.max(6, panelW * 0.045));
-  if (p.border) {
-    const bw = clamp(W * 0.009, 1.4, 2.2);
-    const off = Math.max(2, W * 0.012);
-    pDetails.push(k.sub(keep(panelOutline.offset(-off, 'Round')), keep(panelOutline.offset(-off - bw, 'Round'))));
-  }
-  const areaY0 = count ? frontH + Math.max(4, panelH * 0.05) : pad;
-  const areaY1 = panelH - pad;
-  const areaH = areaY1 - areaY0;
-  const areaX0 = -panelW / 2 + pad;
-  const areaW = panelW - 2 * pad;
+  const body = k.union(th0.outline, tab(c, panelTabW, th));
+  const zF = tp + DETAIL_H; // donde empiezan las letras
+  const fl: FL[] = [
+    { c: theme.id === 'clasico' ? 'blanco' : th0.face.c, cs: body, z: 0, h: tp },
+    { c: th0.face.c, cs: th0.face.cs, z: tp, h: DETAIL_H },
+    ...th0.layers.filter((l) => !l.avoidText).map((l) => ({ c: l.c, cs: l.cs, z: tp + (l.z ?? 0), h: l.h ?? DETAIL_H })),
+  ];
+  // Cuerpo del letrero: del color del marco del tema.
+  fl[0].c = bodyColor(theme.id);
+  const A = th0.area;
+  const areaH = A.y1 - A.y0;
+  const areaW = A.x1 - A.x0;
+  if (areaH < 12) warnings.push('Queda poco espacio para el nombre: sube la altura del letrero o quita el QR/objetos.');
   const hasIcon = p.icon !== 'ninguno' && PRO_ICONS[p.icon];
   const iconS = hasIcon ? r1(Math.min(areaH * 0.86, areaW * 0.28)) : 0;
   const iconGap = hasIcon ? iconS * 0.16 : 0;
-  const tx0 = areaX0 + iconS + iconGap;
+  const tx0 = A.x0 + iconS + iconGap;
   const tW = areaW - iconS - iconGap;
   const line1 = [p.title.trim(), p.name.trim()].filter(Boolean).join(' ');
   const line2 = p.subtitle.trim();
   let textBlockH = 0;
-  const lines: { cs: CrossSection; w: number; h: number }[] = [];
-  if (line1) {
+  const texts: CrossSection[] = [];
+  if (line1 && areaH > 2 && tW > 4) {
     const raw1 = textShape(c, line1);
     const raw2 = line2 ? textShape(c, line2) : null;
-    // Primero calcula el tamaño de cada renglón; el segundo es más chico que el primero.
     const b1 = raw1.bounds();
     const w1 = b1.max[0] - b1.min[0],
       h1 = b1.max[1] - b1.min[1];
@@ -263,53 +390,153 @@ function build(c: Ctx, p: StandParams): StandResult {
     const s1 = Math.min(tW / w1, maxH1 / h1);
     const H1 = h1 * s1;
     let H2 = 0;
-    let s2 = 0;
     if (raw2) {
       const b2 = raw2.bounds();
-      s2 = Math.min(tW / (b2.max[0] - b2.min[0]), (H1 * 0.62) / (b2.max[1] - b2.min[1]));
+      const s2 = Math.min(tW / (b2.max[0] - b2.min[0]), (H1 * 0.62) / (b2.max[1] - b2.min[1]));
       H2 = (b2.max[1] - b2.min[1]) * s2;
     }
     textBlockH = H1 + (raw2 ? H1 * lineGap + H2 : 0);
-    const top = areaY0 + (areaH + textBlockH) / 2;
+    const top = A.y0 + (areaH + textBlockH) / 2;
     const align = hasIcon ? 'left' : 'center';
-    const l1 = fit(c, raw1, tx0, top - H1, tW, H1, align);
-    lines.push(l1);
+    texts.push(fit(c, raw1, tx0, top - H1, tW, H1, align).cs);
     if (H1 < 6) warnings.push('El nombre queda con letras chicas: acórtalo o haz el letrero más alto.');
     if (raw2) {
-      const l2 = fit(c, raw2, tx0, top - H1 - H1 * lineGap - H2, tW, H2, align);
-      lines.push(l2);
+      texts.push(fit(c, raw2, tx0, top - H1 - H1 * lineGap - H2, tW, H2, align).cs);
       if (H2 < 4) warnings.push('El segundo renglón queda con letras muy chicas: acórtalo.');
     }
   }
-  for (const l of lines) pDetails.push(l.cs);
+  let iconCs: CrossSection | null = null;
   if (hasIcon) {
-    // Si hay texto, el ícono se alinea con el bloque de texto; si no, se centra.
-    const icy = areaY0 + areaH / 2;
-    const icx = line1 ? areaX0 + iconS / 2 : 0;
-    pDetails.push(icon(c, PRO_ICONS[p.icon], icx, icy, line1 ? Math.min(iconS, Math.max(textBlockH * 1.15, iconS * 0.7)) : iconS));
+    const icy = A.y0 + areaH / 2;
+    const icx = line1 ? A.x0 + iconS / 2 : (A.x0 + A.x1) / 2;
+    iconCs = icon(c, PRO_ICONS[p.icon], icx, icy, line1 ? Math.min(iconS, Math.max(textBlockH * 1.15, iconS * 0.7)) : iconS);
   }
+  const ink = [...texts, ...(iconCs ? [iconCs] : [])];
+  // Alrededor de las letras no van rayas ni cuadrícula (se deja un recuadro limpio por renglón).
+  const halo = ink.length
+    ? k.union(
+        ...ink.map((cs) => {
+          const b = cs.bounds();
+          return k.rrect(b.min[0] - 2.5, b.min[1] - 2, b.max[0] - b.min[0] + 5, b.max[1] - b.min[1] + 4, 1.5);
+        }),
+      )
+    : null;
+  for (const l of th0.layers.filter((l) => l.avoidText))
+    fl.push({ c: l.c, cs: halo ? k.sub(l.cs, halo) : l.cs, z: tp + (l.z ?? 0), h: l.h ?? DETAIL_H });
+  if (texts.length) fl.push({ c: th0.text, cs: k.union(...texts), z: zF, h: DETAIL_H });
+  if (iconCs) fl.push({ c: th0.icon, cs: iconCs, z: zF, h: DETAIL_H });
   parts.push(
-    makePart(c, {
+    flatPart(c, {
       id: 'letrero',
       file: '2-letrero',
-      label: 'Letrero',
+      label: `Letrero (${theme.label.toLowerCase()})`,
       kind: 'panel',
-      body: panelBody,
-      details: pDetails,
-      tp,
-      stand: { x: 0, slotY: yP },
+      layers: fl,
+      place: standMatrix(0, yP, tp, tb),
     }),
   );
   slot(0, yP, panelTabW);
+  const totalPanelH = th0.outline.bounds().max[1];
+
+  // ── Objetos ──
+  let leftEdge = -W / 2 + m;
+  let rightEdge = W / 2 - m;
+  for (const o of objs) {
+    const ow = objW(o);
+    const x0 = o.side === 'izq' ? leftEdge : rightEdge - ow;
+    if (o.side === 'izq') leftEdge += ow + gap;
+    else rightEdge -= ow + gap;
+    const ox = x0 - o.bb.min[0] * os;
+    const num = o.side === 'izq' ? 1 : 2;
+    if (o.type === 'slot') {
+      const fo = flatObject(o.id, k, keep, 30 * os);
+      const b = fo.outline.bounds();
+      const tabW = r1(Math.min((b.max[0] - b.min[0]) * 0.4, 30 * os * 0.42));
+      const ofl: FL[] = [
+        { c: fo.body, cs: k.union(fo.outline, tab(c, tabW, th)), z: 0, h: tp },
+        ...fo.layers.map((l) => ({ c: l.c, cs: l.cs, z: tp + (l.z ?? 0), h: l.h ?? DETAIL_H })),
+      ];
+      parts.push(
+        flatPart(c, {
+          id: `objeto-${num}`,
+          file: `5-objeto-${num}-${o.id}`,
+          label: o.label,
+          kind: 'object',
+          layers: ofl,
+          place: standMatrix(ox, yF, tp, tb),
+        }),
+      );
+      slot(ox, yF, tabW);
+      continue;
+    }
+    // Objeto 3D con hueco para el perno.
+    const oy = yF - ((o.bb.min[1] + o.bb.max[1]) / 2) * os;
+    const pk = PEG + 2 * cl;
+    const pocket = keep(
+      w.Manifold.union([
+        keep(w.Manifold.cube([pk, pk, PEG_H + 0.4 + 1], true).translate([0, 0, (PEG_H + 0.4 - 1) / 2])),
+        // Boca con chaflán para que entre aunque la primera capa quede un poco aplastada.
+        keep(keep(keep(w.CrossSection.square([pk + 1, pk + 1], true)).extrude(0.5, 0, 0, [pk / (pk + 1), pk / (pk + 1)])).translate([0, 0, -0.001])),
+      ]),
+    );
+    // Del mismo color se juntan; la capa que va después gana donde se enciman.
+    const byC = new Map<ColorKey, Manifold[]>();
+    for (const l of o.layers) byC.set(l.c, [...(byC.get(l.c) ?? []), keep(l.m.scale(os))]);
+    const order = [...byC.keys()];
+    const solids = order.map((col) => {
+      const ms = byC.get(col)!;
+      return ms.length > 1 ? keep(w.Manifold.union(ms)) : ms[0];
+    });
+    const fin: { c: ColorKey; m: Manifold }[] = [];
+    for (let i = 0; i < solids.length; i++) {
+      let s = solids[i];
+      const later = solids.slice(i + 1);
+      if (later.length) s = keep(s.subtract(keep(w.Manifold.union(later))));
+      s = keep(s.subtract(pocket));
+      if (!s.isEmpty() && s.volume() > 0.05) fin.push({ c: order[i], m: s });
+    }
+    // Giro para imprimir (cámara: acostada con el lente hacia arriba).
+    const a = (o.tilt * Math.PI) / 180;
+    const ca = Math.cos(a),
+      sa = Math.sin(a);
+    const rot = o.tilt ? (mm: Manifold) => keep(mm.rotate([o.tilt, 0, 0])) : (mm: Manifold) => mm;
+    const printed = fin.map((f) => ({ c: f.c, m: rot(f.m) }));
+    let zmin = Infinity;
+    const bbP = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const f of printed) {
+      const b = f.m.boundingBox();
+      zmin = Math.min(zmin, b.min[2]);
+      for (let ax = 0; ax < 3; ax++) {
+        bbP.min[ax] = Math.min(bbP.min[ax], b.min[ax]);
+        bbP.max[ax] = Math.max(bbP.max[ax], b.max[ax]);
+      }
+    }
+    const dz = -zmin;
+    const layers: Layer[] = printed.map((f) => ({ color: f.c, mesh: toMesh(dz ? keep(f.m.translate([0, 0, dz])) : f.m) }));
+    // Impreso = R·armado + (0,0,dz)  →  armado = Rᵀ·(impreso − (0,0,dz)) + (ox, oy, tb)
+    // R = giro sobre X por `a`: [[1,0,0],[0,ca,−sa],[0,sa,ca]]; Rᵀ = [[1,0,0],[0,ca,sa],[0,−sa,ca]].
+    const place = [1, 0, 0, ox, 0, ca, sa, oy - sa * dz, 0, -sa, ca, tb - ca * dz, 0, 0, 0, 1];
+    parts.push({
+      id: `objeto-${num}`,
+      file: `5-objeto-${num}-${o.id}`,
+      label: o.label,
+      kind: 'object',
+      layers,
+      size: [r1(bbP.max[0] - bbP.min[0]), r1(bbP.max[1] - bbP.min[1]), r1(bbP.max[2] - bbP.min[2])],
+      place,
+    });
+    pegs.push([ox, oy]);
+  }
 
   // ── Fila de enfrente ──
   const frontW = q + n * d + Math.max(0, count - 1) * gap;
-  let x = -frontW / 2;
+  let x = (leftEdge - gap + rightEdge + gap) / 2 - frontW / 2;
+  if (!objs.length) x = -frontW / 2;
   if (p.qr) {
     const cx = x + q / 2;
     const qTab = r1(q * 0.5);
-    const plate = rrectC(c, 0, 0, q, qh, Math.min(4, q * 0.08));
-    const body = k.union(plate, tab(c, qTab, th));
+    const plate = k.rrect(-q / 2, 0, q, qh, Math.min(4, q * 0.08));
+    const qbody = k.union(plate, tab(c, qTab, th));
     const qr = QRCode.create(p.qrUrl, { errorCorrectionLevel: 'M' });
     const N = qr.modules.size;
     const border = Math.max(3, (2 * q) / (N + 4));
@@ -338,14 +565,26 @@ function build(c: Ctx, p: StandParams): StandResult {
         ]);
       }
     }
-    const qDetails: CrossSection[] = [keep(c.w.CrossSection.nonZero(rects))];
+    const qDet: CrossSection[] = [keep(w.CrossSection.nonZero(rects))];
     if (labelK) {
       const lab = textShape(c, p.qrLabel.trim());
       const lh = y0 - border * 1.4;
-      qDetails.push(fit(c, lab, -side / 2, border * 0.7 + lh * 0.19, side, Math.max(2, lh * 0.62)).cs);
+      qDet.push(fit(c, lab, -side / 2, border * 0.7 + lh * 0.19, side, Math.max(2, lh * 0.62)).cs);
     }
     if (mod < 0.8) warnings.push(`Los cuadritos del QR miden ${mod.toFixed(2)} mm: imprime la placa QR con boquilla 0.4 y capa de 0.12–0.16 mm.`);
-    parts.push(makePart(c, { id: 'qr', file: '3-qr', label: 'Placa QR', kind: 'qr', body, details: qDetails, tp, stand: { x: cx, slotY: yF } }));
+    parts.push(
+      flatPart(c, {
+        id: 'qr',
+        file: '3-qr',
+        label: 'Placa QR',
+        kind: 'qr',
+        layers: [
+          { c: 'blanco', cs: qbody, z: 0, h: tp },
+          { c: 'negro', cs: k.union(...qDet), z: tp, h: DETAIL_H },
+        ],
+        place: standMatrix(cx, yF, tp, tb),
+      }),
+    );
     slot(cx, yF, qTab);
     x += q + gap;
   }
@@ -356,19 +595,18 @@ function build(c: Ctx, p: StandParams): StandResult {
     const y0 = -Math.sqrt(r * r - (flatW / 2) ** 2);
     const disc = keep(k.sub(k.circle(0, 0, r), k.rect(-r - 1, -r - 1, 2 * r + 2, y0 + r + 1)).translate([0, -y0]));
     const dTab = r1(Math.min(d * 0.42, flatW - 4));
-    const body = k.union(disc, tab(c, dTab, th));
-    const det: CrossSection[] = [icon(c, SOCIAL_ICONS[sid], 0, -y0, d * 0.56)];
-    if (p.border) det.push(k.sub(keep(disc.offset(-Math.max(1.3, d * 0.035), 'Round')), keep(disc.offset(-Math.max(2.7, d * 0.075), 'Round'))));
+    const ring = k.sub(k.offset(disc, -Math.max(1.3, d * 0.035)), k.offset(disc, -Math.max(2.7, d * 0.075)));
     parts.push(
-      makePart(c, {
+      flatPart(c, {
         id: `red-${i + 1}`,
         file: `4-red-${i + 1}-${sid}`,
         label: `Círculo ${i + 1}`,
         kind: 'disc',
-        body,
-        details: det,
-        tp,
-        stand: { x: cx, slotY: yF },
+        layers: [
+          { c: theme.disc, cs: k.union(disc, tab(c, dTab, th)), z: 0, h: tp },
+          { c: theme.discIcon, cs: k.union(icon(c, SOCIAL_ICONS[sid], 0, -y0, d * 0.56), ring), z: tp, h: DETAIL_H },
+        ],
+        place: standMatrix(cx, yF, tp, tb),
       }),
     );
     slot(cx, yF, dTab);
@@ -377,7 +615,7 @@ function build(c: Ctx, p: StandParams): StandResult {
 
   // ── Base ──
   const baseR = Math.min(10, D * 0.18);
-  const baseOutline = rrectC(c, 0, 0, W, D, baseR);
+  const baseOutline = k.rrect(-W / 2, 0, W, D, baseR);
   let base = extrude(c, baseOutline, tb);
   if (slots.length) {
     const allSlots = k.union(...slots);
@@ -385,48 +623,78 @@ function build(c: Ctx, p: StandParams): StandResult {
     // Bisel de entrada (0.5 mm) para que las pestañas entren sin atorarse.
     base = keep(base.subtract(extrude(c, keep(allSlots.offset(0.5, 'Miter')), 1, tb - 0.5)));
   }
-  let baseDetail: Manifold | undefined;
+  if (pegs.length) {
+    const ch = 0.6;
+    const peg = keep(
+      w.Manifold.union([
+        keep(keep(w.CrossSection.square([PEG, PEG], true)).extrude(PEG_H - ch)),
+        keep(
+          keep(keep(w.CrossSection.square([PEG, PEG], true)).extrude(ch, 0, 0, [(PEG - 2 * ch) / PEG, (PEG - 2 * ch) / PEG])).translate([
+            0,
+            0,
+            PEG_H - ch,
+          ]),
+        ),
+      ]),
+    );
+    base = keep(w.Manifold.union([base, ...pegs.map(([px, py]) => keep(peg.translate([px, py, tb - 0.01])))]));
+  }
+  const baseLayers: Layer[] = [{ color: theme.base, mesh: toMesh(base) }];
   if (strip) {
     const t = textShape(c, p.baseText.trim());
     const f = fit(c, t, -W / 2 + m, m * 0.6, W - 2 * m, strip * 0.66);
     if (f.h < 4) warnings.push('El texto de la base queda chico: acórtalo.');
-    baseDetail = extrude(c, f.cs, DETAIL_H, tb);
+    baseLayers.push({ color: theme.baseText, mesh: toMesh(extrude(c, f.cs, DETAIL_H, tb)) });
   }
   parts.unshift({
     id: 'base',
     file: '1-base',
     label: 'Base',
     kind: 'base',
-    body: toMesh(base),
-    detail: baseDetail ? toMesh(baseDetail) : undefined,
-    size: [W, D, tb + (baseDetail ? DETAIL_H : 0)],
+    layers: baseLayers,
+    size: [W, D, r1(tb + (pegs.length ? PEG_H : strip ? DETAIL_H : 0))],
   });
 
-  return { parts, warnings, dims: { W, D, tb, tp, panelH, panelW, frontH, minPanelH: range.min, maxPanelH: range.max } };
-}
-
-function makePart(
-  c: Ctx,
-  o: { id: string; file: string; label: string; kind: Part['kind']; body: CrossSection; details: CrossSection[]; tp: number; stand: Part['stand'] },
-): Part {
-  const body = extrude(c, o.body, o.tp);
-  // Los detalles nunca se salen del cuerpo.
-  const det = o.details.length ? c.keep(c.k.sub(c.k.union(...o.details), c.k.sub(c.k.rect(-1000, -1000, 2000, 2000), o.body))) : null;
-  const detail = det && !det.isEmpty() ? extrude(c, det, DETAIL_H, o.tp) : null;
-  const b = o.body.bounds();
   return {
-    id: o.id,
-    file: o.file,
-    label: o.label,
-    kind: o.kind,
-    body: toMesh(body),
-    detail: detail ? toMesh(detail) : undefined,
-    size: [r1(b.max[0] - b.min[0]), r1(b.max[1] - b.min[1]), r1(o.tp + (detail ? DETAIL_H : 0))],
-    stand: o.stand,
+    parts,
+    warnings,
+    dims: {
+      W,
+      D,
+      tb,
+      tp,
+      panelH,
+      panelW,
+      frontH,
+      objH: r1(objH),
+      minPanelH: range.min,
+      maxPanelH: range.max,
+      totalH: r1(tb + Math.max(totalPanelH, objH)),
+    },
   };
 }
 
-/** Pieza de prueba: una base chiquita con 3 ranuras (1 punto = ajustada, 2 = normal, 3 = holgada) y una pestaña. */
+/** Color del cuerpo (marco) del letrero en cada tema. */
+function bodyColor(id: string): ColorKey {
+  const map: Record<string, ColorKey> = {
+    pizarron: 'madera',
+    portapapeles: 'madera',
+    muela: 'celeste',
+    plano: 'azulMarino',
+    casa: 'cafe',
+    templo: 'hueso',
+    calculadora: 'gris',
+    nube: 'lila',
+    hueso: 'hueso',
+    tabla: 'madera',
+    camara: 'negro',
+    tienda: 'blanco',
+    clasico: 'blanco',
+  };
+  return map[id] ?? 'blanco';
+}
+
+/** Pieza de prueba: una base chiquita con 3 ranuras (1 punto = ajustada, 2 = normal, 3 = holgada), 3 pernos y una pestaña. */
 export const TEST_CLEARANCES = [0.15, 0.2, 0.3];
 
 export function buildFitTest(w: ManifoldToplevel, baseW: number): Part[] {
@@ -453,6 +721,21 @@ export function buildFitTest(w: ManifoldToplevel, baseW: number): Part[] {
       base = keep(base.subtract(keep(keep(keep(s.offset(0.5, 'Miter')).extrude(1)).translate([0, 0, tb - 0.5]))));
       for (let j = 0; j <= i; j++) marks.push(k.circle(x + (j - i / 2) * 3.4, 6.5, 1.2));
     });
+    // Pernos para probar los objetos 3D (uno por holgura, junto a sus puntitos).
+    const ch = 0.6;
+    const peg = keep(
+      w.Manifold.union([
+        keep(keep(w.CrossSection.square([PEG, PEG], true)).extrude(PEG_H - ch)),
+        keep(
+          keep(keep(w.CrossSection.square([PEG, PEG], true)).extrude(ch, 0, 0, [(PEG - 2 * ch) / PEG, (PEG - 2 * ch) / PEG])).translate([
+            0,
+            0,
+            PEG_H - ch,
+          ]),
+        ),
+      ]),
+    );
+    base = keep(w.Manifold.union([base, ...TEST_CLEARANCES.map((_, i) => keep(peg.translate([(i - 1) * pitch + 8.5, 6.5, tb - 0.01])))]));
     const markM = keep(keep(k.union(...marks).extrude(DETAIL_H)).translate([0, 0, tb]));
     const tabBody = k.union(
       k.rrect(-12, 0, 24, 16, 3),
@@ -466,17 +749,48 @@ export function buildFitTest(w: ManifoldToplevel, baseW: number): Part[] {
       ]),
     );
     const tabM = keep(tabBody.extrude(tp));
+    // Tapón con hueco para el perno (holgura normal 0.2).
+    const pk = PEG + 0.4;
+    const cap = keep(
+      keep(k.rrect(-7, -7, 14, 14, 3).extrude(7)).subtract(
+        keep(
+          w.Manifold.union([
+            keep(w.Manifold.cube([pk, pk, PEG_H + 1.4], true).translate([0, 0, (PEG_H + 0.4 - 1) / 2])),
+            keep(
+              keep(keep(w.CrossSection.square([pk + 1, pk + 1], true)).extrude(0.5, 0, 0, [pk / (pk + 1), pk / (pk + 1)])).translate([0, 0, -0.001]),
+            ),
+          ]),
+        ),
+      ),
+    );
     return [
       {
         id: 'prueba-base',
         file: 'prueba-encaje-base',
         label: 'Base de prueba',
         kind: 'test',
-        body: toMesh(base),
-        detail: toMesh(markM),
-        size: [bw, bd, tb],
+        layers: [
+          { color: 'negro', mesh: toMesh(base) },
+          { color: 'blanco', mesh: toMesh(markM) },
+        ],
+        size: [bw, bd, tb + PEG_H],
       },
-      { id: 'prueba-pestana', file: 'prueba-encaje-pestana', label: 'Pestaña de prueba', kind: 'test', body: toMesh(tabM), size: [24, 16 + th, tp] },
+      {
+        id: 'prueba-pestana',
+        file: 'prueba-encaje-pestana',
+        label: 'Pestaña de prueba',
+        kind: 'test',
+        layers: [{ color: 'blanco', mesh: toMesh(tabM) }],
+        size: [24, 16 + th, tp],
+      },
+      {
+        id: 'prueba-tapon',
+        file: 'prueba-encaje-tapon',
+        label: 'Tapón para el perno (holgura 0.2)',
+        kind: 'test',
+        layers: [{ color: 'blanco', mesh: toMesh(cap) }],
+        size: [14, 14, 7],
+      },
     ];
   } finally {
     for (const o of tracked) {

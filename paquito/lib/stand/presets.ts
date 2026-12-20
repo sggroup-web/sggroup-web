@@ -32,6 +32,8 @@ export const PRO_ICON_LABELS: Record<string, string> = {
 export type Preset = {
   id: string;
   label: string;
+  theme: string;
+  objects: [string, string];
   icon: string;
   title: string;
   name: string;
@@ -42,6 +44,8 @@ export type Preset = {
 export const PRESETS: Preset[] = [
   {
     id: 'maestra',
+    theme: 'pizarron',
+    objects: ['libros-manzana', 'lapicero'],
     label: 'Maestra / Maestro',
     icon: 'manzana',
     title: 'Mtra.',
@@ -51,6 +55,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'doctor',
+    theme: 'portapapeles',
+    objects: ['botiquin', 'frasco'],
     label: 'Doctor / Doctora',
     icon: 'cruz',
     title: 'Dr.',
@@ -60,6 +66,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'dentista',
+    theme: 'muela',
+    objects: ['muela', 'cepillos'],
     label: 'Dentista',
     icon: 'diente',
     title: 'Dra.',
@@ -69,6 +77,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'ingeniero',
+    theme: 'plano',
+    objects: ['casco', 'engrane'],
     label: 'Ingeniero / Ingeniera',
     icon: 'engrane',
     title: 'Ing.',
@@ -78,6 +88,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'arquitecto',
+    theme: 'casa',
+    objects: ['casita', 'lapicero'],
     label: 'Arquitecto / Arquitecta',
     icon: 'casa',
     title: 'Arq.',
@@ -87,6 +99,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'abogado',
+    theme: 'templo',
+    objects: ['libros-ley', 'balanza'],
     label: 'Abogado / Abogada',
     icon: 'balanza',
     title: 'Lic.',
@@ -96,6 +110,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'contador',
+    theme: 'calculadora',
+    objects: ['calculadora', 'dinero'],
     label: 'Contador / Contadora',
     icon: 'calculadora',
     title: 'C.P.',
@@ -105,6 +121,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'psicologo',
+    theme: 'nube',
+    objects: ['cactus', 'corazon'],
     label: 'Psicólogo / Psicóloga',
     icon: 'corazon',
     title: 'Psic.',
@@ -114,6 +132,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'enfermera',
+    theme: 'portapapeles',
+    objects: ['frasco', 'corazon'],
     label: 'Enfermera / Enfermero',
     icon: 'enfermeria',
     title: 'Enf.',
@@ -123,6 +143,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'veterinario',
+    theme: 'hueso',
+    objects: ['plato', 'corazon'],
     label: 'Veterinario / Veterinaria',
     icon: 'huella',
     title: 'MVZ',
@@ -132,6 +154,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'chef',
+    theme: 'tabla',
+    objects: ['cupcake', 'sarten'],
     label: 'Chef / Repostería',
     icon: 'gorro',
     title: 'Chef',
@@ -141,6 +165,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'fotografo',
+    theme: 'camara',
+    objects: ['camara', 'lente'],
     label: 'Fotógrafo / Fotógrafa',
     icon: 'camara',
     title: '',
@@ -150,6 +176,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'negocio',
+    theme: 'tienda',
+    objects: ['regalos', 'bolsa'],
     label: 'Negocio',
     icon: 'estrella',
     title: '',

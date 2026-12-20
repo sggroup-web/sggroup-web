@@ -17,6 +17,7 @@ export type Kit = {
   union: (...a: CrossSection[]) => CrossSection;
   sub: (a: CrossSection, ...b: CrossSection[]) => CrossSection;
   ring: (cx: number, cy: number, r: number, w: number) => CrossSection;
+  offset: (cs: CrossSection, d: number) => CrossSection;
 };
 
 export function makeKit(w: ManifoldToplevel, keep: <T extends { delete(): void }>(o: T) => T): Kit {
@@ -48,7 +49,8 @@ export function makeKit(w: ManifoldToplevel, keep: <T extends { delete(): void }
   const union = (...a: CrossSection[]) => keep(CS.union(a));
   const sub = (a: CrossSection, ...b: CrossSection[]) => keep(CS.difference([a, ...b]));
   const ring = (cx: number, cy: number, r: number, wd: number) => sub(circle(cx, cy, r), circle(cx, cy, r - wd));
-  return { circle, ellipse, rect, rrect, poly, path, line, union, sub, ring };
+  const offset = (cs: CrossSection, d: number) => keep(cs.offset(d, 'Round', 2, 48));
+  return { circle, ellipse, rect, rrect, poly, path, line, union, sub, ring, offset };
 }
 
 type IconDraw = (k: Kit) => CrossSection;

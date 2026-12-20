@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { MeshData, StandResult } from '@/lib/stand/geometry';
-
-export type PreviewColors = { base: string; body: string; detail: string };
+import { PALETTE } from '@/lib/stand/palette';
 
 type Three = typeof import('three');
 type Scene = {
@@ -16,7 +15,7 @@ type Scene = {
 };
 
 /** Vista 3D del stand: armado (como queda en el escritorio) o con las piezas acostadas como se imprimen. */
-export function StandPreview({ result, view, colors }: { result: StandResult; view: 'armado' | 'piezas'; colors: PreviewColors }) {
+export function StandPreview({ result, view }: { result: StandResult; view: 'armado' | 'piezas' }) {
   const box = useRef<HTMLDivElement>(null);
   const sc = useRef<Scene | null>(null);
   const lastKey = useRef('');
@@ -86,7 +85,7 @@ export function StandPreview({ result, view, colors }: { result: StandResult; vi
     const { T, group, camera, controls } = s;
     for (const ch of [...group.children]) {
       group.remove(ch);
-      (ch as import('three').Mesh).geometry?.dispose();
+      ch.traverse((o) => (o as import('three').Mesh).geometry?.dispose());
     }
     const geo = (m: MeshData) => {
       const g = new T.BufferGeometry();
@@ -104,37 +103,35 @@ export function StandPreview({ result, view, colors }: { result: StandResult; vi
     let rowY = -12;
     let rowH = 0;
     for (const p of parts) {
-      const isQr = p.kind === 'qr';
-      const bodyC = p.kind === 'base' ? colors.base : isQr ? '#ffffff' : colors.body;
-      const detC = isQr ? '#1c1c1c' : p.kind === 'base' ? colors.body : colors.detail;
       const holder = new T.Group();
-      holder.add(new T.Mesh(geo(p.body), mat(bodyC)));
-      if (p.detail) holder.add(new T.Mesh(geo(p.detail), mat(detC)));
+      for (const l of p.layers) holder.add(new T.Mesh(geo(l.mesh), mat(PALETTE[l.color])));
       if (p.kind === 'base') {
         // La base queda donde está (en «piezas» también).
-      } else if (standing && p.stand) {
-        // Acostada → parada: x = x, y (alto) → z, z (grosor) → hacia el frente.
+      } else if (standing && p.place) {
         holder.matrixAutoUpdate = false;
-        holder.matrix.set(1, 0, 0, p.stand.x, 0, 0, -1, p.stand.slotY + dims.tp / 2, 0, 1, 0, dims.tb, 0, 0, 0, 1);
+        const q = p.place;
+        holder.matrix.set(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], q[8], q[9], q[10], q[11], q[12], q[13], q[14], q[15]);
       } else {
-        const w = p.size[0];
-        if (x + w > dims.W / 2 + 120 && x > -dims.W / 2) {
+        const bb = new T.Box3().setFromObject(holder);
+        const w = bb.max.x - bb.min.x,
+          h = bb.max.y - bb.min.y;
+        if (x + w > dims.W / 2 + 140 && x > -dims.W / 2) {
           x = -dims.W / 2;
           rowY -= rowH + 12;
           rowH = 0;
         }
-        holder.position.set(x + w / 2, rowY - p.size[1] + (dims.tb - 0.6), 0);
+        holder.position.set(x - bb.min.x, rowY - bb.max.y, -bb.min.z);
         x += w + 10;
-        rowH = Math.max(rowH, p.size[1]);
+        rowH = Math.max(rowH, h);
       }
       group.add(holder);
     }
-    const key = `${view}-${dims.W}-${dims.panelH}`;
+    const key = `${view}-${dims.W}-${dims.totalH}`;
     if (key !== lastKey.current) {
       lastKey.current = key;
-      const size = Math.max(dims.W, dims.panelH * 1.6);
+      const size = Math.max(dims.W, dims.totalH * 1.6);
       if (standing) {
-        controls.target.set(0, dims.D / 2, dims.panelH * 0.42);
+        controls.target.set(0, dims.D / 2, dims.totalH * 0.42);
         camera.position.set(size * 0.35, -size * 1.55, size * 0.8);
       } else {
         controls.target.set(0, -dims.D * 0.6, 0);
@@ -147,7 +144,7 @@ export function StandPreview({ result, view, colors }: { result: StandResult; vi
   useEffect(() => {
     draw();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result, view, colors]);
+  }, [result, view]);
 
   return <div ref={box} className="stand-preview" />;
 }

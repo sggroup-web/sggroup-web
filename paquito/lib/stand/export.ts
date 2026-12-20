@@ -1,5 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import type { MeshData, Part } from './geometry';
+import { COLOR_NAMES } from './palette';
 
 /** STL binario (lo abre cualquier laminador). */
 export function toStl(mesh: MeshData, name = 'pieza'): Uint8Array {
@@ -50,18 +51,18 @@ function bounds(m: MeshData) {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-function meshXml(id: number, name: string, m: MeshData, dx: number, dy: number) {
+function meshXml(id: number, name: string, m: MeshData, dx: number, dy: number, dz = 0) {
   const v: string[] = [];
   for (let i = 0; i < m.pos.length; i += 3)
-    v.push(`<vertex x="${(m.pos[i] + dx).toFixed(4)}" y="${(m.pos[i + 1] + dy).toFixed(4)}" z="${m.pos[i + 2].toFixed(4)}"/>`);
+    v.push(`<vertex x="${(m.pos[i] + dx).toFixed(4)}" y="${(m.pos[i + 1] + dy).toFixed(4)}" z="${(m.pos[i + 2] + dz).toFixed(4)}"/>`);
   const t: string[] = [];
   for (let i = 0; i < m.idx.length; i += 3) t.push(`<triangle v1="${m.idx[i]}" v2="${m.idx[i + 1]}" v3="${m.idx[i + 2]}"/>`);
   return `<object id="${id}" name="${esc(name)}" type="model"><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`;
 }
 
 /**
- * 3MF con todas las piezas acostadas en la cama (256 × 256). Cada pieza es UN objeto con dos partes
- * (cuerpo + detalles), para asignarle un filamento distinto a cada parte en Bambu Studio / Orca.
+ * 3MF con todas las piezas en la cama (256 × 256), como se imprimen. Cada pieza es UN objeto con una parte
+ * por color (el nombre de la parte dice el color), para asignarle su filamento en Bambu Studio / Orca.
  */
 export function to3mf(parts: Part[], bed = 256): Uint8Array {
   const objs: string[] = [];
@@ -70,9 +71,21 @@ export function to3mf(parts: Part[], bed = 256): Uint8Array {
   let x = 6,
     y = 6,
     rowH = 0;
+  const pb = (p: Part) => {
+    const min = [Infinity, Infinity, Infinity],
+      max = [-Infinity, -Infinity, -Infinity];
+    for (const l of p.layers) {
+      const b = bounds(l.mesh);
+      for (let a = 0; a < 3; a++) {
+        min[a] = Math.min(min[a], b.min[a]);
+        max[a] = Math.max(max[a], b.max[a]);
+      }
+    }
+    return { min, max };
+  };
   const sorted = [...parts].sort((a, b) => b.size[1] - a.size[1]);
   for (const p of sorted) {
-    const bb = bounds(p.body);
+    const bb = pb(p);
     const w = bb.max[0] - bb.min[0],
       h = bb.max[1] - bb.min[1];
     if (x + w > bed - 6 && x > 6) {
@@ -82,13 +95,11 @@ export function to3mf(parts: Part[], bed = 256): Uint8Array {
     }
     const dx = x - bb.min[0],
       dy = y - bb.min[1];
-    const bodyId = id++;
-    objs.push(meshXml(bodyId, `${p.label} (cuerpo)`, p.body, dx, dy));
-    const comps = [`<component objectid="${bodyId}"/>`];
-    if (p.detail) {
-      const detId = id++;
-      objs.push(meshXml(detId, `${p.label} (detalles)`, p.detail, dx, dy));
-      comps.push(`<component objectid="${detId}"/>`);
+    const comps: string[] = [];
+    for (const l of p.layers) {
+      const lid = id++;
+      objs.push(meshXml(lid, `${p.label} - ${COLOR_NAMES[l.color]}`, l.mesh, dx, dy, -bb.min[2]));
+      comps.push(`<component objectid="${lid}"/>`);
     }
     const objId = id++;
     objs.push(`<object id="${objId}" name="${esc(p.label)}" type="model"><components>${comps.join('')}</components></object>`);
@@ -121,15 +132,13 @@ export function slug(s: string) {
   );
 }
 
-/** ZIP con el 3MF de todo, los STL de cada pieza (cuerpo y detalles por separado) y las instrucciones. */
+/** ZIP con el 3MF de todo, los STL de cada pieza (un archivo por color) y las instrucciones. */
 export function standZip(parts: Part[], readme: string): Uint8Array {
   const files: Record<string, Uint8Array> = {
     'stand-completo.3mf': to3mf(parts),
     'LEEME.txt': strToU8(readme.replace(/\n/g, '\r\n')),
   };
-  for (const p of parts) {
-    files[`stl/${p.file}.stl`] = toStl(p.body, p.label);
-    if (p.detail) files[`stl/${p.file}-detalles.stl`] = toStl(p.detail, `${p.label} detalles`);
-  }
+  for (const p of parts)
+    for (const l of p.layers) files[`stl/${p.file}/${p.file}-${l.color}.stl`] = toStl(l.mesh, `${p.label} ${COLOR_NAMES[l.color]}`);
   return zipSync(files, { level: 6 });
 }

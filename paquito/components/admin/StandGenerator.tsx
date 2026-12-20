@@ -8,9 +8,12 @@ import { SITE } from '@/lib/site';
 import { downloadBlob } from '@/lib/qr';
 import { buildFitTest, buildStand, panelRange, TEST_CLEARANCES, type Part, type StandParams, type StandResult } from '@/lib/stand/geometry';
 import { PRESETS, PRO_ICON_LABELS, SOCIALS, type SocialId } from '@/lib/stand/presets';
+import { THEMES } from '@/lib/stand/themes';
+import { OBJECTS } from '@/lib/stand/objects';
+import { COLOR_NAMES, PALETTE } from '@/lib/stand/palette';
 import { slug, standZip, toStl, to3mf } from '@/lib/stand/export';
 import { loadStandRuntime } from '@/lib/stand/runtime';
-import { StandPreview, type PreviewColors } from './StandPreview';
+import { StandPreview } from './StandPreview';
 import './stand.css';
 
 type Gate = 'loading' | 'no-session' | 'ok';
@@ -27,6 +30,9 @@ const STORE = 'pl3d-stand-params';
 function fromPreset(id: string, prev?: Partial<StandParams>): StandParams {
   const pr = PRESETS.find((x) => x.id === id) ?? PRESETS[0];
   return {
+    theme: pr.theme,
+    objLeft: pr.objects[0],
+    objRight: pr.objects[1],
     icon: pr.icon,
     title: pr.title,
     name: pr.name,
@@ -36,38 +42,44 @@ function fromPreset(id: string, prev?: Partial<StandParams>): StandParams {
     qrUrl: prev?.qrUrl ?? `${SITE.url}/t/8y6qg3`,
     qrLabel: prev?.qrLabel ?? 'Escanéame',
     baseText: prev?.baseText ?? '',
-    baseW: prev?.baseW ?? 170,
-    panelH: prev?.panelH ?? 100,
+    baseW: prev?.baseW ?? 230,
+    panelH: prev?.panelH ?? 125,
     clearance: prev?.clearance ?? 0.2,
-    border: prev?.border ?? true,
   };
 }
 
-const README = (r: StandResult, p: StandParams) => `STAND PAQUITO LIFE 3D
+const README = (r: StandResult, p: StandParams) => {
+  const colors = new Set<string>();
+  for (const pt of r.parts) for (const l of pt.layers) colors.add(COLOR_NAMES[l.color]);
+  return `STAND PAQUITO LIFE 3D
 =====================
 
-Medidas: base de ${r.dims.W} × ${r.dims.D} mm, letrero de ${r.dims.panelH} mm de alto.
+Medidas: base de ${r.dims.W} × ${r.dims.D} mm, alto total ≈ ${Math.round(r.dims.totalH)} mm.
 Holgura de encaje: ${p.clearance} mm por lado.
+Colores sugeridos: ${[...colors].join(', ')}.
 
 QUÉ TRAE
-- stand-completo.3mf: todas las piezas acostadas, listas para Bambu Studio / Orca.
-  Cada pieza tiene 2 partes: «cuerpo» y «detalles» (letras, íconos, cuadritos del QR).
-  Asigna un filamento a cada parte (ej. cuerpo blanco, detalles negro).
-- stl/: las mismas piezas en STL. Si las abres en Bambu Studio, selecciona el cuerpo y sus
-  detalles juntos y acepta «cargar como un solo objeto con varias partes».
+- stand-completo.3mf: todas las piezas como se imprimen, listas para Bambu Studio / Orca.
+  Cada pieza es un objeto con una parte por color (el nombre de la parte dice el color).
+  Asigna a cada parte su filamento (AMS). Con un solo extrusor: imprime en un color y pinta,
+  o usa cambio de filamento por altura en las capas de las letras.
+- stl/: cada pieza en su carpeta, un STL por color. En Bambu Studio selecciona los STL de una
+  pieza juntos y acepta «cargar como un solo objeto con varias partes».
 
 CÓMO IMPRIMIR
-- Todas las piezas van acostadas, con las letras hacia arriba (ya vienen así).
-- Altura de capa 0.16 mm (el QR sale mejor), 3 paredes, relleno 15 %.
-- Sin soportes.
+- Ya vienen acomodadas como se imprimen (letreros y círculos acostados, objetos parados,
+  la cámara acostada con el lente hacia arriba).
+- Altura de capa 0.16 mm (el QR sale mejor), 3 paredes, relleno 15 %. Sin soportes.
 - La placa QR: cuerpo BLANCO y cuadritos NEGROS para que se escanee bien.
 
 CÓMO ARMAR
-1. Mete la pestaña de cada pieza en su ranura de la base (el letrero va atrás).
-2. Debe entrar firme con presión de la mano. Si queda floja, una gota de pegamento.
+1. Mete la pestaña de cada pieza plana en su ranura de la base (el letrero va atrás).
+2. Los objetos 3D tienen un hueco cuadrado abajo: van sobre los pernos de las esquinas.
+3. Debe entrar firme con presión de la mano. Si queda flojo, una gota de pegamento.
    Si no entra, vuelve a generarlo con «Holgado».
-3. Escanea el QR para comprobar que abre la página correcta.
+4. Escanea el QR para comprobar que abre la página correcta.
 `;
+};
 
 export function StandGenerator() {
   const [gate, setGate] = useState<Gate>('loading');
@@ -80,7 +92,6 @@ export function StandGenerator() {
   const [result, setResult] = useState<StandResult | null>(null);
   const [genError, setGenError] = useState('');
   const [view, setView] = useState<'armado' | 'piezas'>('armado');
-  const [colors, setColors] = useState<PreviewColors>({ base: '#1c1c1c', body: '#f7f7f4', detail: '#1e7bf0' });
 
   useEffect(() => {
     const supabase = getBrowserSupabase();
@@ -142,10 +153,9 @@ export function StandGenerator() {
     if (!result) return;
     downloadBlob(new Blob([standZip(result.parts, README(result, params)) as BlobPart], { type: 'application/zip' }), `${fileBase}.zip`);
   };
-  const downloadPart = (part: Part, which: 'body' | 'detail') => {
-    const mesh = which === 'body' ? part.body : part.detail;
-    if (!mesh) return;
-    downloadBlob(new Blob([toStl(mesh, part.label) as BlobPart], { type: 'model/stl' }), `${part.file}${which === 'detail' ? '-detalles' : ''}.stl`);
+  const downloadPart = (part: Part, i: number) => {
+    const l = part.layers[i];
+    downloadBlob(new Blob([toStl(l.mesh, part.label) as BlobPart], { type: 'model/stl' }), `${part.file}-${l.color}.stl`);
   };
   const downloadTest = () => {
     if (!rt) return;
@@ -214,14 +224,40 @@ export function StandGenerator() {
                 ))}
               </select>
             </label>
-            <label className="stand__check">
-              <input type="checkbox" checked={p.border} onChange={(e) => set({ border: e.target.checked })} /> Marco decorativo en el letrero y los
-              círculos
+            <label>
+              Forma del letrero
+              <select value={p.theme} onChange={(e) => set({ theme: e.target.value })}>
+                {THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
             </label>
           </fieldset>
 
           <fieldset>
-            <legend>3. Redes sociales</legend>
+            <legend>3. Objetos 3D en las esquinas</legend>
+            <div className="stand__row">
+              {(['objLeft', 'objRight'] as const).map((key) => (
+                <label key={key} className="stand__grow">
+                  {key === 'objLeft' ? 'Izquierda' : 'Derecha'}
+                  <select value={p[key]} onChange={(e) => set({ [key]: e.target.value })}>
+                    <option value="ninguno">Sin objeto</option>
+                    {OBJECTS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <small className="stand__hint">Cada objeto se imprime aparte y se encaja en un perno de la base (o en su ranura, si es plano).</small>
+          </fieldset>
+
+          <fieldset>
+            <legend>4. Redes sociales</legend>
             <div className="stand__count" role="group" aria-label="Cuántas redes">
               {[0, 1, 2, 3, 4, 5].map((nn) => (
                 <button key={nn} type="button" className={p.socials.length === nn ? 'is-on' : ''} onClick={() => setSocialCount(nn)}>
@@ -253,7 +289,7 @@ export function StandGenerator() {
           </fieldset>
 
           <fieldset>
-            <legend>4. QR dinámico</legend>
+            <legend>5. QR dinámico</legend>
             <label className="stand__check">
               <input type="checkbox" checked={p.qr} onChange={(e) => set({ qr: e.target.checked })} /> Llevar placa con QR
             </label>
@@ -286,7 +322,7 @@ export function StandGenerator() {
           </fieldset>
 
           <fieldset>
-            <legend>5. Texto en la base (opcional)</legend>
+            <legend>6. Texto en la base (opcional)</legend>
             <input
               value={p.baseText}
               onChange={(e) => set({ baseText: e.target.value })}
@@ -297,13 +333,13 @@ export function StandGenerator() {
           </fieldset>
 
           <fieldset>
-            <legend>6. Medidas</legend>
+            <legend>7. Medidas</legend>
             <label>
               Ancho de la base: <strong>{p.baseW} mm</strong>
               <input
                 type="range"
-                min={100}
-                max={240}
+                min={120}
+                max={260}
                 step={5}
                 value={p.baseW}
                 onChange={(e) => {
@@ -331,13 +367,13 @@ export function StandGenerator() {
             {result && (
               <p className="stand__dims">
                 Base {result.dims.W} × {result.dims.D} mm · grosor {result.dims.tb} mm · piezas de {result.dims.tp} mm · alto total ≈{' '}
-                {Math.round(result.dims.tb + result.dims.panelH)} mm
+                {Math.round(result.dims.totalH)} mm
               </p>
             )}
           </fieldset>
 
           <fieldset>
-            <legend>7. Encaje</legend>
+            <legend>8. Encaje</legend>
             <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Holgura">
               {CLEARANCES.map((c) => (
                 <button
@@ -353,8 +389,8 @@ export function StandGenerator() {
               ))}
             </div>
             <p className="stand__hint">
-              Primera vez con un filamento: imprime la <strong>pieza de prueba</strong> (10 min). Mete la pestaña en las 3 ranuras y elige la que
-              entre firme sin forzar: 1 punto = Ajustado, 2 = Normal, 3 = Holgado.
+              Primera vez con un filamento: imprime la <strong>pieza de prueba</strong> (10 min). Mete la pestaña en las 3 ranuras y el tapón en los 3
+              pernos, y elige la que entre firme sin forzar: 1 punto = Ajustado, 2 = Normal, 3 = Holgado.
             </p>
             <button type="button" className="btn btn--ghost btn--sm" onClick={downloadTest} disabled={!rt}>
               Descargar pieza de prueba de encaje (3MF)
@@ -375,23 +411,12 @@ export function StandGenerator() {
             {rtError ? (
               <p className="admin-error">No se pudo cargar el motor 3D: {rtError}</p>
             ) : result ? (
-              <StandPreview result={result} view={view} colors={colors} />
+              <StandPreview result={result} view={view} />
             ) : (
               <p className="admin__muted">Cargando el motor 3D…</p>
             )}
           </div>
-          <div className="stand__colors">
-            <label>
-              Base <input type="color" value={colors.base} onChange={(e) => setColors({ ...colors, base: e.target.value })} />
-            </label>
-            <label>
-              Piezas <input type="color" value={colors.body} onChange={(e) => setColors({ ...colors, body: e.target.value })} />
-            </label>
-            <label>
-              Letras e íconos <input type="color" value={colors.detail} onChange={(e) => setColors({ ...colors, detail: e.target.value })} />
-            </label>
-            <small>Solo para ver cómo queda; los colores se eligen al imprimir. La placa QR se ve siempre blanca con negro.</small>
-          </div>
+          <p className="stand__note">Los colores son los sugeridos para cada pieza; al imprimir eliges los filamentos que quieras.</p>
 
           {genError && <p className="admin-error">{genError}</p>}
           {result?.warnings.map((w) => (
@@ -410,7 +435,7 @@ export function StandGenerator() {
                 <tr>
                   <th>Pieza</th>
                   <th>Medida (acostada)</th>
-                  <th>STL</th>
+                  <th>Colores (STL)</th>
                 </tr>
               </thead>
               <tbody>
@@ -421,17 +446,18 @@ export function StandGenerator() {
                       {pt.size[0]} × {pt.size[1]} × {pt.size[2]} mm
                     </td>
                     <td>
-                      <button type="button" className="stand__link" onClick={() => downloadPart(pt, 'body')}>
-                        cuerpo
-                      </button>
-                      {pt.detail && (
-                        <>
-                          {' · '}
-                          <button type="button" className="stand__link" onClick={() => downloadPart(pt, 'detail')}>
-                            detalles
-                          </button>
-                        </>
-                      )}
+                      {pt.layers.map((l, i) => (
+                        <button
+                          key={l.color}
+                          type="button"
+                          className="stand__link stand__swatch"
+                          onClick={() => downloadPart(pt, i)}
+                          title={`Descargar STL ${COLOR_NAMES[l.color]}`}
+                        >
+                          <i style={{ background: PALETTE[l.color] }} />
+                          {COLOR_NAMES[l.color]}
+                        </button>
+                      ))}
                     </td>
                   </tr>
                 ))}
