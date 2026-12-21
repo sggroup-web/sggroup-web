@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Paquito life 3D</title>
+<meta name="description" content="App de Paquito life 3D: cotiza tu pieza, calcula costos, guías de impresión 3D y archivos STL gratis.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/app/icon-192.png">
+<link rel="apple-touch-icon" href="/app/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Paquito 3D">
+<meta name="theme-color" content="#1e7bf0">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f4,#111316);--card:light-dark(#fff,#1a1d22);--ink:light-dark(#1c1c1c,#f2f2ee);--mut:light-dark(#55575d,#a8abb2);--line:light-dark(#e4e4dd,#2a2e35);--blue:#1e7bf0;--bui:light-dark(#1567d8,#6aa8ff);--deep:#0a4db5;--soft:light-dark(#e4eefd,#18263d);--yel:#f6b800;--ysoft:light-dark(#fff3c7,#3a2f0c);--wa:#1faa59}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Fredoka,ui-rounded,system-ui,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(34px,9vw,48px)}h2{font-size:30px;margin:6px 0 14px}h3{font-size:19px;font-weight:600}
+a{color:var(--bui)}
+.app{max-width:560px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 0 10px}
+header img{height:44px;width:auto}
+.lg-d{display:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none}:root:not([data-theme=light]) .lg-d{display:block}}
+:root[data-theme=dark] .lg-l{display:none}:root[data-theme=dark] .lg-d{display:block}
+.wa-top{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:99px;background:var(--wa);color:#fff;font-weight:800;font-size:14px;text-decoration:none}
+.wa-top svg{width:18px;height:18px}
+.hero{position:relative;overflow:hidden;background:var(--blue);color:#fff;border-radius:30px;padding:26px 22px 24px;margin:4px 0 18px;min-height:330px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 10px 0 var(--deep)}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(255,255,255,.07) 13px 15px)}
+.hero img{position:absolute;right:-6px;top:10px;height:72%;width:auto;filter:drop-shadow(0 12px 16px rgba(0,0,0,.25))}
+.hero>*{position:relative}
+.hero h1{max-width:6.6ch}
+.hero p{margin:10px 0 18px;max-width:24ch;opacity:.95}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:16px;border:0;font:800 16px Manrope,sans-serif;cursor:pointer;text-decoration:none;color:inherit}
+.btn svg{width:20px;height:20px}
+.b-yel{background:var(--yel);color:#1c1c1c;box-shadow:0 4px 0 #b98a00}
+.b-blue{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--deep);width:100%}
+.b-wa{background:var(--wa);color:#fff;box-shadow:0 4px 0 #13763c;width:100%}
+.b-line{background:var(--card);color:var(--bui);border:2px solid var(--bui);width:100%}
+.btn:active{transform:translateY(3px);box-shadow:none}
+:is(.btn,a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:128px}
+.tile .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--bui);margin-bottom:4px}
+.tile:nth-child(2) .ic,.tile:nth-child(5) .ic{background:var(--ysoft);color:light-dark(#8a6400,var(--yel))}
+.tile .ic svg{width:24px;height:24px}
+.tile small{color:var(--mut);font-size:14px;line-height:1.35}
+.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:14px}
+.tile.wide .ic{margin:0}
+.sec{margin:28px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sec h2{margin:0;font-size:24px}
+.sec a{font-weight:800;font-size:14px;text-decoration:none}
+.rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 10px;margin:0 -2px}
+.rail>*{flex:0 0 46%;scroll-snap-align:start}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;text-decoration:none;color:var(--ink);display:block;text-align:start;padding:0;font:inherit;cursor:pointer;width:100%}
+.mini img{display:block;width:100%;aspect-ratio:480/414;object-fit:cover;background:#f6f7f4}
+.mini div{padding:10px 12px 12px}.mini b{display:block;font:600 16px/1.2 Fredoka,sans-serif}.mini small{color:var(--mut);font-size:13px}
+.free{display:inline-block;font:800 12px Manrope;background:var(--ysoft);color:light-dark(#7a5800,var(--yel));padding:2px 8px;border-radius:99px;margin-top:6px}
+.soc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.soc a{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;text-decoration:none;color:var(--ink);text-align:center;font-weight:800;font-size:14px;min-height:44px}
+.soc small{display:block;color:var(--mut);font-weight:600;font-size:12px;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:14px}
+.lead{color:var(--mut);margin:-6px 0 16px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:16px Manrope,sans-serif;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.row label{margin-top:12px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 22%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:800 15px Manrope;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.msg{white-space:pre-wrap;background:var(--soft);border-radius:16px;padding:14px;font-size:15px;margin:0 0 14px}
+.stack2{display:grid;gap:10px}
+.big{font:700 46px/1 Fredoka,sans-serif;color:var(--bui);font-variant-numeric:tabular-nums;margin:4px 0 12px}
+.bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--soft);gap:2px}
+.bar i{display:block;height:100%}
+.res{display:grid;gap:8px;margin-top:14px}
+.res div{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.res b{font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.price{background:var(--yel);color:#1c1c1c;border-radius:22px;padding:18px;margin-bottom:14px}
+.price .big{color:#1c1c1c;margin:4px 0 0}
+.price small{font-weight:700}
+details{background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:12px;overflow:hidden}
+summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:12px;min-height:56px}
+summary::-webkit-details-marker{display:none}
+summary img{width:76px;height:66px;object-fit:cover;border-radius:12px;flex:none;background:#f6f7f4}
+summary b{display:block;font:600 17px/1.2 Fredoka,sans-serif}summary small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:3px}
+summary::after{content:"+";margin-left:auto;font:700 24px Fredoka;color:var(--bui);flex:none}
+details[open] summary::after{content:"–"}
+.in{padding:0 16px 16px}
+.in ul{padding-left:20px;margin:6px 0 12px}.in li{margin:5px 0}
+.in h4{font:600 16px Fredoka,sans-serif;margin:14px 0 4px}
+.fil{display:grid;gap:10px;margin:6px 0 12px}
+.fil div{border-left:5px solid var(--blue);padding:2px 0 2px 12px}
+.fil b{font-family:Fredoka;font-weight:600}.fil span{display:block;font-size:14px}.fil em{display:block;font-style:normal;color:var(--mut);font-size:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.chips button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 14px Manrope;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.empty{color:var(--mut);text-align:center;padding:20px}
+.qr{display:flex;gap:14px;align-items:center;background:var(--ink);color:var(--bg);border-radius:22px;padding:18px;margin-top:18px}
+.qr h3{color:inherit}.qr p{margin:4px 0 12px;font-size:14px;opacity:.85}
+.qr svg{width:64px;height:64px;flex:none;color:var(--yel)}
+.qr .btn{width:auto;min-height:44px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav div{display:flex;max-width:560px;margin:0 auto}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;color:var(--mut);text-decoration:none;padding:6px 0;border-radius:14px;min-height:54px}
+nav svg{width:24px;height:24px}
+nav a[aria-current=page]{color:var(--bui);background:var(--soft)}
+svg.i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+section{display:none}section.on{display:block;animation:up .22s ease}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){section.on{animation:none}}
+dialog{border:0;padding:0;width:min(560px,100%);max-height:92vh;margin:auto auto 0;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog img{display:block;width:100%;aspect-ratio:480/414;object-fit:cover;background:#f6f7f4}
+.dl{padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
+.specs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}.specs span{background:var(--soft);color:var(--bui);font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px}
+.files{display:grid;gap:8px;margin-bottom:12px}
+.files a{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:800;text-decoration:none;min-height:50px}
+.files small{color:var(--mut);font-weight:600;flex:none}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:99px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none;z-index:20}
+.toast.on{opacity:1}
+.inst{display:flex;gap:12px;align-items:center;background:var(--ysoft);border-radius:22px;padding:14px;margin-top:24px}.inst img{border-radius:14px;flex:none}.inst b{display:block;font:600 17px Fredoka,sans-serif}.inst small{color:var(--mut);font-size:13px;line-height:1.3;display:block}.inst div{flex:1}.inst .btn{min-height:46px;padding:0 16px}
+.ios{margin:auto}.ios ol{padding-left:20px;margin:0 0 16px}.ios li{margin:6px 0}
+.foot{color:var(--mut);font-size:13px;text-align:center;margin-top:26px}
+</style></head><body>
+<div class="app">
+<header><span><img class="lg-l" src="/brand/logo.webp" alt="Paquito life 3D" width="921" height="402"><img class="lg-d" src="/brand/logo-dark.webp" alt="Paquito life 3D" width="921" height="402"></span>
+<a class="wa-top" id="waTop" href="https://wa.me/525549719619" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/></svg>WhatsApp</a></header>
+
+<section id="inicio">
+ <div class="hero"><img src="/brand/paquito.webp" alt="Paquito, la mascota: un pingüino tejido" width="311" height="420">
+  <h1>Tu idea, impresa en 3D</h1><p>Regalos, llaveros NFC, exhibidores y piezas a tu medida.</p>
+  <a class="btn b-yel" href="#cotizar" style="align-self:flex-start">Cotizar mi pieza</a></div>
+ <div class="grid" id="tiles"></div>
+ <div class="sec"><h2>Nuevos archivos gratis</h2><a href="#archivos">Ver todos</a></div>
+ <div class="rail" id="rail"></div>
+ <div class="sec"><h2>Sígueme</h2></div>
+ <div class="soc" id="soc"></div>
+ <div class="inst" id="inst" hidden><img src="/app/icon-192.png" alt="" width="56" height="56"><div><b>Ponla en tu pantalla</b><small>Abre Paquito con un toque, como cualquier app.</small></div><button type="button" class="btn b-yel" id="instBtn">Instalar</button></div>
+ <p class="foot">WhatsApp +52 55 4971 9619 · <a href="/">paquitolife3d.com.mx</a></p>
+</section>
+
+<section id="cotizar"><h2>Cotiza tu pieza</h2><p class="lead">Llena lo que sepas y mándalo por WhatsApp. Te contesto con el precio.</p>
+ <form class="card" id="qf">
+  <label for="qTipo">¿Qué necesitas?</label>
+  <select id="qTipo"><option>Imprimir mi archivo (STL/3MF)</option><option>Diseñar una pieza desde cero</option><option>Llavero con NFC o QR</option><option>Exhibidor para negocio (NFC/QR)</option><option>Regalo personalizado</option><option>Otra cosa</option></select>
+  <label>Material</label><div class="seg" id="qMat"></div>
+  <div class="row"><div><label for="qTam">Tamaño aprox. (cm)</label><input id="qTam" inputmode="decimal" placeholder="Ej. 10"></div><div><label for="qCan">Cantidad</label><input id="qCan" type="number" min="1" value="1"></div></div>
+  <label for="qCol">Color</label><input id="qCol" placeholder="Ej. azul y blanco">
+  <label for="qFecha">¿Para cuándo lo necesitas?</label><input id="qFecha" placeholder="Ej. el 15 de enero">
+  <label for="qDet">Detalles</label><textarea id="qDet" placeholder="Para qué es, dónde se va a usar, si va a estar al sol…"></textarea>
+  <p class="hint">¿Tienes archivo o foto? Mándalo en el chat de WhatsApp después del mensaje.</p>
+ </form>
+ <div class="card"><h3 style="margin-bottom:10px">Tu mensaje</h3><div class="msg" id="qMsg"></div>
+  <div class="stack2"><a class="btn b-wa" id="qSend" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a><button class="btn b-line" type="button" id="qCopy">Copiar mensaje</button></div></div>
+</section>
+
+<section id="costo"><h2>¿Cuánto cuesta tu pieza?</h2><p class="lead">Para makers: cuánto te cuesta imprimirla y en cuánto venderla.</p>
+ <div class="card"><div class="row"><div><label for="cG">Gramos</label><input id="cG" inputmode="decimal" value="50"></div><div><label for="cH">Horas</label><input id="cH" inputmode="decimal" value="3"></div></div>
+  <div class="row"><div><label for="cR">Rollo ($ por kg)</label><input id="cR" inputmode="decimal" value="400"></div><div><label for="cW">Watts</label><input id="cW" inputmode="decimal" value="80"></div></div>
+  <div class="row"><div><label for="cK">Luz ($ por kWh)</label><input id="cK" inputmode="decimal" value="4"></div><div><label for="cD">Desgaste ($ por hora)</label><input id="cD" inputmode="decimal" value="2"></div></div>
+  <label for="cF">Margen de fallas (%)</label><input id="cF" inputmode="decimal" value="10"></div>
+ <div class="card"><small style="color:var(--mut);font-weight:700">Te cuesta a ti</small><div class="big" id="cTot">$0</div><div class="bar" id="cBar"></div><div class="res" id="cRes"></div></div>
+ <div class="card"><div class="row"><div><label for="cM">Tu tiempo (horas)</label><input id="cM" inputmode="decimal" value="0.5"></div><div><label for="cP">Pago por hora ($)</label><input id="cP" inputmode="decimal" value="80"></div></div>
+  <div class="row"><div><label for="cE">Empaque ($)</label><input id="cE" inputmode="decimal" value="5"></div><div><label for="cGa">Ganancia (%)</label><input id="cGa" inputmode="decimal" value="30"></div></div></div>
+ <div class="price"><small>Precio de venta sugerido</small><div class="big" id="cPv">$0</div></div>
+ <p class="hint">Los números de arriba son un ejemplo (maceta de 50 g, 3 horas). Cambia los tuyos: se quedan guardados en este aparato. <button type="button" id="cReset" style="border:0;background:none;color:var(--bui);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;min-height:44px">Regresar al ejemplo</button></p>
+</section>
+
+<section id="guias"><h2>Guías gratis</h2><p class="lead">Lo básico para imprimir mejor. Toca una para abrirla.</p><div id="gList"></div></section>
+
+<section id="archivos"><h2>Archivos gratis</h2><p class="lead">Diseños propios listos para imprimir, con material recomendado.</p>
+ <input id="fBus" type="search" placeholder="Buscar: maceta, llavero, soporte…" aria-label="Buscar archivos" style="margin-bottom:12px">
+ <div class="chips" id="fCats"></div>
+ <div class="lib" id="fList"></div>
+ <div class="qr"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2"/></svg><div><h3>Mis QR y llaveros NFC</h3><p>Entra a tu cuenta para cambiar a dónde lleva tu QR o tu llavero.</p><a class="btn b-yel" href="/#mi-qr">Entrar a mi cuenta</a></div></div>
+</section>
+</div>
+
+<nav><div id="nav"></div></nav>
+<dialog id="dlg"></dialog>
+<dialog id="iosDlg" class="ios"><div class="dl"><h2 style="margin:0 0 10px">Instálala en tu iPhone</h2><ol><li>Abre esta página en <b>Safari</b>.</li><li>Toca el botón de compartir (el cuadrito con flecha).</li><li>Elige <b>«Agregar a pantalla de inicio»</b> y luego <b>Agregar</b>.</li></ol><button type="button" class="btn b-blue" id="iosOk">Entendido</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent),SITE='',WA='525549719619';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P={home:'<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',quote:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h1M12 11h1M16 11h0M8 15h1M12 15h1M8 18h1M12 18h1M16 15v3"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',box:'<path d="M12 3 20 7.5v9L12 21 4 16.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',qr:'<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const wa=m=>`https://wa.me/${WA}?text=${encodeURIComponent(m)}`;
+$('waTop').href=wa('Hola Paquito life 3D, quiero cotizar una pieza.');
+
+const tabs=[['inicio','Inicio','home'],['cotizar','Cotizar','quote'],['costo','Costo','calc'],['guias','Guías','book'],['archivos','Archivos','box']];
+$('nav').innerHTML=tabs.map(([id,t,i])=>`<a href="#${id}" data-t="${id}">${ic(i)}${t}</a>`).join('');
+const show=()=>{const h=location.hash.slice(1),id=tabs.some(t=>t[0]===h)?h:'inicio';
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+ document.querySelectorAll('nav a').forEach(a=>a.dataset.t===id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));scrollTo(0,0)};
+addEventListener('hashchange',show);show();
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1700)};
+
+// Inicio
+const tiles=[['#cotizar','Cotizar','Arma tu pedido y mándalo por WhatsApp','quote'],['#costo','Calculadora','Costo real y precio de venta','calc'],['#guias','Guías','Filamentos, primera capa, hilitos','book'],['#archivos','Archivos gratis',`${D.lib.length} diseños para descargar`,'box']];
+$('tiles').innerHTML=tiles.map(([h,t,s,i])=>`<a class="tile" href="${h}"><span class="ic">${ic(i)}</span><h3>${t}</h3><small>${s}</small></a>`).join('')+`<a class="tile wide" href="/#mi-qr"><span class="ic">${ic('qr')}</span><span><h3>Mis QR y NFC</h3><small>Cambia a dónde lleva tu código</small></span></a>`;
+const card=m=>`<button type="button" class="mini" data-m="${esc(m.id)}"><img src="${esc(m.img)}" alt="" loading="lazy" width="320" height="276"><div><b>${esc(m.title)}</b><small>${esc(m.cat)}</small><br><span class="free">Gratis</span></div></button>`;
+$('rail').innerHTML=D.lib.slice(0,6).map(card).join('');
+const SOC=[['Instagram','@paquito.lifee','https://www.instagram.com/paquito.lifee'],['TikTok','@paquito.life','https://www.tiktok.com/@paquito.life'],['Facebook','Paquito life 3D','https://www.facebook.com/share/1E3hQF8vEd/']];
+$('soc').innerHTML=SOC.map(([n,h,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}<small>${h}</small></a>`).join('');
+
+// Cotizar
+let mat='PLA';
+$('qMat').innerHTML=['PLA','PETG','TPU','No sé'].map(m=>`<button type="button" aria-pressed="${m===mat}">${m}</button>`).join('');
+const qMsg=()=>{const v=i=>$(i).value.trim(),L=['Hola Paquito life 3D, quiero cotizar:',`• ${v('qTipo')}`,`• Material: ${mat}`];
+ if(v('qTam'))L.push(`• Tamaño aprox.: ${v('qTam')} cm`);L.push(`• Cantidad: ${v('qCan')||1}`);
+ if(v('qCol'))L.push(`• Color: ${v('qCol')}`);if(v('qFecha'))L.push(`• Para: ${v('qFecha')}`);if(v('qDet'))L.push(`• Detalles: ${v('qDet')}`);
+ const m=L.join('\n');$('qMsg').textContent=m;$('qSend').href=wa(m)};
+$('qMat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mat=b.textContent;$('qMat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));qMsg()});
+$('qf').addEventListener('input',qMsg);$('qf').addEventListener('submit',e=>e.preventDefault());qMsg();
+$('qCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('qMsg').textContent);toast('Mensaje copiado')}catch{toast('No se pudo copiar')}};
+
+// Costo
+const CI=['cG','cH','cR','cW','cK','cD','cF','cM','cP','cE','cGa'],DEF={};CI.forEach(i=>DEF[i]=$(i).value);
+try{const s=JSON.parse(localStorage.getItem('pl3d-costo')||'null');if(s)CI.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch{}
+const n=i=>parseFloat(String($(i).value).replace(',','.'))||0,mx=v=>'$'+v.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const calc=()=>{const fil=n('cR')/1000*n('cG'),luz=n('cW')/1000*n('cH')*n('cK'),des=n('cD')*n('cH'),sub=fil+luz+des,fal=sub*n('cF')/100,tot=sub+fal;
+ const parts=[['Filamento',fil,'#1e7bf0'],['Luz',luz,'#f6b800'],['Desgaste',des,'#0a4db5'],['Fallas',fal,'#8a8d93']];
+ $('cTot').textContent=mx(tot);
+ $('cBar').innerHTML=parts.filter(p=>p[1]>0).map(([,v,c])=>`<i style="width:${tot?v/tot*100:0}%;background:${c}"></i>`).join('');
+ $('cRes').innerHTML=parts.map(([l,v,c])=>`<div><span><span class="dot" style="background:${c}"></span>${l}</span><b>${mx(v)}</b></div>`).join('');
+ $('cPv').textContent=mx((tot+n('cM')*n('cP')+n('cE'))*(1+n('cGa')/100));
+ try{const s={};CI.forEach(i=>s[i]=$(i).value);localStorage.setItem('pl3d-costo',JSON.stringify(s))}catch{}};
+CI.forEach(i=>$(i).addEventListener('input',calc));calc();
+$('cReset').onclick=()=>{CI.forEach(i=>$(i).value=DEF[i]);calc();toast('Valores de ejemplo')};
+
+// Guías
+$('gList').innerHTML=D.guides.map((g,k)=>`<details${k?'':' open'}><summary><img src="${esc(g.img)}" alt="" loading="lazy"><span><b>${esc(g.title)}</b><small>${esc(g.summary)}</small></span></summary><div class="in">
+ ${g.rows?`<div class="fil">${g.rows.map(r=>`<div><b>${esc(r.name)}</b> · ${esc(r.use)}<span>${esc(r.data)}</span><em>${esc(r.note)}</em></div>`).join('')}</div>`:''}
+ ${(g.sections||[]).map(s=>`<h4>${esc(s.title)}</h4><ul>${s.items.map(it=>`<li>${esc(it)}</li>`).join('')}</ul>`).join('')}
+ ${g.note?`<p class="hint">${esc(g.note)}</p>`:''}
+ <a class="btn b-line" href="/#${esc(g.id)}" style="margin-top:8px">Ver la guía completa con imagen</a></div></details>`).join('');
+
+// Archivos
+const cats=['Todos',...new Set(D.lib.map(m=>m.cat))];let cat='Todos';
+$('fCats').innerHTML=cats.map(c=>`<button type="button" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const list=()=>{const q=norm($('fBus').value.trim());const r=D.lib.filter(m=>(cat==='Todos'||m.cat===cat)&&(!q||norm(m.title+' '+m.tag+' '+m.cat).includes(q)));
+ $('fList').innerHTML=r.length?r.map(card).join(''):'<p class="empty" style="grid-column:1/-1">No encontré ese archivo. Prueba otra palabra.</p>'};
+$('fCats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.textContent;$('fCats').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));list()});
+$('fBus').addEventListener('input',list);list();
+
+// Ficha
+const dlg=$('dlg');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=D.lib.find(x=>x.id===b.dataset.m);if(!m)return;
+ dlg.innerHTML=`<div style="position:relative"><img src="${esc(m.img)}" alt="${esc(m.title)} (render 3D)"><button class="x" type="button" aria-label="Cerrar">×</button></div><div class="dl"><h2 style="margin:0">${esc(m.title)}</h2><p class="hint" style="font-size:15px">${esc(m.tag)}</p>
+ <div class="specs">${m.specs.map(s=>`<span>${esc(s)}</span>`).join('')}</div>
+ <div class="files">${m.files.map(f=>`<a href="${esc(f.href)}" download>${esc(f.label)}<small>${esc(f.size)}</small></a>`).join('')}</div>
+ <a class="btn b-line" href="/#${esc(m.id)}">Ver material y consejos de impresión</a></div>`;
+ dlg.querySelector('.x').onclick=()=>dlg.close();dlg.showModal()});
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+
+// Instalar
+let ev=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!standalone&&ios)$('inst').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;if(!standalone)$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true;toast('¡Listo! Ya está en tu pantalla')});
+$('instBtn').onclick=async()=>{if(ev){ev.prompt();const r=await ev.userChoice;if(r.outcome==='accepted')$('inst').hidden=true;ev=null}else $('iosDlg').showModal()};
+$('iosOk').onclick=()=>$('iosDlg').close();
+}
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body></html>

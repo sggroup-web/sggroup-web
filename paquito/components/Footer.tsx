@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { InstallApp } from './InstallApp';
 import { SITE, SOCIALS, WA_DEFAULT, waLink } from '@/lib/site';
 
 export function Footer() {
@@ -38,6 +39,7 @@ export function Footer() {
         <a href="#biblioteca" className="site-footer__link">
           Biblioteca STL gratis
         </a>
+        <InstallApp variant="link" />
         <a href="#privacidad" className="site-footer__link">
           Aviso de privacidad
         </a>

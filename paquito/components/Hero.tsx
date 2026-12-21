@@ -1,5 +1,6 @@
 import { HeroVideo } from './HeroVideo';
 import { Icon } from './Icon';
+import { InstallApp } from './InstallApp';
 import { WA_DEFAULT } from '@/lib/site';
 
 export function Hero() {
@@ -19,8 +20,8 @@ export function Hero() {
           Ideas que se imprimen <span className="hl">capa por capa.</span>
         </h1>
         <p className="hero__lead">
-          Diseñamos e imprimimos en 3D regalos con nombre, exhibidores con NFC y QR para tu negocio, logos en relieve,
-          trofeos y llaveros. Multicolor, a tu medida.
+          Diseñamos e imprimimos en 3D regalos con nombre, exhibidores con NFC y QR para tu negocio, logos en relieve, trofeos y llaveros. Multicolor,
+          a tu medida.
         </p>
 
         <div className="hero__actions">
@@ -39,6 +40,8 @@ export function Hero() {
           <li>Con tu nombre o logo</li>
           <li>Tecnología NFC</li>
         </ul>
+
+        <InstallApp />
       </div>
 
       <div className="hero__media">

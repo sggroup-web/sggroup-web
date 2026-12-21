@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Paquito life 3D',
     short_name: 'Paquito 3D',
     description: 'Impresión 3D personalizada: cotiza, calcula costos, guías y archivos STL gratis.',
-    start_url: '/',
+    start_url: '/app',
     scope: '/',
     display: 'standalone',
     background_color: '#F7F7F4',
