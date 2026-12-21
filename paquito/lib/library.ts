@@ -3,7 +3,16 @@
 
 export type LibraryFile = { label: string; href: string; download: string; size: string; hint: string };
 
-export const LIBRARY_CATEGORIES = ['Esferas navideñas', 'Llaveros', 'Día de Muertos', 'Pruebas y calibración'] as const;
+export const LIBRARY_CATEGORIES = [
+  'Macetas',
+  'Lámparas',
+  'Organizadores',
+  'Soportes de teléfono',
+  'Esferas navideñas',
+  'Llaveros',
+  'Día de Muertos',
+  'Pruebas y calibración',
+] as const;
 export type LibraryCategory = (typeof LIBRARY_CATEGORIES)[number];
 
 export type LibraryModel = {
@@ -62,7 +71,256 @@ function esferaSteps(colors: string, extra: string, layer: string): { title: str
 const ESFERA_NOTE = 'Necesitas impresora multicolor (AMS o similar). En una de un solo color sale completa, pero de un solo color.';
 const ESFERA_CREDIT = 'Diseño de Paquito life 3D. Gratis para uso personal: imprímelo y regálalo, pero no vendas el archivo ni las impresiones.';
 
+const PL3D_CREDIT = 'Diseño de Paquito life 3D. Gratis para uso personal: imprímelo y regálalo, pero no vendas el archivo ni las impresiones.';
+const ADDED_DIC21 = '2026-12-21';
+
+/** Archivos de los diseños propios: el 3MF con todas las piezas y un STL por pieza. */
+function ownFiles(id: string, f3mf: string, stls: [part: string, label: string, size: string][]): LibraryFile[] {
+  return [
+    {
+      label: 'Descargar 3MF',
+      href: `/biblioteca/${id}/${id}-paquitolife3d.3mf`,
+      download: `${id}-paquitolife3d.3mf`,
+      size: f3mf,
+      hint: stls.length > 1 ? 'Todas las piezas juntas en la cama, para Bambu Studio, Orca o PrusaSlicer.' : 'Para Bambu Studio, Orca o PrusaSlicer.',
+    },
+    ...stls.map(([part, label, size]) => ({
+      label: `Descargar STL · ${label}`,
+      href: `/biblioteca/${id}/${id}-${part}.stl`,
+      download: `${id}-${part}-paquitolife3d.stl`,
+      size,
+      hint: 'Para cualquier laminador: Cura, PrusaSlicer, Orca, Bambu Studio…',
+    })),
+  ];
+}
+function ownImages(id: string) {
+  return { image: `/biblioteca/${id}/${id}.webp`, thumb: `/biblioteca/${id}/${id}-mini.webp`, imageWidth: 900, imageHeight: 776 };
+}
+
+const MACETA_PASOS = (extra: string) => [
+  {
+    title: 'Material',
+    text: 'PETG es lo mejor: aguanta el agua, el sol y el calor sin deformarse. PLA sirve si la maceta va dentro de la casa. Para exterior a pleno sol, ASA. Evita PLA seda: sus capas pegan menos y puede filtrar agua.',
+  },
+  {
+    title: 'Imprime',
+    text: `Como viene, sin soportes: capa 0.2 mm, 3 paredes, 4 capas abajo y relleno 15 %. El plato va aparte.${extra}`,
+  },
+  {
+    title: 'Que no gotee',
+    text: 'Las 3 paredes y las 4 capas de abajo son las que la hacen impermeable. Con PETG baja un poco la velocidad del contorno exterior y no la enfríes de más para que las capas peguen bien.',
+  },
+  {
+    title: 'Úsala',
+    text: 'Trae agujero de drenaje: pon el plato abajo para que no escurra. Ideal para suculentas, cactus y plantitas de interior. No es para guardar comida.',
+  },
+];
+
+const LAMPARA_PASOS = (material: string, extra: string) => [
+  { title: 'Material', text: material },
+  {
+    title: 'Imprime',
+    text: `Las dos piezas como vienen, sin soportes, capa 0.2 mm. La base con 3 paredes y relleno 15 %.${extra}`,
+  },
+  {
+    title: 'Ármala',
+    text: 'Mete una vela LED de pilas (de las de 38 mm, tipo «tealight») en el hueco de la base, préndela y encaja la pantalla en el aro. La muesca de un lado sirve para sacar la vela con el dedo.',
+  },
+  {
+    title: 'Importante',
+    text: 'Usa SOLO vela LED o luz LED de pilas. Nunca una vela de verdad ni un foco que caliente: el plástico se deforma y se puede quemar.',
+  },
+];
+
+const SOPORTE_PASOS = (extra: string) => [
+  {
+    title: 'Material',
+    text: 'PLA va perfecto (cualquier color). PETG si lo vas a usar en el coche o en un lugar caliente. Evita PLA seda en la pieza de apoyo: es más quebradizo.',
+  },
+  {
+    title: 'Imprime',
+    text: `Parado, tal como viene, sin soportes: capa 0.2 mm, 4 paredes y relleno 20 % (así queda firme y pesadito).${extra}`,
+  },
+  {
+    title: 'Que no se resbale',
+    text: 'Pégale abajo 4 gomitas o fieltros adhesivos (de los de muebles). El cable del cargador pasa por la ranura del centro.',
+  },
+];
+
+const ORGANIZADOR_MATERIAL =
+  'PLA es lo ideal: barato, fácil y con mucha variedad de colores (mate, seda, brillos). PETG solo si va a estar cerca de una ventana con sol directo.';
+
 export const LIBRARY: LibraryModel[] = [
+  {
+    id: 'maceta-ondas',
+    title: 'Maceta Ondas con plato',
+    summary:
+      'Diseño propio de Paquito life 3D: una maceta con 9 ondas que giran hacia arriba y se abren como flor, con agujero de drenaje y su plato aparte. Se imprime sin soportes.',
+    price: 'Gratis',
+    category: 'Macetas',
+    added: ADDED_DIC21,
+    keywords: 'maceta plato suculenta cactus planta jardin decoracion casa ondas espiral regalo',
+    tagline: 'Ondas que giran, con plato y drenaje.',
+    ...ownImages('maceta-ondas'),
+    specs: ['Ø 116 × 95 mm', 'PETG o PLA', '2 piezas', 'Sin soportes'],
+    files: ownFiles('maceta-ondas', '0.7 MB', [
+      ['maceta', 'maceta', '3.2 MB'],
+      ['plato', 'plato', '55 KB'],
+    ]),
+    steps: MACETA_PASOS(''),
+    stepsNote: 'Cabe en camas de 180 × 180 mm o más. Para una suculenta chica o mediana.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'maceta-facetas',
+    title: 'Maceta Facetas (low-poly) con plato',
+    summary:
+      'Diseño propio de Paquito life 3D: maceta de caras triangulares, estilo geométrico, con drenaje y plato aparte. Pocas caras grandes: se ve increíble con PLA o PETG mate.',
+    price: 'Gratis',
+    category: 'Macetas',
+    added: ADDED_DIC21,
+    keywords: 'maceta plato low poly geometrica facetas suculenta cactus planta decoracion casa regalo',
+    tagline: 'Geométrica, de caras triangulares, con plato.',
+    ...ownImages('maceta-facetas'),
+    specs: ['122 × 124 × 92 mm', 'PETG o PLA', '2 piezas', 'Sin soportes'],
+    files: ownFiles('maceta-facetas', '15 KB', [
+      ['maceta', 'maceta', '18 KB'],
+      ['plato', 'plato', '55 KB'],
+    ]),
+    steps: MACETA_PASOS(' Un color mate resalta las facetas; los colores con brillo esconden las caras.'),
+    stepsNote: 'Cabe en camas de 180 × 180 mm o más.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'lampara-espiral',
+    title: 'Lámpara Espiral para vela LED',
+    summary:
+      'Diseño propio de Paquito life 3D: pantalla con 14 ondas en espiral y pared delgada para que la luz se vea a través, más una base con hueco para vela LED de 38 mm.',
+    price: 'Gratis',
+    category: 'Lámparas',
+    added: ADDED_DIC21,
+    keywords: 'lampara vela led tealight luz noche buro decoracion espiral pantalla regalo',
+    tagline: 'Pantalla en espiral que deja pasar la luz.',
+    ...ownImages('lampara-espiral'),
+    specs: ['Ø 108 × 162 mm', 'PLA blanco o natural', '2 piezas', 'Sin soportes'],
+    files: ownFiles('lampara-espiral', '1.4 MB', [
+      ['pantalla', 'pantalla', '6.4 MB'],
+      ['base', 'base', '0.1 MB'],
+    ]),
+    steps: LAMPARA_PASOS(
+      'Pantalla en PLA blanco, natural o «translúcido» para que brille; los colores oscuros no dejan pasar la luz. La base de cualquier color (madera, negro, dorado).',
+      ' La pantalla tiene pared de 1.2 mm: imprímela sin relleno (solo paredes), y baja la velocidad del contorno exterior para que las ondas salgan lisas.',
+    ),
+    stepsNote: 'La vela LED no viene incluida: se consigue en paquetes en tiendas de decoración o en línea.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'lampara-rombos',
+    title: 'Lámpara Rombos para vela LED',
+    summary:
+      'Diseño propio de Paquito life 3D: pantalla con rombos calados que proyectan figuras de luz en la pared, y base con hueco para vela LED de 38 mm. Los rombos son altos para que se impriman sin soportes.',
+    price: 'Gratis',
+    category: 'Lámparas',
+    added: ADDED_DIC21,
+    keywords: 'lampara vela led tealight luz noche sombras rombos calada buro decoracion regalo',
+    tagline: 'Rombos calados que proyectan luz en la pared.',
+    ...ownImages('lampara-rombos'),
+    specs: ['Ø 108 × 152 mm', 'PLA de cualquier color', '2 piezas', 'Sin soportes'],
+    files: ownFiles('lampara-rombos', '0.1 MB', [
+      ['pantalla', 'pantalla', '0.5 MB'],
+      ['base', 'base', '0.1 MB'],
+    ]),
+    steps: LAMPARA_PASOS(
+      'PLA de cualquier color. Los oscuros (negro, azul marino) dan el mejor contraste de luces en la pared; el blanco brilla todo.',
+      ' Si salen hilitos entre rombos, activa «evitar cruzar perímetros» y seca el filamento.',
+    ),
+    stepsNote: 'La vela LED no viene incluida. En un cuarto oscuro las figuras se ven en las paredes.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'organizador-panal',
+    title: 'Organizador Panal',
+    summary:
+      'Diseño propio de Paquito life 3D: 7 celdas hexagonales de distintas alturas, como panal, para plumas, pinceles, brochas de maquillaje o herramientas. Se imprime de una pieza sin soportes.',
+    price: 'Gratis',
+    category: 'Organizadores',
+    added: ADDED_DIC21,
+    keywords: 'organizador escritorio plumas lapices pinceles brochas maquillaje panal hexagono abeja oficina escuela',
+    tagline: '7 celdas de panal para plumas o brochas.',
+    ...ownImages('organizador-panal'),
+    specs: ['101 × 104 × 100 mm', 'PLA', '1 pieza', 'Sin soportes'],
+    files: ownFiles('organizador-panal', '4 KB', [['organizador', 'organizador', '16 KB']]),
+    steps: [
+      { title: 'Material', text: ORGANIZADOR_MATERIAL + ' En amarillo o dorado parece panal de abeja.' },
+      { title: 'Imprime', text: 'Como viene, sin soportes: capa 0.2 mm, 3 paredes y relleno 15 %.' },
+      {
+        title: 'Consejo',
+        text: 'Pon un fieltro o gomitas abajo para que no raye el escritorio. Para brochas de maquillaje, lávalo con agua y jabón (no con alcohol si es PLA seda).',
+      },
+    ],
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'organizador-escalonado',
+    title: 'Organizador de escritorio Escalonado',
+    summary:
+      'Diseño propio de Paquito life 3D: atrás 3 compartimentos altos para plumas y tijeras; enfrente una charola de fondo redondo para clips y USB, y 2 vasitos para gomas o tarjetas SD.',
+    price: 'Gratis',
+    category: 'Organizadores',
+    added: ADDED_DIC21,
+    keywords: 'organizador escritorio oficina plumas tijeras clips usb charola home office escuela',
+    tagline: 'Plumas atrás, charola y vasitos enfrente.',
+    ...ownImages('organizador-escalonado'),
+    specs: ['200 × 100 × 82 mm', 'PLA', '1 pieza', 'Sin soportes'],
+    files: ownFiles('organizador-escalonado', '25 KB', [['organizador', 'organizador', '0.1 MB']]),
+    steps: [
+      { title: 'Material', text: ORGANIZADOR_MATERIAL },
+      {
+        title: 'Imprime',
+        text: 'Como viene, sin soportes: capa 0.2–0.28 mm, 3 paredes y relleno 10 % tipo giroide (es grande: así ahorras filamento y tiempo).',
+      },
+      {
+        title: 'Que no se levante',
+        text: 'Mide 20 cm: limpia bien la cama con jabón y, si las esquinas se levantan, agrega borde («brim») de 5 mm.',
+      },
+    ],
+    stepsNote: 'Necesita cama de 200 × 100 mm o más (A1, P1S, X1, Ender 3 y similares).',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'soporte-ola',
+    title: 'Soporte de celular Ola',
+    summary:
+      'Diseño propio de Paquito life 3D: respaldo a 65°, pata trasera en curva de ola y ranura al centro para el cable del cargador. El hueco de 14 mm entra el celular con funda.',
+    price: 'Gratis',
+    category: 'Soportes de teléfono',
+    added: ADDED_DIC21,
+    keywords: 'soporte celular telefono base escritorio cargador iphone android stand videollamada',
+    tagline: 'Respaldo a 65°, con paso para el cargador.',
+    ...ownImages('soporte-ola'),
+    specs: ['80 × 100 × 110 mm', 'PLA o PETG', 'Celular con funda', 'Sin soportes'],
+    files: ownFiles('soporte-ola', '11 KB', [['soporte', 'soporte', '52 KB']]),
+    steps: SOPORTE_PASOS(' La ventana triangular sale sin soportes: no los actives.'),
+    stepsNote: 'Sirve para celular parado o acostado (para ver videos). Fundas de hasta 13 mm de grueso.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'soporte-cubo',
+    title: 'Soporte de celular Cubo',
+    summary:
+      'Diseño propio de Paquito life 3D: un bloque firme con ranura inclinada a 70° y salida al frente para el cable del cargador. Ideal para el buró o el escritorio.',
+    price: 'Gratis',
+    category: 'Soportes de teléfono',
+    added: ADDED_DIC21,
+    keywords: 'soporte celular telefono base buro escritorio cargador bloque cubo stand',
+    tagline: 'Bloque firme con ranura y paso para el cable.',
+    ...ownImages('soporte-cubo'),
+    specs: ['90 × 70 × 62 mm', 'PLA o PETG', 'Celular con funda', 'Sin soportes'],
+    files: ownFiles('soporte-cubo', '3 KB', [['soporte', 'soporte', '9 KB']]),
+    steps: SOPORTE_PASOS(' Imprímelo apoyado en su base, como viene.'),
+    stepsNote: 'La ranura mide 13.5 mm: entra la mayoría de los celulares con funda.',
+    credit: PL3D_CREDIT,
+  },
   {
     id: 'llavero-catrina',
     title: 'Llavero Catrina · Día de Muertos',

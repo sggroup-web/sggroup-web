@@ -22,8 +22,8 @@ export function StlTeaser() {
             Biblioteca <span className="hl">STL</span> de Paquito.
           </h2>
           <p>
-            Archivos para imprimir en casa, probados en nuestra propia impresora. Ya puedes bajar gratis un clásico y nuestros propios diseños; poco a
-            poco subiremos más.
+            Archivos para imprimir en casa, con el material recomendado y cómo imprimirlos. Ya puedes bajar gratis un clásico y nuestros propios
+            diseños; poco a poco subiremos más.
           </p>
           <div className="stl__ctas">
             <a className="btn btn--primary btn--lg stl__enter" href="#biblioteca">

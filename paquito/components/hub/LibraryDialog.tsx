@@ -98,7 +98,7 @@ function Store() {
           <h2>
             Archivos para imprimir en <span className="hl">3D</span>
           </h2>
-          <p>Modelos probados en nuestra propia impresora, listos para descargar. Elige uno para ver sus archivos e instrucciones.</p>
+          <p>Modelos listos para descargar, con el material recomendado y cómo imprimirlos. Elige uno para ver sus archivos e instrucciones.</p>
         </div>
         <p className="shop__count">
           <strong>{LIBRARY.length}</strong> {LIBRARY.length === 1 ? 'modelo' : 'modelos'}
