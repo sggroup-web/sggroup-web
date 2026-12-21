@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'Paquito life 3D' }],
   },
   alternates: { canonical: '/' },
+  appleWebApp: { capable: true, title: 'Paquito 3D', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
