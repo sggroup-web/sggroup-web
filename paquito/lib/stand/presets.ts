@@ -33,6 +33,8 @@ export type Preset = {
   id: string;
   label: string;
   theme: string;
+  /** Figura para el estilo «Figura + nombre 3D» (id de SCENES). */
+  scene: string;
   objects: [string, string];
   icon: string;
   title: string;
@@ -44,6 +46,7 @@ export type Preset = {
 export const PRESETS: Preset[] = [
   {
     id: 'maestra',
+    scene: 'libros',
     theme: 'pizarron',
     objects: ['libros-manzana', 'lapicero'],
     label: 'Maestra / Maestro',
@@ -55,6 +58,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'doctor',
+    scene: 'latido',
     theme: 'portapapeles',
     objects: ['botiquin', 'frasco'],
     label: 'Doctor / Doctora',
@@ -66,6 +70,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'dentista',
+    scene: 'muela',
     theme: 'muela',
     objects: ['muela', 'cepillos'],
     label: 'Dentista',
@@ -77,6 +82,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'ingeniero',
+    scene: 'engranes',
     theme: 'plano',
     objects: ['casco', 'engrane'],
     label: 'Ingeniero / Ingeniera',
@@ -88,6 +94,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'arquitecto',
+    scene: 'rascacielos',
     theme: 'casa',
     objects: ['casita', 'lapicero'],
     label: 'Arquitecto / Arquitecta',
@@ -99,6 +106,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'abogado',
+    scene: 'balanza',
     theme: 'templo',
     objects: ['libros-ley', 'balanza'],
     label: 'Abogado / Abogada',
@@ -110,6 +118,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'contador',
+    scene: 'grafica',
     theme: 'calculadora',
     objects: ['calculadora', 'dinero'],
     label: 'Contador / Contadora',
@@ -121,6 +130,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'psicologo',
+    scene: 'cabeza',
     theme: 'nube',
     objects: ['cactus', 'corazon'],
     label: 'Psicólogo / Psicóloga',
@@ -132,6 +142,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'enfermera',
+    scene: 'enfermera',
     theme: 'portapapeles',
     objects: ['frasco', 'corazon'],
     label: 'Enfermera / Enfermero',
@@ -143,6 +154,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'veterinario',
+    scene: 'huella',
     theme: 'hueso',
     objects: ['plato', 'corazon'],
     label: 'Veterinario / Veterinaria',
@@ -154,6 +166,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'chef',
+    scene: 'gorro',
     theme: 'tabla',
     objects: ['cupcake', 'sarten'],
     label: 'Chef / Repostería',
@@ -165,6 +178,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'fotografo',
+    scene: 'camara',
     theme: 'camara',
     objects: ['camara', 'lente'],
     label: 'Fotógrafo / Fotógrafa',
@@ -176,6 +190,7 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'negocio',
+    scene: 'tienda',
     theme: 'tienda',
     objects: ['regalos', 'bolsa'],
     label: 'Negocio',

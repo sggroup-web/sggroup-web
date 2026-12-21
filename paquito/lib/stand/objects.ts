@@ -23,8 +23,9 @@ export type G = {
 export type ObjectDef = {
   id: string;
   label: string;
-  /** 'peg' = objeto 3D que se encaja en un perno; 'slot' = figura plana con pestaña que entra en una ranura. */
-  type: 'peg' | 'slot';
+  /** 'peg' = objeto 3D que se encaja en un perno; 'slot' = figura plana con pestaña que entra en una ranura;
+   *  'phone' = porta celular (dos piezas con pestaña, medida fija para que quepa el teléfono). */
+  type: 'peg' | 'slot' | 'phone';
   /** Para 'peg': giro para imprimirlo (solo sobre X). */
   printTiltX?: number;
   build: (g: G) => ObjLayer[];
@@ -790,6 +791,7 @@ export const OBJECTS: ObjectDef[] = [
   { id: 'lente', label: 'Lente', type: 'peg', build: lens },
   { id: 'regalos', label: 'Regalos', type: 'peg', build: gifts },
   { id: 'bolsa', label: 'Bolsa de compras', type: 'peg', build: shoppingBag },
+  { id: 'porta-celular', label: 'Porta celular', type: 'phone', build: () => [] },
 ];
 
 export const OBJECT_LABELS: Record<string, string> = Object.fromEntries([...OBJECTS.map((o) => [o.id, o.label]), ['ninguno', 'Sin objeto']]);

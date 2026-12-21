@@ -6,6 +6,7 @@ import { flatObject, OBJECTS, type G, type ObjLayer } from './objects';
 import type { ColorKey } from './palette';
 import type { SocialId } from './presets';
 import { pathToPolys } from './svgpath';
+import { SCENES } from './scenes';
 import { THEMES } from './themes';
 
 /**
@@ -32,8 +33,13 @@ export type StandParams = {
   panelH: number;
   /** Holgura por lado entre pestaña y ranura (y entre perno y hueco). */
   clearance: number;
-  /** 'recuadro' = letrero con forma; 'letras' = solo las letras en 3D. */
-  style: 'recuadro' | 'letras';
+  /** 'recuadro' = letrero con forma; 'letras' = solo las letras en 3D; 'figura' = figura de la profesión + nombre 3D en una pieza. */
+  style: 'recuadro' | 'letras' | 'figura';
+  /** Figura (id de SCENES) y dónde va respecto al nombre. */
+  scene: string;
+  sceneSide: 'arriba' | 'lado';
+  /** 'ondas' = el frente de la base hace una onda bajo cada red / QR / objeto de enfrente. */
+  baseShape: 'recta' | 'ondas';
   /** Tipografía (id de FONTS en runtime.ts); la geometría recibe la letra ya cargada. */
   font: string;
   line3: string;
@@ -84,6 +90,12 @@ export const DETAIL_H = 0.8; // relieve de letras e íconos
 const CHAMFER = 0.8; // chaflán en la punta de las pestañas
 export const PEG = 6; // perno cuadrado de la base
 export const PEG_H = 3.2;
+
+// Porta celular: ancho, espacio para el teléfono (con funda) y alto del tope de enfrente y del respaldo.
+const PH_W = 64;
+const PH_GAP = 15;
+const PH_FRONT = 14;
+const PH_BACK = 36;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -236,7 +248,7 @@ type Obj = {
   id: string;
   slot: ObjSlot;
   label: string;
-  type: 'peg' | 'slot';
+  type: 'peg' | 'slot' | 'phone';
   tilt: number;
   dx: number;
   dy: number;
@@ -318,11 +330,46 @@ function textBlock(c: Ctx, lines: string[], iconId: string | null, h1: number) {
   return { text: out.length ? c.k.union(...out) : null, icon: icon_, w: iconS + iconGap + textW, h: blockH };
 }
 
+/**
+ * Nombre apilado para «figura + nombre»: título chiquito arriba, el nombre grande (en dos renglones si es largo)
+ * y la especialidad abajo. `h1` = alto del renglón grande.
+ */
+function stackBlock(c: Ctx, rows: { t: string; k: number }[], h1: number, align: 'left' | 'center') {
+  const shapes = rows.map((r) => {
+    const raw = textShape(c, r.t);
+    const b = raw.bounds();
+    const hh = h1 * r.k;
+    const s = hh / Math.max(1e-6, b.max[1] - b.min[1]);
+    return { raw, w: (b.max[0] - b.min[0]) * s, h: hh };
+  });
+  const gapL = h1 * 0.2;
+  const blockH = shapes.reduce((a, s) => a + s.h, 0) + gapL * Math.max(0, shapes.length - 1);
+  const W_ = Math.max(0, ...shapes.map((s) => s.w));
+  const out: CrossSection[] = [];
+  let y = blockH;
+  for (const s of shapes) {
+    y -= s.h;
+    out.push(fit(c, s.raw, align === 'left' ? 0 : (W_ - s.w) / 2, y, s.w, s.h, 'left').cs);
+    y -= gapL;
+  }
+  return { text: out.length ? c.k.union(...out) : null, w: W_, h: blockH };
+}
+
+/** Parte un nombre largo en dos renglones por el espacio más cercano a la mitad. */
+function splitName(name: string) {
+  const t = name.trim();
+  if (t.length <= 11 || !t.includes(' ')) return [t];
+  let best = -1;
+  for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (best < 0 || Math.abs(i - t.length / 2) < Math.abs(best - t.length / 2))) best = i;
+  return [t.slice(0, best), t.slice(best + 1)];
+}
+
 function build(c: Ctx, p: StandParams): StandResult {
   const { k, keep, w } = c;
   const warnings: string[] = [];
   const theme = THEMES.find((t) => t.id === p.theme) ?? THEMES[THEMES.length - 1];
   const letras = p.style === 'letras';
+  const figura = p.style === 'figura';
   const W = clamp(p.baseW, 100, 260);
   const range = panelRange(W);
   let panelH = clamp(p.panelH, range.min, range.max);
@@ -336,9 +383,9 @@ function build(c: Ctx, p: StandParams): StandResult {
   const gap = r1(Math.max(4, W * 0.025));
 
   let qrPos = p.qr ? p.qrPos : null;
-  if (letras && qrPos === 'letrero') {
+  if ((letras || figura) && qrPos === 'letrero') {
     qrPos = 'placa';
-    warnings.push('Con «solo letras» el QR no puede ir en el letrero: lo puse en una placa parada.');
+    warnings.push(`Con «${letras ? 'solo letras' : 'figura + nombre'}» el QR no puede ir en el letrero: lo puse en una placa parada.`);
   }
   const flatSoc = p.socialsFlat;
 
@@ -366,6 +413,9 @@ function build(c: Ctx, p: StandParams): StandResult {
         }
       }
       objs.push({ ...base, type: 'peg', tilt: def.printTiltX ?? 0, layers, bb });
+    } else if (def.type === 'phone') {
+      const pd = 2 * tp + PH_GAP;
+      objs.push({ ...base, type: 'phone', tilt: 0, layers: [], bb: { min: [-PH_W / 2, -pd / 2, 0], max: [PH_W / 2, pd / 2, PH_BACK] } });
     } else {
       const fo = flatObject(op.id, k, keep, 30);
       const b = fo.outline.bounds();
@@ -375,9 +425,12 @@ function build(c: Ctx, p: StandParams): StandResult {
   const front = objs.filter((o) => o.slot.startsWith('frente'));
   const back = objs.filter((o) => o.slot.startsWith('atras'));
   let os = clamp(W * 0.2, 24, 54) / 30;
-  const objW = (o: Obj) => (o.bb.max[0] - o.bb.min[0]) * os;
-  const objD = (o: Obj) => (o.type === 'peg' ? (o.bb.max[1] - o.bb.min[1]) * os : tp + 6);
-  const objHt = (o: Obj) => (o.type === 'slot' ? o.bb.max[2] : o.tilt ? o.bb.max[2] - o.bb.min[2] : o.bb.max[2]) * os;
+  // El porta celular no se escala: su medida es la del teléfono.
+  const sc = (o: Obj) => (o.type === 'phone' ? 1 : os);
+  const objW = (o: Obj) => (o.bb.max[0] - o.bb.min[0]) * sc(o);
+  const objD = (o: Obj) => (o.type === 'peg' ? (o.bb.max[1] - o.bb.min[1]) * os : o.type === 'phone' ? o.bb.max[1] - o.bb.min[1] : tp + 6);
+  const objHt = (o: Obj) =>
+    o.type === 'slot' ? o.bb.max[2] * os : o.type === 'phone' ? PH_BACK : (o.tilt ? o.bb.max[2] - o.bb.min[2] : o.bb.max[2]) * os;
   const sumW = (list: Obj[]) => list.reduce((a, o) => a + objW(o) + gap, 0);
 
   // ── Fila de enfrente: QR (placa parada o acostado) + redes (paradas o acostadas) entre los objetos de enfrente ──
@@ -387,8 +440,9 @@ function build(c: Ctx, p: StandParams): StandResult {
   let avail = W - 2 * m - sumW(front);
   const need = frontQr ? Q_MIN : p.socials.length ? D_MIN : 0;
   if (front.length && avail < need) {
-    const nominal = front.reduce((a, o) => a + (o.bb.max[0] - o.bb.min[0]), 0);
-    os = Math.max(0.6, (W - 2 * m - need - front.length * gap) / nominal);
+    const fixedW = front.filter((o) => o.type === 'phone').reduce((a, o) => a + objW(o), 0);
+    const nominal = front.filter((o) => o.type !== 'phone').reduce((a, o) => a + (o.bb.max[0] - o.bb.min[0]), 0);
+    if (nominal) os = Math.max(0.6, (W - 2 * m - need - front.length * gap - fixedW) / nominal);
     avail = W - 2 * m - sumW(front);
     if (avail < need) warnings.push('La base es angosta para los objetos de enfrente y el QR: hazla más ancha o mueve un objeto atrás.');
   }
@@ -426,15 +480,22 @@ function build(c: Ctx, p: StandParams): StandResult {
   // ── Acomodo de fondo (y) ──
   const strip = p.baseText.trim() ? r1(clamp(W * 0.085, 9, 16)) : 0;
   const rowGap = r1(Math.max(7, W * 0.04));
+  // Base con ondas: cada pieza de enfrente queda sobre su propia onda; el texto de la base pasa entre las dos filas.
+  const ondas = p.baseShape === 'ondas' && (frontQr || n > 0);
+  const lobePad = Math.max(3, m * 0.5);
+  const lobeR = ondas ? Math.max(frontQr ? (qrPos === 'base' ? Math.max(q, qh) : q) / 2 : 0, n ? d / 2 : 0) + lobePad : 0;
+  const stripF = ondas ? 0 : strip;
+  const stripM = ondas ? strip : 0;
   const fD = Math.max(
+    ondas ? 2 * (lobeR - m) : 0,
     (qrPos === 'placa' ? 1 : 0) + (n && !flatSoc ? 1 : 0) ? tp + 6 : 0,
     qrPos === 'base' ? qh + 4 : 0,
     n && flatSoc ? d + 4 : 0,
     ...front.map(objD),
   );
   const bD = Math.max(tp + 4, ...back.map(objD));
-  let yF = m + strip + fD / 2;
-  let yB = m + strip + fD + (fD ? rowGap : 0) + bD / 2;
+  let yF = m + stripF + fD / 2;
+  let yB = m + stripF + fD + (fD ? rowGap + stripM : 0) + bD / 2;
   let D = yB + bD / 2 + m;
   const minD = Math.max(42, panelH * 0.42, W * 0.28);
   if (D < minD) {
@@ -454,6 +515,7 @@ function build(c: Ctx, p: StandParams): StandResult {
   const slot = (x: number, y: number, tabW: number) => slots.push(k.rect(x - tabW / 2 - cl, y - tp / 2 - cl, tabW + 2 * cl, tp + 2 * cl));
   const pegs: [number, number][] = [];
   const rects: Rect[] = [];
+  const lobes: CrossSection[] = [];
   const baseLayers: { c: ColorKey; m: Manifold }[] = [];
 
   // ── Objetos: posición por lugar + ajuste fino ──
@@ -470,15 +532,16 @@ function build(c: Ctx, p: StandParams): StandResult {
     else if (o.slot === 'atras-izq') ((x0 = bl0), (bl0 += ow + gap));
     else ((x0 = br0 - ow), (br0 -= ow + gap));
     const yc = o.slot.startsWith('frente') ? yF : yB;
-    let ox = x0 - o.bb.min[0] * os + o.dx;
+    const s_ = sc(o);
+    let ox = x0 - o.bb.min[0] * s_ + o.dx;
     let oy = (o.type === 'peg' ? yc - ((o.bb.min[1] + o.bb.max[1]) / 2) * os : yc) + o.dy;
     // Que no se salga de la base.
-    const minY = o.type === 'peg' ? o.bb.min[1] * os : -tp / 2;
-    const maxY = o.type === 'peg' ? o.bb.max[1] * os : tp / 2;
-    ox = clamp(ox, -W / 2 + 1 - o.bb.min[0] * os, W / 2 - 1 - o.bb.max[0] * os);
+    const minY = o.type === 'slot' ? -tp / 2 : o.bb.min[1] * s_;
+    const maxY = o.type === 'slot' ? tp / 2 : o.bb.max[1] * s_;
+    ox = clamp(ox, -W / 2 + 1 - o.bb.min[0] * s_, W / 2 - 1 - o.bb.max[0] * s_);
     oy = clamp(oy, 1 - minY, D - 1 - maxY);
     objPos.set(o, { x: ox, y: oy });
-    rects.push({ name: `«${o.label}»`, x0: ox + o.bb.min[0] * os, x1: ox + o.bb.max[0] * os, y0: oy + minY, y1: oy + maxY });
+    rects.push({ name: `«${o.label}»`, x0: ox + o.bb.min[0] * s_, x1: ox + o.bb.max[0] * s_, y0: oy + minY, y1: oy + maxY });
   }
 
   // ── Letrero (recuadro con forma) o letras 3D ──
@@ -490,8 +553,8 @@ function build(c: Ctx, p: StandParams): StandResult {
   const zF = tp + DETAIL_H;
   let pieceTop = 0;
   let pieceW = 0;
-  const th0 = theme.draw(k, letras ? 100 : panelW, panelH, low);
-  if (!letras) {
+  const th0 = theme.draw(k, letras || figura ? 100 : panelW, panelH, low);
+  if (!letras && !figura) {
     const panelTabW = r1(panelW * 0.62);
     const fl: FL[] = [
       { c: bodyColor(theme.id), cs: k.union(th0.outline, tab(c, panelTabW, th)), z: 0, h: tp },
@@ -573,6 +636,92 @@ function build(c: Ctx, p: StandParams): StandResult {
     slot(bcx, yB, panelTabW);
     pieceTop = th0.outline.bounds().max[1];
     pieceW = panelW;
+  } else if (figura) {
+    // Figura de la profesión + nombre en letras 3D: una sola pieza (la figura arriba o a un lado del nombre).
+    const sd = SCENES.find((x) => x.id === p.scene) ?? SCENES[0];
+    const so = sd.draw(k);
+    const ub = k.union(...so.layers.map((l) => l.cs)).bounds();
+    const uw = ub.max[0] - ub.min[0],
+      uh = ub.max[1] - ub.min[1];
+    const barH = Math.max(Math.min(6, panelH * 0.06), frontH ? frontH + 3 : 0);
+    const side = p.sceneSide === 'lado' ? 'lado' : 'arriba';
+    const rows: { t: string; k: number }[] = [];
+    if (side === 'lado') {
+      if (p.title.trim()) rows.push({ t: p.title.trim(), k: 0.55 });
+      for (const r of splitName(p.name || 'Nombre')) rows.push({ t: r, k: 1 });
+    } else rows.push({ t: [p.title.trim(), p.name.trim()].filter(Boolean).join(' ') || 'Nombre', k: 1 });
+    if (p.subtitle.trim()) rows.push({ t: p.subtitle.trim(), k: 0.5 });
+    if ((p.line3 ?? '').trim()) rows.push({ t: p.line3.trim(), k: 0.45 });
+    const align = side === 'lado' ? 'left' : 'center';
+    const unit = stackBlock(c, rows, 10, align);
+    const H = Math.max(12, panelH - barH);
+    let h1: number, sS: number, sx: number, sy: number, tx: number;
+    const ty = barH;
+    if (side === 'arriba') {
+      const tS = Math.min((panelW * 0.94) / (unit.w + 2.4), (H * 0.4) / (unit.h + 1.8));
+      h1 = 10 * tS;
+      const kk0 = Math.max(2, h1 * 0.12);
+      const tH = unit.h * tS;
+      const sceneBottom = ty + tH + kk0 * 0.4;
+      sS = Math.min((panelH - sceneBottom) / uh, (panelW * 0.94) / uw);
+      sx = -(uw * sS) / 2;
+      sy = sceneBottom;
+      tx = -(unit.w * tS) / 2;
+    } else {
+      sS = Math.min((H * 0.98) / uh, (panelW * 0.44) / uw);
+      const sW = uw * sS;
+      const tGap = Math.max(3, panelW * 0.025);
+      const tS = Math.min((panelW - sW - tGap) / (unit.w + 2.4), Math.min(H * 0.82, uh * sS * 1.05) / (unit.h + 1.8));
+      h1 = 10 * tS;
+      const total = sW + tGap + unit.w * tS;
+      sx = -total / 2;
+      sy = ty;
+      tx = sx + sW + tGap;
+    }
+    const kk = Math.max(2, h1 * 0.12);
+    const blk = stackBlock(c, rows, h1, align);
+    const tInk = blk.text ? keep(blk.text.translate([tx, ty])) : null;
+    const place = (cs: CrossSection) => keep(keep(keep(cs.translate([-ub.min[0], -ub.min[1]])).scale(sS)).translate([sx, sy]));
+    const sLayers = so.layers.map((l) => ({ ...l, cs: place(l.cs) }));
+    const sAll = k.union(...sLayers.map((l) => l.cs));
+    // Contorno: margen alrededor de todo y huecos chicos rellenos para que sea una pieza fuerte.
+    const close = 5;
+    const sOut = k.offset(k.offset(sAll, kk + close), -close);
+    const tOut = tInk ? k.offset(k.offset(tInk, kk * 1.6), -kk * 0.6) : null;
+    const allB = k.union(sOut, ...(tOut ? [tOut] : [])).bounds();
+    const barW = side === 'lado' ? allB.max[0] - allB.min[0] : Math.max(blk.w * 0.7, 30);
+    const barX = side === 'lado' ? allB.min[0] : -barW / 2;
+    // Si enfrente hay piezas paradas, el nombre se sube sobre dos patitas (quedan detrás de ellas) en vez de un bloque.
+    const legs = barH > 10;
+    const legW = r1(clamp(barW * 0.1, 12, 18));
+    const legX = [barX + barW * 0.16, barX + barW * 0.84 - legW];
+    const bar = legs
+      ? k.union(...legX.map((x) => k.rrect(x, 0, legW, barH + kk * 2, 2)), k.rrect(barX, barH - 1, barW, kk + 1, Math.min(3, kk)))
+      : k.rrect(barX, 0, barW, barH + kk, Math.min(3, barH / 2));
+    const outline = k.union(sOut, bar, ...(tOut ? [tOut] : []));
+    const tabW = legs ? r1(legW * 0.62) : r1(Math.min(barW * 0.62, panelW * 0.62));
+    const tabs = legs ? k.union(...legX.map((x) => keep(tab(c, tabW, th).translate([x + legW / 2, 0])))) : tab(c, tabW, th);
+    const fl: FL[] = [
+      { c: so.body, cs: k.union(outline, tabs), z: 0, h: tp },
+      ...sLayers.map((l) => ({ c: l.c, cs: l.cs, z: tp + (l.z ?? 0), h: l.h ?? DETAIL_H })),
+    ];
+    if (tInk) fl.push({ c: so.letters, cs: tInk, z: tp, h: 1.6 });
+    if (h1 < 8) warnings.push('Las letras quedan chicas: acorta el texto, sube la altura o haz la base más ancha.');
+    parts.push(
+      flatPart(c, {
+        id: 'letrero',
+        file: '2-figura-nombre',
+        label: `Figura y nombre (${sd.label.toLowerCase()})`,
+        kind: 'panel',
+        layers: fl,
+        place: standMatrix(bcx, yB, tp, tb),
+      }),
+    );
+    if (legs) for (const x of legX) slot(bcx + x + legW / 2, yB, tabW);
+    else slot(bcx, yB, tabW);
+    const ob = outline.bounds();
+    pieceTop = ob.max[1];
+    pieceW = ob.max[0] - ob.min[0];
   } else {
     // Solo letras 3D: el texto con un contorno que las une (puntos y acentos incluidos) y una barra abajo con pestaña.
     // Con letras sueltas los objetos van a los lados: la barra solo sube lo necesario para librar lo que está parado enfrente.
@@ -600,12 +749,46 @@ function build(c: Ctx, p: StandParams): StandResult {
     pieceTop = ob.max[1];
     pieceW = ob.max[0] - ob.min[0];
   }
-  rects.push({ name: letras ? 'las letras' : 'el letrero', x0: bcx - pieceW / 2, x1: bcx + pieceW / 2, y0: yB - tp / 2, y1: yB + tp / 2 });
+  rects.push({
+    name: letras ? 'las letras' : figura ? 'la figura con el nombre' : 'el letrero',
+    x0: bcx - pieceW / 2,
+    x1: bcx + pieceW / 2,
+    y0: yB - tp / 2,
+    y1: yB + tp / 2,
+  });
 
   // ── Objetos: piezas ──
   for (const o of objs) {
     const { x: ox, y: oy } = objPos.get(o)!;
     const num = objs.indexOf(o) + 1;
+    if (o.type === 'phone') {
+      // Dos medias lunas: un tope bajito enfrente y un respaldo atrás; el teléfono se recarga entre las dos.
+      const half = (hh: number) => k.sub(k.ellipse(0, 0, PH_W / 2, hh), k.rect(-PH_W / 2 - 1, -hh - 1, PH_W + 2, hh + 1));
+      const tabW = r1(PH_W * 0.45);
+      const dy = (PH_GAP + tp) / 2;
+      const pieces: [string, number, number][] = [
+        ['tope', PH_FRONT, oy - dy],
+        ['respaldo', PH_BACK, oy + dy],
+      ];
+      for (const [nm, hh, yy] of pieces) {
+        const body = half(hh);
+        parts.push(
+          flatPart(c, {
+            id: `objeto-${num}-${nm}`,
+            file: `5-objeto-${num}-celular-${nm}`,
+            label: `Porta celular (${nm})`,
+            kind: 'object',
+            layers: [
+              { c: theme.disc, cs: k.union(body, tab(c, tabW, th)), z: 0, h: tp },
+              { c: theme.discIcon, cs: k.sub(k.offset(body, -1.6), k.offset(body, -3.2)), z: tp, h: DETAIL_H },
+            ],
+            place: standMatrix(ox, yy, tp, tb),
+          }),
+        );
+        slot(ox, yy, tabW);
+      }
+      continue;
+    }
     if (o.type === 'slot') {
       const fo = flatObject(o.id, k, keep, 30 * os);
       const b = fo.outline.bounds();
@@ -702,6 +885,7 @@ function build(c: Ctx, p: StandParams): StandResult {
         }),
       );
       slot(cx, yF, qTab);
+      lobes.push(k.circle(cx, yF, q / 2 + lobePad));
       rects.push({ name: 'el QR', x0: cx - q / 2, x1: cx + q / 2, y0: yF - tp / 2, y1: yF + tp / 2 });
     } else {
       // QR acostado sobre la base (se lee de arriba).
@@ -709,11 +893,13 @@ function build(c: Ctx, p: StandParams): StandResult {
       baseLayers.push({ c: 'blanco', m: extrude(c, keep(k.rrect(-q / 2, 0, q, qh, Math.min(3, q * 0.06)).translate([cx, y0])), 1, tb - 0.01) });
       baseLayers.push({ c: 'negro', m: extrude(c, keep(shp.ink.translate([cx, y0])), DETAIL_H, tb + 1 - 0.01) });
       rects.push({ name: 'el QR', x0: cx - q / 2, x1: cx + q / 2, y0, y1: y0 + qh });
+      lobes.push(k.rrect(cx - q / 2 - lobePad, yF - lobeR, q + 2 * lobePad, 2 * lobeR, Math.min(lobeR, q / 2 + lobePad) * 0.5));
     }
     x += q + gap;
   }
   socials.forEach((sid, i) => {
     const cx = x + d / 2;
+    lobes.push(k.circle(cx, yF, d / 2 + lobePad));
     if (flatSoc) {
       // Acostadas: círculo en relieve sobre la base con el ícono encima.
       const disc = k.circle(cx, yF, d / 2);
@@ -757,7 +943,13 @@ function build(c: Ctx, p: StandParams): StandResult {
 
   // ── Base ──
   const baseR = Math.min(10, D * 0.18);
-  const baseOutline = k.rrect(-W / 2, 0, W, D, baseR);
+  let baseOutline = k.rrect(-W / 2, 0, W, D, baseR);
+  if (ondas) {
+    // Los objetos de enfrente también llevan su pedazo de base.
+    for (const r of rects.filter((x) => x.name.startsWith('«') && x.y0 < yF))
+      lobes.push(k.rrect(r.x0 - lobePad, r.y0 - lobePad, r.x1 - r.x0 + 2 * lobePad, r.y1 - r.y0 + 2 * lobePad, 6));
+    baseOutline = k.union(k.rrect(-W / 2, yF, W, D - yF, baseR), ...lobes);
+  }
   let base = extrude(c, baseOutline, tb);
   if (slots.length) {
     const allSlots = k.union(...slots);
@@ -783,7 +975,9 @@ function build(c: Ctx, p: StandParams): StandResult {
   }
   if (strip) {
     const t = textShape(c, p.baseText.trim());
-    const f = fit(c, t, -W / 2 + m, m * 0.6, W - 2 * m, strip * 0.66);
+    const f = ondas
+      ? fit(c, t, -W / 2 + m, yF + fD / 2 + (rowGap + strip) / 2 - strip * 0.33, W - 2 * m, strip * 0.66)
+      : fit(c, t, -W / 2 + m, m * 0.6, W - 2 * m, strip * 0.66);
     if (f.h < 4) warnings.push('El texto de la base queda chico: acórtalo.');
     baseLayers.push({ c: theme.baseText, m: extrude(c, f.cs, DETAIL_H, tb - 0.01) });
   }
@@ -806,7 +1000,7 @@ function build(c: Ctx, p: StandParams): StandResult {
     label: 'Base',
     kind: 'base',
     layers: bl,
-    size: [W, D, r1(tb + (pegs.length ? PEG_H : hasRelief ? 2 : 0))],
+    size: [W, r1(D - baseOutline.bounds().min[1]), r1(tb + (pegs.length ? PEG_H : hasRelief ? 2 : 0))],
   });
 
   return {

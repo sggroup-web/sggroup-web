@@ -19,6 +19,7 @@ import {
 import { PRESETS, PRO_ICON_LABELS, SOCIALS, type SocialId } from '@/lib/stand/presets';
 import { THEMES } from '@/lib/stand/themes';
 import { OBJECTS } from '@/lib/stand/objects';
+import { SCENES } from '@/lib/stand/scenes';
 import { COLOR_NAMES, PALETTE } from '@/lib/stand/palette';
 import { slug, standZip, toStl, to3mf } from '@/lib/stand/export';
 import { FONTS, loadFont, loadStandRuntime } from '@/lib/stand/runtime';
@@ -45,17 +46,26 @@ const SLOTS: { id: ObjSlot; label: string }[] = [
 
 function fromPreset(id: string, prev?: Partial<StandParams>): StandParams {
   const pr = PRESETS.find((x) => x.id === id) ?? PRESETS[0];
+  const style = prev?.style ?? 'figura';
+  const scene = SCENES.find((x) => x.id === pr.scene) ?? SCENES[0];
   return {
     theme: pr.theme,
-    style: prev?.style ?? 'recuadro',
+    style,
+    scene: scene.id,
+    sceneSide: scene.side,
+    baseShape: prev?.baseShape ?? 'ondas',
     font: prev?.font ?? 'fredoka',
     line3: '',
-    qrPos: prev?.qrPos ?? 'placa',
-    socialsFlat: prev?.socialsFlat ?? false,
-    objects: [
-      { id: pr.objects[0], slot: 'frente-izq', dx: 0, dy: 0 },
-      { id: pr.objects[1], slot: 'frente-der', dx: 0, dy: 0 },
-    ],
+    qrPos: prev?.qrPos ?? 'base',
+    socialsFlat: prev?.socialsFlat ?? true,
+    // Con «figura + nombre» la figura ya es el adorno: empieza sin objetos (se pueden agregar).
+    objects:
+      style === 'figura'
+        ? []
+        : [
+            { id: pr.objects[0], slot: 'frente-izq', dx: 0, dy: 0 },
+            { id: pr.objects[1], slot: 'frente-der', dx: 0, dy: 0 },
+          ],
     icon: pr.icon,
     title: pr.title,
     name: pr.name,
@@ -96,7 +106,8 @@ CÓMO IMPRIMIR
 - La placa QR: cuerpo BLANCO y cuadritos NEGROS para que se escanee bien.
 
 CÓMO ARMAR
-1. Mete la pestaña de cada pieza plana en su ranura de la base (el letrero va atrás).
+1. Mete la pestaña de cada pieza plana en su ranura de la base (el letrero o la figura con
+   el nombre va atrás). El porta celular: el tope bajito enfrente y el respaldo atrás.
 2. Los objetos 3D tienen un hueco cuadrado abajo: van sobre los pernos de las esquinas.
 3. Debe entrar firme con presión de la mano. Si queda flojo, una gota de pegamento.
    Si no entra, vuelve a generarlo con «Holgado».
@@ -228,6 +239,7 @@ export function StandGenerator() {
             <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Estilo">
               {(
                 [
+                  ['figura', 'Figura + nombre 3D'],
                   ['recuadro', 'Recuadro con forma'],
                   ['letras', 'Solo letras 3D'],
                 ] as const
@@ -277,18 +289,55 @@ export function StandGenerator() {
                 ))}
               </select>
             </label>
+            {p.style === 'figura' ? (
+              <>
+                <label>
+                  Figura de la profesión
+                  <select
+                    value={p.scene}
+                    onChange={(e) => set({ scene: e.target.value, sceneSide: SCENES.find((x) => x.id === e.target.value)?.side ?? p.sceneSide })}
+                  >
+                    {SCENES.map((sc) => (
+                      <option key={sc.id} value={sc.id}>
+                        {sc.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Dónde va la figura">
+                  {(
+                    [
+                      ['arriba', 'Figura arriba del nombre'],
+                      ['lado', 'Figura a un lado'],
+                    ] as const
+                  ).map(([v, l]) => (
+                    <button
+                      key={v}
+                      type="button"
+                      role="radio"
+                      aria-checked={p.sceneSide === v}
+                      className={p.sceneSide === v ? 'is-on' : ''}
+                      onClick={() => set({ sceneSide: v })}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <label>
+                Ícono
+                <select value={p.icon} onChange={(e) => set({ icon: e.target.value })}>
+                  {Object.entries(PRO_ICON_LABELS).map(([id, l]) => (
+                    <option key={id} value={id}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
-              Ícono
-              <select value={p.icon} onChange={(e) => set({ icon: e.target.value })}>
-                {Object.entries(PRO_ICON_LABELS).map(([id, l]) => (
-                  <option key={id} value={id}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {p.style === 'letras' ? 'Colores (según el tema)' : 'Forma del letrero'}
+              {p.style === 'figura' ? 'Colores de la base y redes' : p.style === 'letras' ? 'Colores (según el tema)' : 'Forma del letrero'}
               <select value={p.theme} onChange={(e) => set({ theme: e.target.value })}>
                 {THEMES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -364,8 +413,9 @@ export function StandGenerator() {
               </button>
             )}
             <small className="stand__hint">
-              Hasta 4 objetos: 2 enfrente y 2 atrás junto al letrero. Cada uno se imprime aparte y se encaja en un perno de la base (o en su ranura,
-              si es plano). Si al moverlo se encima con otra pieza, te aviso abajo de la vista.
+              Hasta 4 objetos: 2 enfrente y 2 atrás junto al letrero. «Porta celular» son dos medias lunas para recargar el teléfono. Cada uno se
+              imprime aparte y se encaja en un perno de la base (o en su ranura, si es plano). Si al moverlo se encima con otra pieza, te aviso abajo
+              de la vista.
             </small>
           </fieldset>
 
@@ -443,7 +493,7 @@ export function StandGenerator() {
                       role="radio"
                       aria-checked={p.qrPos === v}
                       className={p.qrPos === v ? 'is-on' : ''}
-                      disabled={v === 'letrero' && p.style === 'letras'}
+                      disabled={v === 'letrero' && p.style !== 'recuadro'}
                       onClick={() => set({ qrPos: v })}
                     >
                       {l}
@@ -489,6 +539,25 @@ export function StandGenerator() {
 
           <fieldset>
             <legend>7. Medidas</legend>
+            <div className="stand__count stand__count--wide" role="radiogroup" aria-label="Forma de la base">
+              {(
+                [
+                  ['ondas', 'Base con ondas al frente'],
+                  ['recta', 'Base recta'],
+                ] as const
+              ).map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.baseShape === v}
+                  className={p.baseShape === v ? 'is-on' : ''}
+                  onClick={() => set({ baseShape: v })}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
             <label>
               Ancho de la base: <strong>{p.baseW} mm</strong>
               <input
