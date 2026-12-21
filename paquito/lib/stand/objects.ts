@@ -1332,6 +1332,439 @@ function bigTooth(g: G): ObjLayer[] {
   return [{ c: 'blanco', m: t.U(plinth(t, 12, 8), crown, root(-1), root(1), t.hull(t.sph(4, 0, 0, 22, 20), t.sph(3, 0, 0, 16, 20))) }];
 }
 
+// ───────────── Más objetos para el organizador: leyes, finanzas, psicología, veterinaria, cocina y fotografía ─────────────
+
+/** Cilindro acostado a lo largo de x (centro en x0..x0+len, y, z). */
+const cylX = (t: ReturnType<typeof h3>, len: number, r: number, x0: number, y: number, z: number, seg = 32) =>
+  t.mv(t.rot(t.cyl(len, r, r, 0, 0, 0, seg), 0, 90, 0), x0, y, z);
+/** Cilindro acostado a lo largo de y, hacia el frente (de y0 a y0 − len). */
+const cylY = (t: ReturnType<typeof h3>, len: number, r: number, x: number, y0: number, z: number, seg = 32, r2 = r) =>
+  t.mv(t.rot(t.cyl(len, r, r2, 0, 0, 0, seg), 90, 0, 0), x, y0, z);
+
+function scale3d(g: G): ObjLayer[] {
+  const t = h3(g);
+  const col = t.U(t.cyl(48, 1.9, 1.6, 0, 0, 3, 20), t.sph(2.6, 0, 0, 53), t.cyl(3, 4, 2, 0, 0, 3, 24));
+  const arms = t.U(
+    tube(
+      t,
+      [
+        [0, 0, 40],
+        [-13, 0, 53],
+      ],
+      1.3,
+      12,
+    ),
+    tube(
+      t,
+      [
+        [0, 0, 40],
+        [13, 0, 53],
+      ],
+      1.3,
+      12,
+    ),
+  );
+  const pan = (x: number) =>
+    t.U(
+      t.cyl(1.8, 5.5, 7, x, 0, 27, 32),
+      tube(
+        t,
+        [
+          [x - 6, 0, 28.6],
+          [x, 0, 53],
+        ],
+        0.6,
+        8,
+      ),
+      tube(
+        t,
+        [
+          [x + 6, 0, 28.6],
+          [x, 0, 53],
+        ],
+        0.6,
+        8,
+      ),
+      t.sph(1.4, x, 0, 53),
+      t.cyl(24, 1, 1, x, 0, 3, 12),
+    );
+  return [
+    { c: 'azulMarino', m: t.rbox(0, 0, 0, 28, 14, 3, 3) },
+    { c: 'dorado', m: t.U(col, arms, pan(-13), pan(13)) },
+  ];
+}
+
+function gavel(g: G): ObjLayer[] {
+  const t = h3(g);
+  const block = t.U(t.cyl(4, 11.5, 11.5, 0, 0, 0, 48), t.cyl(2, 10, 10, 0, 0, 4, 48));
+  const head = t.U(cylX(t, 18, 4.6, -9, 3, 10.6), cylX(t, 1.6, 5.2, -9, 3, 10.6), cylX(t, 1.6, 5.2, 7.4, 3, 10.6));
+  const handle = t.U(cylY(t, 18, 1.7, 0, 0, 7.7, 16), t.sph(2.3, 0, -18, 7.7));
+  return [
+    { c: 'madera', m: block },
+    { c: 'cafe', m: t.U(head, handle) },
+    { c: 'dorado', m: t.U(cylX(t, 1.6, 5.25, -9, 3, 10.6), cylX(t, 1.6, 5.25, 7.4, 3, 10.6)) },
+  ];
+}
+
+function column(g: G): ObjLayer[] {
+  const t = h3(g);
+  const H = 56;
+  let shaft = t.cyl(H - 12, 6.5, 5.6, 0, 0, 7, 40);
+  const flutes: Manifold[] = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 2 * Math.PI) / 12;
+    flutes.push(t.hull(t.sph(0.9, 6.6 * Math.cos(a), 6.6 * Math.sin(a), 9, 8), t.sph(0.9, 5.7 * Math.cos(a), 5.7 * Math.sin(a), H - 7, 8)));
+  }
+  shaft = t.D(shaft, ...flutes);
+  const base = t.U(t.box(-9.5, -9.5, 0, 9.5, 9.5, 3), t.cyl(4, 8.5, 7, 0, 0, 3, 40));
+  const cap = t.U(t.cyl(3, 6, 8.5, 0, 0, H - 5, 40), t.box(-10, -10, H - 2, 10, 10, H + 1.5));
+  return [{ c: 'hueso', m: t.U(base, shaft, cap) }];
+}
+
+function barChart(g: G): ObjLayer[] {
+  const t = h3(g);
+  const k = g.k;
+  const hs = [14, 24, 34, 46];
+  const bars = hs.map((h, i) => t.box(-13 + i * 7, -4, 3, -8 + i * 7, 4, 3 + h));
+  const arrow = tube(
+    t,
+    [
+      [-12, -6, 16],
+      [-5, -6, 26],
+      [1, -6, 22],
+      [10, -6, 44],
+    ],
+    1.3,
+    12,
+  );
+  const head = t.front(
+    k.poly([
+      [13.5, 52],
+      [5.5, 46],
+      [12.5, 40],
+    ]),
+    -4.7,
+    2.6,
+  );
+  return [
+    { c: 'negro', m: t.rbox(0, 0, 0, 30, 16, 3, 3) },
+    { c: 'verde', m: t.U(bars[0], bars[2]) },
+    { c: 'verdeClaro', m: t.U(bars[1], bars[3]) },
+    { c: 'dorado', m: t.U(arrow, head) },
+  ];
+}
+
+function coins(g: G): ObjLayer[] {
+  const t = h3(g);
+  const stack = (x: number, y: number, n: number) =>
+    t.U(...Array.from({ length: n }, (_, i) => t.cyl(1.7, 5.6, 5.6, x + Math.sin(i * 2.1) * 0.5, y + Math.cos(i * 1.7) * 0.4, 3 + i * 1.8, 32)));
+  const big = t.I(cylY(t, 3, 10, 2, 7, 13, 48), t.box(-20, -10, 3, 20, 10, 40));
+  const sym = t.front(g.keep(g.text('$').scale(1.1)), 0, 1);
+  const sb = sym.boundingBox();
+  const symC = t.mv(sym, 2 - (sb.min[0] + sb.max[0]) / 2, 4.2, 13 - (sb.min[2] + sb.max[2]) / 2);
+  return [
+    { c: 'negro', m: t.rbox(0, 0, 0, 28, 20, 3, 4) },
+    { c: 'dorado', m: t.U(stack(-8, -4, 9), stack(7, -5, 5), stack(-9, 5, 4), big) },
+    { c: 'amarillo', m: symC },
+  ];
+}
+
+function piggy(g: G): ObjLayer[] {
+  const t = h3(g);
+  const body = t.mv(t.sc(t.sph(1, 0, 0, 0, 40), 12, 8.5, 9.5), 0, 0, 14);
+  const snout = t.U(cylX(t, 4, 3.6, -14.5, 0, 14), t.sph(3.2, -11, 0, 14));
+  const legs = [-6, 6].flatMap((x) => [-4, 4].map((y) => t.cyl(8, 2.4, 2.2, x, y, 2, 16)));
+  const ears = [-3, 3].map((y) => t.mv(t.rot(t.cyl(4, 2.6, 0.3, 0, 0, 0, 12), 0, -25, 0), -7, y, 21));
+  const tail = tube(
+    t,
+    [
+      [11.5, 0, 15],
+      [13.5, 1.5, 17],
+      [14, -1, 18.5],
+    ],
+    0.8,
+    10,
+  );
+  const slot = t.box(-0.6, -3.5, 22.5, 0.6, 3.5, 26);
+  const nose = t.U(t.sph(0.7, -14.7, -1.2, 14.5, 10), t.sph(0.7, -14.7, 1.2, 14.5, 10));
+  const eyes = t.U(t.sph(0.9, -9.5, -4.4, 17.5, 10), t.sph(0.9, -9.5, 4.4, 17.5, 10));
+  const coin = t.I(cylX(t, 1.2, 4.2, -0.6, 0, 24.5), t.box(-2, -6, 22, 2, 6, 40));
+  return [
+    { c: 'rosa', m: t.D(t.U(t.rbox(0, 0, 0, 22, 14, 2.5, 3), body, snout, ...legs, ...ears, tail), slot) },
+    { c: 'negro', m: t.U(nose, eyes) },
+    { c: 'dorado', m: coin },
+  ];
+}
+
+function brain(g: G): ObjLayer[] {
+  const t = h3(g);
+  const lobes: Manifold[] = [];
+  for (const side of [-1, 1]) {
+    lobes.push(t.mv(t.sc(t.sph(1, 0, 0, 0, 24), 6.2, 11, 8.5), side * 6, 0, 24));
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      for (const zf of [0.2, 0.75]) {
+        const y = 10 * Math.cos(a) * (1 - zf * 0.35);
+        const z = 24 + 7.5 * Math.sin(a) * (zf < 0.5 ? 1 : 0.6) + (zf > 0.5 ? 3 : 0);
+        if (z < 18) continue;
+        lobes.push(t.sph(3.2, side * (3.5 + 4 * (1 - zf * 0.5)), y, z, 12));
+      }
+    }
+  }
+  const cere = t.mv(t.sc(t.sph(1, 0, 0, 0, 20), 7, 4.5, 3.6), 0, 7, 16.5);
+  const stem = t.cyl(8, 3, 2.4, 0, 3, 4, 16);
+  // Girado 90° para que se vea de perfil (de frente parecía un par de pulmones).
+  return [
+    { c: 'lila', m: t.rbox(0, 0, 0, 20, 12, 4, 4) },
+    { c: 'rosa', m: t.rot(t.U(t.mv(t.U(...lobes, cere), 0, 0, -7), stem), 0, 0, 90) },
+  ];
+}
+
+function couch(g: G): ObjLayer[] {
+  const t = h3(g);
+  const seat = t.rbox(1, 0, 3, 24, 11, 5, 2);
+  const back = t.hull(t.rbox(-10.5, 0, 3, 3, 11, 1, 1), t.rbox(-11.5, 0, 17, 3, 11, 1, 1));
+  const roll = cylY(t, 12, 3.2, -10, 6, 17.5, 24);
+  const legs = [-10, 12].flatMap((x) => [-4, 4].map((y) => t.cyl(3, 1, 0.8, x, y, 0, 10)));
+  const pillow = t.mv(t.sc(t.sph(1, 0, 0, 0, 24), 3, 4.5, 2), -6.5, 0, 9.5);
+  return [
+    { c: 'dorado', m: t.U(t.rbox(1, 0, 0, 26, 11, 1, 1), ...legs) },
+    { c: 'terracota', m: t.U(seat, back, roll) },
+    { c: 'hueso', m: pillow },
+  ];
+}
+
+function pottedPlant(g: G): ObjLayer[] {
+  const t = h3(g);
+  const pot = t.U(t.cyl(13, 6.5, 8.5, 0, 0, 0, 40), t.cyl(3, 9.3, 9.3, 0, 0, 12, 40));
+  const soil = t.cyl(1, 8.2, 8.2, 0, 0, 14.4, 40);
+  const leaves: Manifold[] = [];
+  const stems: Manifold[] = [];
+  const L: [number, number, number][] = [
+    [0, 0, 34],
+    [60, 25, 28],
+    [140, 30, 26],
+    [215, 28, 30],
+    [290, 26, 24],
+    [100, 12, 40],
+  ];
+  for (const [az, tilt, len] of L) {
+    const a = (az * Math.PI) / 180;
+    const tl = (tilt * Math.PI) / 180;
+    const ex = Math.sin(tl) * Math.cos(a) * len,
+      ey = Math.sin(tl) * Math.sin(a) * len,
+      ez = 15 + Math.cos(tl) * len;
+    stems.push(
+      tube(
+        t,
+        [
+          [0, 0, 15],
+          [ex * 0.5, ey * 0.5, 15 + (ez - 15) * 0.5],
+        ],
+        0.8,
+        8,
+      ),
+    );
+    leaves.push(
+      t.mv(t.rot(t.rot(t.sc(t.sph(1, 0, 0, 0, 16), 3.2, 1.4, len * 0.33), tilt, 0, 0), 0, 0, az + 90), ex * 0.7, ey * 0.7, 15 + (ez - 15) * 0.7),
+    );
+  }
+  return [
+    { c: 'terracota', m: pot },
+    { c: 'cafe', m: soil },
+    { c: 'verde', m: t.U(...stems, ...leaves) },
+  ];
+}
+
+function dog(g: G): ObjLayer[] {
+  const t = h3(g);
+  const body = t.hull(t.sph(7, 0, 2, 11, 24), t.sph(6, 0, 3, 5, 24));
+  const neck = t.hull(t.sph(4.5, 0, 0, 16, 16), t.sph(4, 0, -2, 21, 16));
+  const head = t.sph(6.5, 0, -2, 25, 32);
+  const snout = t.mv(t.sc(t.sph(1, 0, 0, 0, 24), 3.6, 3.6, 3), 0, -7.5, 23);
+  const legs = [-3.4, 3.4].map((x) => t.U(t.cyl(10, 1.9, 1.9, x, -4, 3, 16), t.mv(t.sc(t.sph(1, 0, 0, 0, 12), 2.2, 3, 1.4), x, -5, 3.6)));
+  const ears = [-1, 1].map((s) => t.mv(t.rot(t.sc(t.sph(1, 0, 0, 0, 16), 2, 1.6, 5), 0, s * 18, 0), s * 6.2, -1, 25));
+  const tail = tube(
+    t,
+    [
+      [0, 8.5, 6],
+      [0, 11, 10],
+      [0, 11.5, 14],
+    ],
+    1.2,
+    10,
+  );
+  const nose = t.sph(1.4, 0, -10.6, 24, 12);
+  const eyes = t.U(t.sph(1, -2.5, -7.6, 27.5, 10), t.sph(1, 2.5, -7.6, 27.5, 10));
+  const collar = t.I(t.sc(neck, 1.12, 1.12, 1), t.box(-10, -10, 17, 10, 10, 18.6));
+  return [
+    { c: 'madera', m: t.U(t.rbox(0, 1, 0, 20, 22, 3, 4), body, neck, head, snout, ...legs, tail) },
+    { c: 'cafe', m: t.U(...ears) },
+    { c: 'negro', m: t.U(nose, eyes) },
+    { c: 'rojo', m: collar },
+  ];
+}
+
+function cat(g: G): ObjLayer[] {
+  const t = h3(g);
+  const body = t.hull(t.sph(6.5, 0, 2, 10, 24), t.sph(5.5, 0, 2.5, 4.5, 24), t.sph(4, 0, 0, 16, 20));
+  const head = t.mv(t.sc(t.sph(1, 0, 0, 0, 32), 6.2, 5.6, 5.2), 0, -1, 22);
+  const ears = [-1, 1].map((s) => t.mv(t.rot(t.cyl(5, 2.6, 0.3, 0, 0, 0, 12), 0, s * 18, 0), s * 3.6, -1, 25.5));
+  const legs = [-2.6, 2.6].map((x) => t.cyl(9, 1.7, 1.7, x, -3.5, 3, 14));
+  const tail = tube(
+    t,
+    [
+      [3, 7.5, 4],
+      [8, 4, 4],
+      [9, -3, 4.5],
+      [6, -7, 5],
+    ],
+    1.4,
+    12,
+  );
+  const eyes = t.U(t.sph(1.1, -2.2, -5.9, 23, 10), t.sph(1.1, 2.2, -5.9, 23, 10));
+  const nose = t.sph(0.8, 0, -6.2, 21, 10);
+  return [
+    { c: 'naranja', m: t.U(t.rbox(0, 0, 0, 22, 18, 3, 4), body, head, ...ears, ...legs, tail) },
+    { c: 'verde', m: eyes },
+    { c: 'rosa', m: nose },
+  ];
+}
+
+function chefHat(g: G): ObjLayer[] {
+  const t = h3(g);
+  const band = t.cyl(9, 8.5, 8.5, 0, 0, 0, 48);
+  const puffs: Manifold[] = [t.sph(7, 0, 0, 19, 32)];
+  for (let i = 0; i < 6; i++) {
+    const a = (i * 2 * Math.PI) / 6;
+    puffs.push(t.sph(5.6, 6.2 * Math.cos(a), 6.2 * Math.sin(a), 15.5, 24));
+  }
+  const top = t.U(t.hull(t.cyl(1, 8.5, 8.5, 0, 0, 8.5, 48), t.cyl(1, 10, 10, 0, 0, 12, 48)), ...puffs);
+  const pleats: Manifold[] = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 2 * Math.PI) / 12;
+    pleats.push(t.cyl(6.5, 0.7, 0.7, 8.6 * Math.cos(a), 8.6 * Math.sin(a), 1.5, 8));
+  }
+  return [
+    { c: 'blanco', m: t.U(band, top) },
+    { c: 'gris', m: t.U(...pleats) },
+  ];
+}
+
+function cookPot(g: G): ObjLayer[] {
+  const t = h3(g);
+  const pot = t.U(t.cyl(13, 10, 10, 0, 0, 0, 48), t.cyl(1.2, 10.8, 10.8, 0, 0, 12, 48));
+  const handles = t.U(t.rbox(-12, 0, 8.5, 4, 3, 2, 1), t.rbox(12, 0, 8.5, 4, 3, 2, 1));
+  const lid = t.U(t.cyl(3, 10.6, 7, 0, 0, 13.2, 48), t.cyl(2.5, 2, 2.6, 0, 0, 16.2, 20));
+  const steam = [-5, 0, 5].map((x, i) => {
+    const pts: [number, number, number][] = [];
+    for (let j = 0; j <= 8; j++) pts.push([x + Math.sin(j * 0.9 + i) * 1.6, 0, 18 + j * 2.6]);
+    return tube(t, pts, 1, 10);
+  });
+  return [
+    { c: 'plata', m: t.U(pot, lid) },
+    { c: 'negro', m: t.U(handles, t.cyl(2.5, 2, 2.6, 0, 0, 16.2, 20)) },
+    { c: 'blanco', m: t.U(...steam) },
+  ];
+}
+
+function whisk(g: G): ObjLayer[] {
+  const t = h3(g);
+  const handle = t.U(t.cyl(16, 3, 2.4, 0, 0, 3, 24), t.cyl(2, 2.6, 2.6, 0, 0, 19, 24));
+  const loops: Manifold[] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 4;
+    const pts: [number, number, number][] = [];
+    for (let j = 0; j <= 16; j++) {
+      const u = (j / 16) * Math.PI;
+      // Angosto junto al mango y ancho arriba, para que los alambres no queden acostados al imprimir.
+      const r = 11 * Math.sin(u) * (u / Math.PI) ** 0.6;
+      const z = 21 + 30 * (u / Math.PI);
+      pts.push([r * Math.cos(a), r * Math.sin(a), z]);
+    }
+    const back = pts.map(([x, y, z]) => [-x, -y, z] as [number, number, number]).reverse();
+    loops.push(tube(t, [...pts, ...back.slice(1)], 0.75, 8));
+  }
+  return [
+    { c: 'negro', m: t.U(t.rbox(0, 0, 0, 14, 14, 3, 4), handle) },
+    { c: 'plata', m: t.U(...loops) },
+  ];
+}
+
+function dslr(g: G): ObjLayer[] {
+  const t = h3(g);
+  const k = g.k;
+  const body = t.rbox(0, 1, 3, 26, 10, 15, 2.5);
+  const prism = t.hull(t.box(-5, -2.5, 17.9, 5, 4.5, 18), t.box(-3, -1.5, 22, 3, 3.5, 23));
+  const grip = t.rbox(10.5, -1.2, 3, 5, 7, 15, 2);
+  const lens = t.U(cylY(t, 9, 6.5, 0, -3.9, 9.6, 40), cylY(t, 2, 7, 0, -9, 9.6, 40));
+  const ring = cylY(t, 2.4, 6.8, 0, -6, 9.6, 40);
+  const glass = cylY(t, 0.6, 5, 0, -12.9, 9.6, 40);
+  const btn = t.cyl(1.4, 1.6, 1.6, 9.5, 1, 18, 16);
+  const flash = t.front(k.rect(-2.5, 19.5, 5, 2.2), -2.4, 0.4);
+  return [
+    { c: 'gris', m: t.rbox(0, -2, 0, 28, 24, 3, 3) },
+    { c: 'negro', m: t.U(body, prism, grip, lens) },
+    { c: 'plata', m: t.U(ring, btn, flash) },
+    { c: 'azulMarino', m: glass },
+  ];
+}
+
+function tripod(g: G): ObjLayer[] {
+  const t = h3(g);
+  const legs: Manifold[] = [];
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI) / 3 + Math.PI / 2;
+    legs.push(
+      tube(
+        t,
+        [
+          [0, 0, 38],
+          [11 * Math.cos(a), 11 * Math.sin(a), 3.6],
+        ],
+        1.1,
+        10,
+      ),
+    );
+  }
+  const col = t.U(t.cyl(10, 1.5, 1.5, 0, 0, 30, 12), t.cyl(2, 3, 3, 0, 0, 38, 16));
+  const cam = t.rbox(0, 0, 40, 14, 7, 9, 1.5);
+  const lens = cylY(t, 5, 3.2, 0, -3.4, 44.5, 24);
+  const glass = cylY(t, 0.5, 2.4, 0, -8.3, 44.5, 24);
+  return [
+    { c: 'gris', m: t.cyl(3, 13.5, 13.5, 0, 0, 0, 48) },
+    { c: 'negro', m: t.U(...legs, col, cam, lens) },
+    { c: 'celeste', m: glass },
+  ];
+}
+
+function filmRoll(g: G): ObjLayer[] {
+  const t = h3(g);
+  const can = t.U(t.cyl(15, 6.5, 6.5, -6, 3, 3, 40), t.cyl(2, 4, 4, -6, 3, 18, 24));
+  const caps = t.U(t.cyl(1.2, 6.9, 6.9, -6, 3, 3, 40), t.cyl(1.2, 6.9, 6.9, -6, 3, 16.8, 40));
+  const segs: Manifold[] = [];
+  const holes: Manifold[] = [];
+  let prev: Manifold | null = null;
+  for (let i = 0; i <= 14; i++) {
+    const a = -Math.PI / 2 + i * 0.16;
+    const x = -6 + Math.cos(a) * (6.5 + i * 0.75) + i * 0.6;
+    const y = 3 + Math.sin(a) * (6.5 + i * 0.75);
+    const cur = t.box(x - 0.6, y - 0.6, 3, x + 0.6, y + 0.6, 15);
+    if (prev) segs.push(t.hull(prev, cur));
+    if (i % 2 === 0 && i > 1) {
+      holes.push(t.box(x - 1, y - 1, 3.8, x + 1, y + 1, 5));
+      holes.push(t.box(x - 1, y - 1, 13, x + 1, y + 1, 14.2));
+    }
+    prev = cur;
+  }
+  return [
+    { c: 'gris', m: t.rbox(0, 0, 0, 26, 22, 3, 4) },
+    { c: 'negro', m: can },
+    { c: 'plata', m: caps },
+    { c: 'cafe', m: t.D(t.U(...segs), ...holes) },
+  ];
+}
+
 export type FlatObj = { outline: CrossSection; layers: { c: ColorKey; cs: CrossSection; z?: number; h?: number }[]; body: ColorKey };
 
 export function flatObject(id: string, k: Kit, keep: G['keep'], size: number): FlatObj {
@@ -1441,6 +1874,23 @@ export const OBJECTS: ObjectDef[] = [
   { id: 'maniqui', label: 'Maniquí', type: 'peg', build: dressForm },
   { id: 'gancho', label: 'Gancho de ropa', type: 'peg', build: hanger },
   { id: 'bolso', label: 'Bolso', type: 'peg', build: handbag },
+  { id: 'balanza3d', label: 'Balanza de la justicia', type: 'peg', build: scale3d },
+  { id: 'mazo', label: 'Mazo de juez', type: 'peg', build: gavel },
+  { id: 'columna', label: 'Columna griega', type: 'peg', build: column },
+  { id: 'grafica3d', label: 'Gráfica que sube', type: 'peg', build: barChart },
+  { id: 'monedas', label: 'Monedas', type: 'peg', build: coins },
+  { id: 'alcancia', label: 'Alcancía de cochinito', type: 'peg', build: piggy },
+  { id: 'cerebro', label: 'Cerebro', type: 'peg', build: brain },
+  { id: 'divan', label: 'Diván', type: 'peg', build: couch },
+  { id: 'planta', label: 'Planta en maceta', type: 'peg', build: pottedPlant },
+  { id: 'perro', label: 'Perrito', type: 'peg', build: dog },
+  { id: 'gato', label: 'Gatito', type: 'peg', build: cat },
+  { id: 'gorro-chef', label: 'Gorro de chef', type: 'peg', build: chefHat },
+  { id: 'olla', label: 'Olla con vapor', type: 'peg', build: cookPot },
+  { id: 'batidor', label: 'Batidor', type: 'peg', build: whisk },
+  { id: 'reflex', label: 'Cámara réflex', type: 'peg', build: dslr },
+  { id: 'tripie', label: 'Tripié con cámara', type: 'peg', build: tripod },
+  { id: 'rollo', label: 'Rollo de película', type: 'peg', build: filmRoll },
   { id: 'porta-celular', label: 'Porta celular', type: 'phone', build: () => [] },
 ];
 

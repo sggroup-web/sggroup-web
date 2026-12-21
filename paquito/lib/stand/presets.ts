@@ -114,7 +114,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'abogado',
     finish: 'azul-dorado',
-    desk: ['libros-ley', 'dinero', 'cactus'],
+    desk: ['balanza3d', 'mazo', 'columna'],
     theme: 'templo',
     objects: ['libros-ley', 'balanza'],
     label: 'Abogado / Abogada',
@@ -127,7 +127,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'contador',
     finish: 'negro-dorado',
-    desk: ['calculadora', 'dinero', 'cactus'],
+    desk: ['grafica3d', 'monedas', 'alcancia'],
     theme: 'calculadora',
     objects: ['calculadora', 'dinero'],
     label: 'Contador / Contadora',
@@ -139,8 +139,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'psicologo',
-    finish: 'blanco-turquesa',
-    desk: ['cactus', 'libros-manzana', 'lapicero'],
+    finish: 'menta-dorado',
+    desk: ['cerebro', 'divan', 'planta'],
     theme: 'nube',
     objects: ['cactus', 'corazon'],
     label: 'Psicólogo / Psicóloga',
@@ -166,7 +166,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'veterinario',
     finish: 'blanco-turquesa',
-    desk: ['plato', 'cactus', 'regalos'],
+    desk: ['perro', 'gato', 'plato'],
     theme: 'hueso',
     objects: ['plato', 'corazon'],
     label: 'Veterinario / Veterinaria',
@@ -179,7 +179,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'chef',
     finish: 'negro-naranja',
-    desk: ['sarten', 'cupcake', 'plato'],
+    desk: ['gorro-chef', 'olla', 'batidor'],
     theme: 'tabla',
     objects: ['cupcake', 'sarten'],
     label: 'Chef / Repostería',
@@ -192,7 +192,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'fotografo',
     finish: 'negro-dorado',
-    desk: ['camara', 'lente', 'cactus'],
+    desk: ['reflex', 'tripie', 'rollo'],
     theme: 'camara',
     objects: ['camara', 'lente'],
     label: 'Fotógrafo / Fotógrafa',
