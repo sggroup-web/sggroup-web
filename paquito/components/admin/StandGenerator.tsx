@@ -76,6 +76,9 @@ function fromPreset(id: string, prev?: Partial<StandParams>): StandParams {
     baseW: prev?.baseW ?? 230,
     panelH: prev?.panelH ?? 125,
     clearance: prev?.clearance ?? 0.2,
+    objH: prev?.objH ?? 100,
+    deskMedal: prev?.deskMedal ?? true,
+    deskTray: prev?.deskTray ?? true,
   };
 }
 
@@ -91,8 +94,9 @@ Colores sugeridos: ${[...colors].join(', ')}.
 
 QUÉ TRAE
 - stand-completo.3mf: todas las piezas como se imprimen, listas para Bambu Studio / Orca.
-  Cada pieza es un objeto con una parte por color (el nombre de la parte dice el color).
-  Asigna a cada parte su filamento (AMS). Con un solo extrusor: imprime en un color y pinta,
+  Cada pieza es un objeto con una parte por color, y cada parte ya trae su color. Bambu Studio
+  avisa «no es de Bambu Lab»: es normal, carga la geometría y los colores. Revisa que cada
+  color quede con su filamento del AMS (1, 2, 3…). Con un solo extrusor: imprime en un color y pinta,
   o usa cambio de filamento por altura en las capas de las letras.
 - stl/: cada pieza en su carpeta, un STL por color. En Bambu Studio selecciona los STL de una
   pieza juntos y acepta «cargar como un solo objeto con varias partes».
@@ -110,7 +114,13 @@ CÓMO ARMAR
 2. Los objetos 3D tienen un hueco cuadrado abajo: van sobre los pernos de las esquinas.
 3. Debe entrar firme con presión de la mano. Si queda flojo, una gota de pegamento.
    Si no entra, vuelve a generarlo con «Holgado».
-4. Escanea el QR para comprobar que abre la página correcta.
+4. Escanea el QR para comprobar que abre la página correcta.${
+    p.style === 'escritorio' && p.socials.length
+      ? `
+5. NFC: debajo de cada círculo de redes hay un hueco por abajo de la base (26.6 mm). Pega ahí la
+   etiqueta NFC (de hasta 26 mm) contra el techo del hueco y grábala con la red que corresponda.`
+      : ''
+  }
 `;
 };
 
@@ -307,16 +317,18 @@ export function StandGenerator() {
                 </select>
               </label>
             ) : null}
-            <label>
-              {p.style === 'escritorio' ? 'Ícono del medallón' : 'Ícono'}
-              <select value={p.icon} onChange={(e) => set({ icon: e.target.value })}>
-                {Object.entries(PRO_ICON_LABELS).map(([id, l]) => (
-                  <option key={id} value={id}>
-                    {l}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {!(desk && p.deskMedal === false) && (
+              <label>
+                {p.style === 'escritorio' ? 'Ícono del medallón' : 'Ícono'}
+                <select value={p.icon} onChange={(e) => set({ icon: e.target.value })}>
+                  {Object.entries(PRO_ICON_LABELS).map(([id, l]) => (
+                    <option key={id} value={id}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {p.style !== 'escritorio' && (
               <label>
                 {p.style === 'letras' ? 'Colores (según el tema)' : 'Forma del letrero'}
@@ -333,6 +345,13 @@ export function StandGenerator() {
 
           <fieldset>
             <legend>3. Objetos 3D</legend>
+            {desk && p.objects.length > 0 && (
+              <label>
+                Altura de todos los objetos: <strong>{p.objH ?? 100}%</strong>
+                <input type="range" min={50} max={160} step={5} value={p.objH ?? 100} onChange={(e) => set({ objH: Number(e.target.value) })} />
+                <small>100% = el tamaño que mejor cabe. Con menos objetos, cada uno sale más grande solo.</small>
+              </label>
+            )}
             {p.objects.map((o, i) => (
               <div key={i} className="stand__obj">
                 <div className="stand__row">
@@ -360,6 +379,12 @@ export function StandGenerator() {
                   )}
                 </div>
                 <div className="stand__move">
+                  {desk && (
+                    <label>
+                      Altura de este objeto <strong>{o.h ?? 100}%</strong>
+                      <input type="range" min={50} max={160} step={5} value={o.h ?? 100} onChange={(e) => setObj(i, { h: Number(e.target.value) })} />
+                    </label>
+                  )}
                   {!desk && (
                     <>
                       <span>Mover</span>
@@ -387,14 +412,28 @@ export function StandGenerator() {
                 </div>
               </div>
             ))}
-            {p.objects.length < (desk ? 3 : 4) && (
+            {p.objects.length < (desk ? 5 : 4) && (
               <button
                 type="button"
                 className="btn btn--ghost btn--sm"
                 onClick={() =>
                   setP((x) => {
-                    const free = SLOTS.find((sl) => !x.objects.some((o) => o.slot === sl.id));
-                    return free ? { ...x, objects: [...x.objects, { id: OBJECTS[0].id, slot: free.id, dx: 0, dy: 0 }] } : x;
+                    const free = desk ? SLOTS[2] : SLOTS.find((sl) => !x.objects.some((o) => o.slot === sl.id));
+                    return free
+                      ? {
+                          ...x,
+                          objects: [
+                            ...x.objects,
+                            {
+                              id: (desk ? (OBJECTS.find((ob) => ob.type === 'peg') ?? OBJECTS[0]) : OBJECTS[0]).id,
+                              slot: free.id,
+                              dx: 0,
+                              dy: 0,
+                              h: 100,
+                            },
+                          ],
+                        }
+                      : x;
                   })
                 }
               >
@@ -403,7 +442,8 @@ export function StandGenerator() {
             )}
             {desk ? (
               <small className="stand__hint">
-                Hasta 3 objetos 3D en la parte de atrás. Cada uno se imprime aparte y se encaja en su hueco con perno.
+                De 1 a 5 objetos 3D en la parte de atrás: el tamaño se ajusta solo según cuántos pongas y el ancho de la base. Cada uno se imprime
+                aparte y se encaja en su hueco con perno.
               </small>
             ) : (
               <small className="stand__hint">
@@ -590,6 +630,18 @@ export function StandGenerator() {
                   Con esta base va de {range.min} a {range.max} mm, para que no quede ni muy bajito ni muy alto y delgado.
                 </small>
               </label>
+            )}
+            {desk && (
+              <>
+                <label className="stand__check">
+                  <input type="checkbox" checked={p.deskMedal !== false} onChange={(e) => set({ deskMedal: e.target.checked })} /> Llevar medallón
+                </label>
+                <label className="stand__check">
+                  <input type="checkbox" checked={p.deskTray !== false} onChange={(e) => set({ deskTray: e.target.checked })} /> Llevar canaleta para
+                  plumas
+                </label>
+                <small className="stand__hint">Si quitas una parte, lo demás se reacomoda solo para aprovechar el espacio.</small>
+              </>
             )}
             {result && (
               <p className="stand__dims">

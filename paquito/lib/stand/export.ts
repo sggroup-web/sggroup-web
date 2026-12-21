@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import type { MeshData, Part } from './geometry';
-import { COLOR_NAMES } from './palette';
+import { COLOR_NAMES, PALETTE, type ColorKey } from './palette';
 
 /** STL binario (lo abre cualquier laminador). */
 export function toStl(mesh: MeshData, name = 'pieza'): Uint8Array {
@@ -51,13 +51,14 @@ function bounds(m: MeshData) {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-function meshXml(id: number, name: string, m: MeshData, dx: number, dy: number, dz = 0) {
+function meshXml(id: number, name: string, m: MeshData, dx: number, dy: number, dz = 0, col?: { pid: number; i: number }) {
   const v: string[] = [];
   for (let i = 0; i < m.pos.length; i += 3)
     v.push(`<vertex x="${(m.pos[i] + dx).toFixed(4)}" y="${(m.pos[i + 1] + dy).toFixed(4)}" z="${(m.pos[i + 2] + dz).toFixed(4)}"/>`);
   const t: string[] = [];
-  for (let i = 0; i < m.idx.length; i += 3) t.push(`<triangle v1="${m.idx[i]}" v2="${m.idx[i + 1]}" v3="${m.idx[i + 2]}"/>`);
-  return `<object id="${id}" name="${esc(name)}" type="model"><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`;
+  for (let i = 0; i < m.idx.length; i += 3)
+    t.push(`<triangle v1="${m.idx[i]}" v2="${m.idx[i + 1]}" v3="${m.idx[i + 2]}"${col ? ` pid="${col.pid}" p1="${col.i}"` : ''}/>`);
+  return `<object id="${id}" name="${esc(name)}" type="model"${col ? ` pid="${col.pid}" pindex="${col.i}"` : ''}><mesh><vertices>${v.join('')}</vertices><triangles>${t.join('')}</triangles></mesh></object>`;
 }
 
 /**
@@ -67,7 +68,11 @@ function meshXml(id: number, name: string, m: MeshData, dx: number, dy: number, 
 export function to3mf(parts: Part[], bed = 256): Uint8Array {
   const objs: string[] = [];
   const items: string[] = [];
-  let id = 1;
+  // Colores estándar del 3MF (grupo de colores): Bambu Studio y Orca los leen y los asignan a un filamento.
+  const used: ColorKey[] = [];
+  for (const p of parts) for (const l of p.layers) if (!used.includes(l.color)) used.push(l.color);
+  const CG = 1;
+  let id = 2;
   let x = 6,
     y = 6,
     rowH = 0;
@@ -98,7 +103,7 @@ export function to3mf(parts: Part[], bed = 256): Uint8Array {
     const comps: string[] = [];
     for (const l of p.layers) {
       const lid = id++;
-      objs.push(meshXml(lid, `${p.label} - ${COLOR_NAMES[l.color]}`, l.mesh, dx, dy, -bb.min[2]));
+      objs.push(meshXml(lid, `${p.label} - ${COLOR_NAMES[l.color]}`, l.mesh, dx, dy, -bb.min[2], { pid: CG, i: used.indexOf(l.color) }));
       comps.push(`<component objectid="${lid}"/>`);
     }
     const objId = id++;
@@ -108,7 +113,7 @@ export function to3mf(parts: Part[], bed = 256): Uint8Array {
     rowH = Math.max(rowH, h);
   }
   const model = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="es-MX" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><metadata name="Title">Stand Paquito life 3D</metadata><metadata name="Designer">Paquito life 3D</metadata><resources>${objs.join('')}</resources><build>${items.join('')}</build></model>`;
+<model unit="millimeter" xml:lang="es-MX" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02"><metadata name="Title">Stand Paquito life 3D</metadata><metadata name="Designer">Paquito life 3D</metadata><resources><m:colorgroup id="${CG}">${used.map((c) => `<m:color color="${PALETTE[c].toUpperCase()}FF"/>`).join('')}</m:colorgroup>${objs.join('')}</resources><build>${items.join('')}</build></model>`;
   return zipSync({
     '[Content_Types].xml': strToU8(
       '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',

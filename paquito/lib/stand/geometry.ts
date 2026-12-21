@@ -47,10 +47,16 @@ export type StandParams = {
   /** Redes acostadas sobre la base (en relieve) en lugar de círculos parados. */
   socialsFlat: boolean;
   objects: ObjPlace[];
+  /** Organizador: altura general de los objetos en % (100 = automática). */
+  objH?: number;
+  /** Organizador: llevar medallón y canaleta para plumas (si se quitan, lo demás se reacomoda). */
+  deskMedal?: boolean;
+  deskTray?: boolean;
 };
 
 export type ObjSlot = 'frente-izq' | 'frente-der' | 'atras-izq' | 'atras-der';
-export type ObjPlace = { id: string; slot: ObjSlot; dx: number; dy: number };
+/** h = altura de ese objeto en % (solo organizador; 100 = igual que los demás). */
+export type ObjPlace = { id: string; slot: ObjSlot; dx: number; dy: number; h?: number };
 
 export type MeshData = { pos: Float32Array; idx: Uint32Array };
 export type Layer = { color: ColorKey; mesh: MeshData };
@@ -1108,11 +1114,24 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   const st = r1(clamp(W * 0.04, 7, 10)); // escalón de la plataforma
   const m = r1(Math.max(6, W * 0.028));
   const cl = clamp(p.clearance, 0.05, 0.5);
-  const D = r1(clamp(W * 0.44, 80, 115));
-  const Lf = r1(D * 0.44);
+  const lt = r1(clamp(W * 0.028, 5, 7));
+  // Redes: círculos grandes con hueco por abajo para una etiqueta NFC de 26 mm (mínimo).
+  const NFC = 26.6;
+  const dsN = 30;
+  const nS = p.socials.length;
+  // El escalón de enfrente crece para que quepan los círculos con NFC y, atrás, el nombre.
+  const Lf = r1(Math.max(clamp(W * 0.44, 80, 115) * 0.44, nS ? 5 + dsN + 3 + lt + 2.5 : 0));
+  const D0 = r1(Math.max(clamp(W * 0.44, 80, 115), Lf / 0.44));
   const zP = tb + st;
-  const R = r1(clamp(W * 0.3, 56, 80));
+  const hasMedal = p.deskMedal !== false;
+  const hasTray = p.deskTray !== false;
+  // La zona de la derecha solo mide lo que necesita lo que lleva; sin nada, los objetos y el nombre usan todo el ancho.
+  const R = hasMedal || p.qr ? r1(clamp(W * 0.3, 56, 80)) : hasTray ? r1(clamp(W * 0.17, 34, 46)) : 0;
   const xR0 = W / 2 - R;
+  if (!hasMedal) warnings.push('Sin medallón: reacomodé lo demás.');
+  if (!hasTray) warnings.push('Sin canaleta para plumas: reacomodé lo demás.');
+  // Los objetos más grandes pueden pedir una plataforma más profunda.
+  let D = D0;
   const parts: Part[] = [];
   const cuts: Manifold[] = [];
   const adds: Manifold[] = [];
@@ -1124,7 +1143,75 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
     cuts.push(boxM(c, x - tw / 2 - cl - 0.5, y - t / 2 - cl - 0.5, z1 - 0.5, x + tw / 2 + cl + 0.5, y + t / 2 + cl + 0.5, z1 + 1));
   };
 
-  // ── Cuerpo: escalón de enfrente + plataforma con chaflán ──
+  // ── Objetos 3D en la plataforma ──
+  const MAXO = 5;
+  const picked = p.objects
+    .map((o) => ({ o, d: OBJECTS.find((d) => d.id === o.id) }))
+    .filter((x): x is { o: ObjPlace; d: NonNullable<typeof x.d> } => !!x.d && x.d.type === 'peg')
+    .slice(0, MAXO);
+  if (p.objects.length > picked.length)
+    warnings.push(`En el organizador van hasta ${MAXO} objetos 3D (los planos y el porta celular no se usan aquí).`);
+  const g: G = { w, k, keep, text: (s) => textShape(c, s) };
+  const zoneX0 = -W / 2 + m,
+    zoneX1 = R ? xR0 - m * 0.4 : W / 2 - m;
+  const gap = Math.max(4, W * 0.02);
+  const gH = clamp((p.objH ?? 100) / 100, 0.5, 1.6);
+  const built = picked.map(({ o, d }) => {
+    const layers = d.build(g);
+    const bb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const l of layers) {
+      const b = l.m.boundingBox();
+      for (let a = 0; a < 3; a++) {
+        bb.min[a] = Math.min(bb.min[a], b.min[a]);
+        bb.max[a] = Math.max(bb.max[a], b.max[a]);
+      }
+    }
+    const f = clamp((o.h ?? 100) / 100, 0.5, 1.6);
+    return { d, layers, bb, f, bw: bb.max[0] - bb.min[0], bd: bb.max[1] - bb.min[1] };
+  });
+  let objTop = 0;
+  if (built.length) {
+    const n = built.length;
+    const zoneW = zoneX1 - zoneX0;
+    // Altura buscada: con menos objetos cada uno puede ser más grande.
+    const hTarget = W * (n === 1 ? 0.62 : n === 2 ? 0.58 : 0.55) * gH;
+    const hMax = Math.max(...built.map((b) => b.bb.max[2]));
+    const DMax = r1(clamp(W * 0.62, 110, 150));
+    const depthRoom = DMax - Lf - st - m - 2;
+    const byH = Math.min(hTarget / hMax, 3.6 * gH);
+    const byW = (zoneW - (n - 1) * gap) / built.reduce((a, b) => a + b.bw * b.f, 0);
+    const byD = depthRoom / Math.max(...built.map((b) => b.bd * b.f));
+    const os = Math.min(byH, byW, byD);
+    const grew = gH > 1 || built.some((b) => b.f > 1);
+    if (grew && os < byH * 0.97)
+      warnings.push(
+        `Los objetos no caben más altos con esta base (${byW < byD ? 'falta ancho' : 'falta fondo'}): agranda la base o quita un objeto.`,
+      );
+    const needD = Lf + st + m + 2 + Math.max(...built.map((b) => b.bd * b.f * os));
+    D = r1(Math.max(D0, Math.min(DMax, needD)));
+    const widths = built.map((b) => b.bw * b.f * os);
+    const free = zoneW - widths.reduce((a, b) => a + b, 0);
+    const sp = free / (n + 1);
+    const yc = Lf + st + (D - Lf - st) / 2;
+    const recess = 1.2;
+    let x = zoneX0 + sp;
+    built.forEach((b, i) => {
+      const sc = os * b.f;
+      const xc = x + widths[i] / 2;
+      x += widths[i] + sp;
+      const ox = xc - ((b.bb.min[0] + b.bb.max[0]) / 2) * sc;
+      const oy = yc - ((b.bb.min[1] + b.bb.max[1]) / 2) * sc;
+      // Hueco poco profundo con la forma de la base del objeto: se ve encajado y no se mueve.
+      const all = keep(w.Manifold.union(b.layers.map((l) => l.m)));
+      const foot = keep(keep(keep(all.slice(0.3)).scale([sc, sc])).offset(0.4 + cl, 'Round', 2, 32));
+      if (!foot.isEmpty()) cuts.push(keep(keep(foot.extrude(recess + 1)).translate([ox, oy, zP - recess])));
+      parts.push(pegObjectPart(c, { id: b.d.id, label: b.d.label, tilt: b.d.printTiltX ?? 0, layers: b.layers }, sc, ox, oy, zP - recess, cl, i + 1));
+      pegs.push([ox, oy, zP - recess]);
+      objTop = Math.max(objTop, zP + b.bb.max[2] * sc);
+    });
+  }
+
+  // ── Cuerpo: escalón de enfrente + plataforma con chaflán (ya con el fondo final) ──
   const outline = k.rrect(-W / 2, 0, W, D, Math.min(6, D * 0.08));
   const slab = keep(outline.extrude(tb));
   // Chaflán en la orilla de enfrente (se ve mejor y no necesita soportes).
@@ -1155,64 +1242,12 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   adds.push(slab, plat);
   cuts.push(frontCh);
 
-  // ── Objetos 3D en la plataforma ──
-  const defs = p.objects
-    .map((o) => OBJECTS.find((d) => d.id === o.id))
-    .filter((d): d is NonNullable<typeof d> => !!d && d.type === 'peg')
-    .slice(0, 3);
-  if (p.objects.length > defs.length) warnings.push('En el organizador van hasta 3 objetos 3D (los planos y el porta celular no se usan aquí).');
-  const g: G = { w, k, keep, text: (s) => textShape(c, s) };
-  const zoneX0 = -W / 2 + m,
-    zoneX1 = xR0 - m * 0.4;
-  const gap = Math.max(4, W * 0.02);
-  const built = defs.map((d) => {
-    const layers = d.build(g);
-    const bb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-    for (const l of layers) {
-      const b = l.m.boundingBox();
-      for (let a = 0; a < 3; a++) {
-        bb.min[a] = Math.min(bb.min[a], b.min[a]);
-        bb.max[a] = Math.max(bb.max[a], b.max[a]);
-      }
-    }
-    return { d, layers, bb };
-  });
-  let objTop = 0;
-  if (built.length) {
-    const n = built.length;
-    const slotW = (zoneX1 - zoneX0 - (n - 1) * gap) / n;
-    const platD = D - Lf - st - m;
-    // Alto máximo de los objetos ≈ 0.55 × el ancho de la base, para que se vea proporcionado.
-    const hMax = Math.max(...built.map((b) => b.bb.max[2]));
-    const os = Math.min(
-      2.4,
-      (W * 0.55) / hMax,
-      ...built.map((b) => slotW / (b.bb.max[0] - b.bb.min[0])),
-      ...built.map((b) => platD / (b.bb.max[1] - b.bb.min[1])),
-    );
-    const yc = Lf + st + (D - Lf - st) / 2;
-    const recess = 1.2;
-    built.forEach((b, i) => {
-      const xc = zoneX0 + slotW / 2 + i * (slotW + gap);
-      const ox = xc - ((b.bb.min[0] + b.bb.max[0]) / 2) * os;
-      const oy = yc - ((b.bb.min[1] + b.bb.max[1]) / 2) * os;
-      // Hueco poco profundo con la forma de la base del objeto: se ve encajado y no se mueve.
-      const all = keep(w.Manifold.union(b.layers.map((l) => l.m)));
-      const foot = keep(keep(keep(all.slice(0.3)).scale([os, os])).offset(0.4 + cl, 'Round', 2, 32));
-      if (!foot.isEmpty()) cuts.push(keep(keep(foot.extrude(recess + 1)).translate([ox, oy, zP - recess])));
-      parts.push(pegObjectPart(c, { id: b.d.id, label: b.d.label, tilt: b.d.printTiltX ?? 0, layers: b.layers }, os, ox, oy, zP - recess, cl, i + 1));
-      pegs.push([ox, oy, zP - recess]);
-      objTop = Math.max(objTop, zP + b.bb.max[2] * os);
-    });
-  }
-
   // ── Nombre en letras 3D paradas en el escalón ──
-  const lt = r1(clamp(W * 0.028, 5, 7));
   const title = [p.title.trim(), p.name.trim()].filter(Boolean).join(' ') || 'Nombre';
   const raw = textShape(c, title);
   const rb = raw.bounds();
   const nameX0 = -W / 2 + m,
-    nameX1 = xR0 - m;
+    nameX1 = R ? xR0 - m : W / 2 - m;
   const capH = clamp(W * 0.12, 16, 30);
   const s0 = Math.min(capH / (rb.max[1] - Math.min(0, rb.min[1])), ((nameX1 - nameX0) * 0.96) / (rb.max[0] - rb.min[0]));
   const desc = Math.max(0, -rb.min[1] * s0);
@@ -1244,39 +1279,45 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   if (rb.max[1] * s0 < 10) warnings.push('El nombre queda con letras chicas: acórtalo o haz la base más ancha.');
 
   // ── Línea de acento al frente (sube en diagonal hacia la zona de la derecha) ──
-  const accent = k.union(
-    k.line(-W / 2 + m, 3.2, xR0 - 8, 3.2, 1.8),
-    k.line(xR0 - 8, 3.2, xR0 + 2, Math.min(Lf - 4, 16), 1.8),
-    k.line(xR0 + 2, Math.min(Lf - 4, 16), W / 2 - m, Math.min(Lf - 4, 16), 1.8),
-    k.circle(xR0 - 8, 3.2, 0.9),
-    k.circle(xR0 + 2, Math.min(Lf - 4, 16), 0.9),
-  );
+  const accent = !R
+    ? k.line(-W / 2 + m, 3.2, W / 2 - m, 3.2, 1.8)
+    : k.union(
+        k.line(-W / 2 + m, 3.2, xR0 - 8, 3.2, 1.8),
+        k.line(xR0 - 8, 3.2, xR0 + 2, Math.min(Lf - 4, 16), 1.8),
+        k.line(xR0 + 2, Math.min(Lf - 4, 16), W / 2 - m, Math.min(Lf - 4, 16), 1.8),
+        k.circle(xR0 - 8, 3.2, 0.9),
+        k.circle(xR0 + 2, Math.min(Lf - 4, 16), 0.9),
+      );
   deco.push({ c: F.accent, m: keep(keep(accent.extrude(0.8)).translate([0, 0, tb - 0.01])) });
 
   // ── Subtítulo y redes en la franja de enfrente ──
-  const stripY0 = 6.5,
+  const stripY0 = 5,
     stripY1 = yL - lt / 2 - 3;
-  const nS = p.socials.length;
-  const ds = r1(clamp((stripY1 - stripY0) * 0.75, 10, 16));
+  const avail = nameX1 - nameX0;
+  // Cuántos círculos caben (cada uno lleva NFC, no se pueden achicar).
+  const nFit = Math.min(nS, Math.floor((avail + 3) / (dsN + 3)));
+  if (nFit < nS) warnings.push(`Solo caben ${nFit} círculos de redes con NFC en esta base: agrándala o quita una red.`);
+  const ds = dsN;
+  // Subtítulo en relieve en la cara de enfrente de la base (a todo lo ancho, se lee de frente).
   const sub = p.subtitle.trim();
-  let subW = 0;
-  if (sub && stripY1 - stripY0 > 6) {
-    const hs = Math.min(9, (stripY1 - stripY0) * 0.5);
-    const room = nameX1 - nameX0 - (nS ? nS * (ds + 3) + 4 : 0);
-    const f = fit(c, textShape(c, sub), nameX0, stripY0 + (stripY1 - stripY0 - hs) / 2, room, hs, 'left');
-    subW = f.w;
-    deco.push({ c: F.letters, m: keep(keep(f.cs.extrude(DETAIL_H)).translate([0, 0, tb - 0.01])) });
+  if (sub) {
+    const hs = r1(Math.min(7, (tb - ch) * 0.68));
+    const f = fit(c, textShape(c, sub), -W / 2 + m + 6, 0, W - 2 * m - 12, hs, 'center');
+    const z0 = (tb - ch - hs) / 2;
+    deco.push({ c: F.letters, m: keep(keep(keep(f.cs.extrude(0.8)).rotate([90, 0, 0])).translate([0, 0.01, z0])) });
   }
-  if (nS) {
+  if (nFit) {
     const yS = (stripY0 + stripY1) / 2;
-    let x = subW ? nameX0 + subW + 6 + ds / 2 : xL - (nS * ds + (nS - 1) * 3) / 2 + ds / 2;
-    for (const sid of p.socials) {
-      const disc = keep(keep(w.Manifold.cylinder(1.8, ds / 2, ds / 2 - 0.9, 48)).translate([x, yS, tb - 0.01]));
+    let x = xL - (nFit * ds + (nFit - 1) * 3) / 2 + ds / 2;
+    for (const sid of p.socials.slice(0, nFit)) {
+      const disc = keep(keep(w.Manifold.cylinder(1.8, ds / 2, ds / 2 - 0.9, 64)).translate([x, yS, tb - 0.01]));
       deco.push({ c: F.accent, m: disc });
       deco.push({
         c: F.top === F.accent ? 'blanco' : F.base,
         m: keep(keep(icon(c, SOCIAL_ICONS[sid], x, yS, ds * 0.56).extrude(0.8)).translate([0, 0, tb + 1.78])),
       });
+      // Hueco por abajo para la etiqueta NFC: queda 1.4 mm de plástico arriba para que el teléfono la lea.
+      cuts.push(keep(keep(w.Manifold.cylinder(tb - 1.4 + 1, NFC / 2, NFC / 2, 64)).translate([x, yS, -1])));
       x += ds + 3;
     }
   }
@@ -1285,41 +1326,43 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   const Dm = r1(clamp(W * 0.21, 38, 54));
   const tm = r1(clamp(W * 0.024, 4.5, 6));
   let rc = r1(clamp(Dm * 0.3, 10, 15));
-  const xM = xR0 + Dm / 2 - 2;
+  const xM = p.qr ? xR0 + Dm / 2 - 2 : xR0 + R / 2;
   const yM = r1(Lf + st + (D - Lf - st) * 0.5);
   // Soporte: bloque con lados inclinados; si hay QR se sube para que el medallón asome por arriba de la placa.
-  if (p.qr) {
+  if (p.qr && hasMedal) {
     const qhE = clamp(W * 0.15, 30, 40) * (1 + (p.qrLabel.trim() ? 0.22 : 0));
     rc = r1(Math.max(rc, tb + (qhE + 4.5) * Math.sin((55 * Math.PI) / 180) - zP - Dm * 0.32));
   }
-  const cw = Math.max(tm + 10, 16);
-  const cradle = prismX(
-    c,
-    [
-      [yM - cw / 2 - rc * 0.25, zP - 0.01],
-      [yM + cw / 2 + rc * 0.25, zP - 0.01],
-      [yM + cw / 2, zP + rc],
-      [yM - cw / 2, zP + rc],
-    ],
-    xM - Dm * 0.36,
-    Dm * 0.72,
-  );
-  adds.push(cradle);
   const cut0 = Dm * 0.08;
-  const medal = k.sub(k.circle(0, Dm / 2 - cut0, Dm / 2), k.rect(-Dm, -Dm, 2 * Dm, Dm));
-  const mTab = r1(Dm * 0.36);
-  const mTh = r1(Math.min(rc + st - 1.5, 16));
-  const ring = k.sub(k.offset(medal, -1.2), k.offset(medal, -Math.max(2.6, Dm * 0.06)));
-  const hasIcon = p.icon !== 'ninguno' && !!PRO_ICONS[p.icon];
-  const mLayers: FL[] = [
-    { c: F.medal, cs: k.union(medal, tab(c, mTab, mTh)), z: 0, h: tm },
-    { c: F.accent, cs: ring, z: tm, h: 1 },
-  ];
-  if (hasIcon) mLayers.push({ c: F.accent, cs: icon(c, PRO_ICONS[p.icon], 0, Dm / 2 - cut0, Dm * 0.56), z: tm, h: 1 });
-  parts.push(
-    flatPart(c, { id: 'medallon', file: '3-medallon', label: 'Medallón', kind: 'disc', layers: mLayers, place: standMatrix(xM, yM, tm, zP + rc) }),
-  );
-  slotCut(xM, yM, mTab, tm, zP + rc - mTh - 0.6, zP + rc);
+  if (hasMedal) {
+    const cw = Math.max(tm + 10, 16);
+    const cradle = prismX(
+      c,
+      [
+        [yM - cw / 2 - rc * 0.25, zP - 0.01],
+        [yM + cw / 2 + rc * 0.25, zP - 0.01],
+        [yM + cw / 2, zP + rc],
+        [yM - cw / 2, zP + rc],
+      ],
+      xM - Dm * 0.36,
+      Dm * 0.72,
+    );
+    adds.push(cradle);
+    const medal = k.sub(k.circle(0, Dm / 2 - cut0, Dm / 2), k.rect(-Dm, -Dm, 2 * Dm, Dm));
+    const mTab = r1(Dm * 0.36);
+    const mTh = r1(Math.min(rc + st - 1.5, 16));
+    const ring = k.sub(k.offset(medal, -1.2), k.offset(medal, -Math.max(2.6, Dm * 0.06)));
+    const hasIcon = p.icon !== 'ninguno' && !!PRO_ICONS[p.icon];
+    const mLayers: FL[] = [
+      { c: F.medal, cs: k.union(medal, tab(c, mTab, mTh)), z: 0, h: tm },
+      { c: F.accent, cs: ring, z: tm, h: 1 },
+    ];
+    if (hasIcon) mLayers.push({ c: F.accent, cs: icon(c, PRO_ICONS[p.icon], 0, Dm / 2 - cut0, Dm * 0.56), z: tm, h: 1 });
+    parts.push(
+      flatPart(c, { id: 'medallon', file: '3-medallon', label: 'Medallón', kind: 'disc', layers: mLayers, place: standMatrix(xM, yM, tm, zP + rc) }),
+    );
+    slotCut(xM, yM, mTab, tm, zP + rc - mTh - 0.6, zP + rc);
+  }
 
   // QR en una cuña inclinada sobre el escalón, a la derecha.
   const labelK = p.qrLabel.trim() ? 0.22 : 0;
@@ -1377,7 +1420,9 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   // Canaleta para plumas.
   const rp = 5.5;
   const yT = Math.min(yTrough1 - rp - 1, Math.max(rp + 3.5, (yTrough1 + 3) / 2));
-  if (yT - rp >= 2.5) {
+  if (!hasTray) {
+    /* sin canaleta */
+  } else if (yT - rp >= 2.5) {
     const x0 = xR0 + 4 + rp,
       x1 = W / 2 - m - rp;
     const zc = tb + rp * 0.25;
@@ -1417,7 +1462,7 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   const bbB = base.boundingBox();
   parts.unshift({ id: 'base', file: '1-base', label: 'Base', kind: 'base', layers, size: [r1(W), r1(D), r1(bbB.max[2])] });
 
-  const totalH = Math.max(objTop, zP + rc + Dm - cut0, tb + letterH, qrTop);
+  const totalH = Math.max(objTop, hasMedal ? zP + rc + Dm - cut0 : 0, tb + letterH, qrTop);
   return {
     parts,
     warnings: [...new Set(warnings.filter(Boolean))],
