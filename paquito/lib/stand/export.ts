@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import type { MeshData, Part } from './geometry';
+import type { MedalBlank, MeshData, Part } from './geometry';
 import { COLOR_NAMES, PALETTE, type ColorKey } from './palette';
 
 /** STL binario (lo abre cualquier laminador). */
@@ -137,11 +137,86 @@ export function slug(s: string) {
   );
 }
 
+/**
+ * Contorno del medallón en DXF (R12, mm) con el arco exacto: lo abren Fusion 360, SolidWorks, AutoCAD, etc.
+ * Capa MEDALLON = contorno para extruir; capa ZONA_LOGO = círculo de referencia (no se imprime).
+ */
+export function medalDxf(m: MedalBlank): Uint8Array {
+  const R = m.d / 2,
+    cy = R - m.cut;
+  const xc = Math.sqrt(R * R - cy * cy);
+  const a0 = (Math.atan2(-cy, xc) * 180) / Math.PI + 360;
+  const a1 = 180 - (a0 - 360);
+  const f = (n: number) => n.toFixed(4);
+  const out: string[] = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES'];
+  const line = (x1: number, y1: number, x2: number, y2: number) =>
+    out.push('0', 'LINE', '8', 'MEDALLON', '10', f(x1), '20', f(y1), '30', '0', '11', f(x2), '21', f(y2), '31', '0');
+  out.push('0', 'ARC', '8', 'MEDALLON', '10', '0', '20', f(cy), '30', '0', '40', f(R), '50', f(a0), '51', f(a1));
+  const w = m.tabW / 2,
+    h = m.tabH,
+    ch = m.ch;
+  const pts: [number, number][] = [
+    [-xc, 0],
+    [-w, 0],
+    [-w, -h + ch],
+    [-w + ch, -h],
+    [w - ch, -h],
+    [w, -h + ch],
+    [w, 0],
+    [xc, 0],
+  ];
+  for (let i = 0; i < pts.length - 1; i++) line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+  out.push('0', 'CIRCLE', '8', 'ZONA_LOGO', '10', '0', '20', f(cy), '30', '0', '40', f(R * 0.78));
+  out.push('0', 'ENDSEC', '0', 'EOF');
+  return strToU8(out.join('\r\n') + '\r\n');
+}
+
+export function medalReadme(m: MedalBlank) {
+  const R = m.d / 2;
+  return `MEDALLÓN EN BLANCO PARA TU LOGO - Paquito life 3D
+================================================
+
+Archivos:
+- medallon-en-blanco.stl: el medallón listo, sin logo. Ábrelo en Blender, Fusion 360,
+  SolidWorks, Tinkercad, Bambu Studio u Orca.
+- medallon-contorno.dxf: el contorno exacto (en mm) para Fusion 360, SolidWorks o AutoCAD.
+  Ábrelo como boceto y extrúyelo ${m.t} mm. El círculo de la capa ZONA_LOGO es solo
+  referencia de dónde cabe el logo; no lo extruyas.
+
+Medidas:
+- Diámetro del medallón: ${m.d} mm (círculo cortado abajo ${m.cut.toFixed(1)} mm).
+- Grosor: ${m.t} mm.
+- Pestaña de abajo: ${m.tabW} mm de ancho × ${m.tabH} mm de largo (puntas con chaflán de ${m.ch} mm).
+- Zona recomendada para el logo: círculo de ${(R * 1.56).toFixed(1)} mm de diámetro.
+
+Reglas para que siga entrando en el stand:
+1. NO cambies la pestaña ni el grosor: es la parte que entra en la ranura del soporte.
+2. El logo va en relieve sobre la cara de arriba (de 0.6 a 1.2 mm de alto) o grabado.
+   Líneas y letras de mínimo 0.6 mm de grueso para que salgan al imprimir.
+3. Exporta en STL o 3MF e imprímelo acostado, con la cara del logo hacia arriba.
+   Para dos colores: logo como parte separada y cambia el filamento en esa capa.
+`;
+}
+
+/** ZIP del medallón en blanco: STL, DXF y las instrucciones. */
+export function medalZip(m: MedalBlank): Uint8Array {
+  return zipSync(medalFiles(m), { level: 6 });
+}
+
+function medalFiles(m: MedalBlank, dir = ''): Record<string, Uint8Array> {
+  return {
+    [`${dir}medallon-en-blanco.stl`]: toStl(m.mesh, 'Medallon en blanco'),
+    [`${dir}medallon-contorno.dxf`]: medalDxf(m),
+    [`${dir}LEEME-medallon.txt`]: strToU8(medalReadme(m).replace(/\n/g, '\r\n')),
+  };
+}
+
 /** ZIP con el 3MF de todo, los STL de cada pieza (un archivo por color) y las instrucciones. */
-export function standZip(parts: Part[], readme: string): Uint8Array {
+export function standZip(parts: Part[], readme: string, medal?: MedalBlank): Uint8Array {
   const files: Record<string, Uint8Array> = {
     'stand-completo.3mf': to3mf(parts),
     'LEEME.txt': strToU8(readme.replace(/\n/g, '\r\n')),
+    ...(medal ? medalFiles(medal, 'medallon-para-tu-logo/') : {}),
   };
   for (const p of parts)
     for (const l of p.layers) files[`stl/${p.file}/${p.file}-${l.color}.stl`] = toStl(l.mesh, `${p.label} ${COLOR_NAMES[l.color]}`);

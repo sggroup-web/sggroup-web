@@ -89,7 +89,12 @@ export type StandResult = {
     maxPanelH: number;
     totalH: number;
   };
+  /** Organizador: medallón liso (sin ícono) para que el cliente ponga su logo en su programa de 3D. */
+  medalBlank?: MedalBlank;
 };
+
+/** Medidas del medallón en blanco (mm). Contorno: círculo de diámetro d cortado abajo (cut) + pestaña. */
+export type MedalBlank = { d: number; cut: number; t: number; tabW: number; tabH: number; ch: number; mesh: MeshData };
 
 export const DETAIL_H = 0.8; // relieve de letras e íconos
 const CHAMFER = 0.8; // chaflán en la punta de las pestañas
@@ -1334,6 +1339,7 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
     rc = r1(Math.max(rc, tb + (qhE + 4.5) * Math.sin((55 * Math.PI) / 180) - zP - Dm * 0.32));
   }
   const cut0 = Dm * 0.08;
+  let medalBlank: MedalBlank | undefined;
   if (hasMedal) {
     const cw = Math.max(tm + 10, 16);
     const cradle = prismX(
@@ -1362,6 +1368,17 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
       flatPart(c, { id: 'medallon', file: '3-medallon', label: 'Medallón', kind: 'disc', layers: mLayers, place: standMatrix(xM, yM, tm, zP + rc) }),
     );
     slotCut(xM, yM, mTab, tm, zP + rc - mTh - 0.6, zP + rc);
+    // Medallón liso acostado (la pestaña hacia -y), para descargar y ponerle un logo.
+    const blankCs = k.union(medal, tab(c, mTab, mTh));
+    medalBlank = {
+      d: Dm,
+      cut: cut0,
+      t: tm,
+      tabW: mTab,
+      tabH: mTh,
+      ch: Math.min(CHAMFER, mTh / 3, mTab / 4),
+      mesh: toMesh(keep(blankCs.extrude(tm))),
+    };
   }
 
   // QR en una cuña inclinada sobre el escalón, a la derecha.
@@ -1466,6 +1483,7 @@ function buildDesk(c: Ctx, p: StandParams): StandResult {
   return {
     parts,
     warnings: [...new Set(warnings.filter(Boolean))],
+    medalBlank,
     dims: { W, D, tb, tp: lt, panelH: r1(letterH), panelW: r1(tW), frontH: 0, objH: r1(objTop), minPanelH: 0, maxPanelH: 0, totalH: r1(totalH) },
   };
 }

@@ -21,7 +21,7 @@ import { PRESETS, PRO_ICON_LABELS, SOCIALS, type SocialId } from '@/lib/stand/pr
 import { THEMES } from '@/lib/stand/themes';
 import { OBJECTS } from '@/lib/stand/objects';
 import { COLOR_NAMES, PALETTE } from '@/lib/stand/palette';
-import { slug, standZip, toStl, to3mf } from '@/lib/stand/export';
+import { medalZip, slug, standZip, toStl, to3mf } from '@/lib/stand/export';
 import { FONTS, loadFont, loadStandRuntime } from '@/lib/stand/runtime';
 import { StandPreview } from './StandPreview';
 import './stand.css';
@@ -202,11 +202,18 @@ export function StandGenerator() {
   const fileBase = `stand-${slug(p.name || preset)}`;
   const downloadAll = () => {
     if (!result) return;
-    downloadBlob(new Blob([standZip(result.parts, README(result, params)) as BlobPart], { type: 'application/zip' }), `${fileBase}.zip`);
+    downloadBlob(
+      new Blob([standZip(result.parts, README(result, params), result.medalBlank) as BlobPart], { type: 'application/zip' }),
+      `${fileBase}.zip`,
+    );
   };
   const downloadPart = (part: Part, i: number) => {
     const l = part.layers[i];
     downloadBlob(new Blob([toStl(l.mesh, part.label) as BlobPart], { type: 'model/stl' }), `${part.file}-${l.color}.stl`);
+  };
+  const downloadMedal = () => {
+    if (!result?.medalBlank) return;
+    downloadBlob(new Blob([medalZip(result.medalBlank) as BlobPart], { type: 'application/zip' }), `medallon-para-logo-${result.medalBlank.d}mm.zip`);
   };
   const downloadTest = () => {
     if (!rt) return;
@@ -707,6 +714,17 @@ export function StandGenerator() {
           <button type="button" className="btn btn--primary stand__dl" onClick={downloadAll} disabled={!result}>
             Descargar todo (ZIP: 3MF + STL + instrucciones)
           </button>
+          {result?.medalBlank && (
+            <>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={downloadMedal}>
+                Descargar medallón en blanco para logo (STL + DXF)
+              </button>
+              <small className="stand__hint">
+                Para que el cliente ponga su logo en Blender, Fusion 360 o SolidWorks. Mide {result.medalBlank.d} mm y trae instrucciones para que
+                siga entrando en el soporte. También viene en el ZIP de «Descargar todo».
+              </small>
+            </>
+          )}
 
           {result && (
             <table className="stand__parts">
