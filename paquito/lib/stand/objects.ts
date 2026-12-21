@@ -703,6 +703,93 @@ function shoppingBag(g: G): ObjLayer[] {
 // ── Figuras planas con pestaña (se imprimen acostadas y entran en una ranura) ──
 // Se dibujan en 2D (x, y con y hacia arriba, base en y = 0) y la geometría del stand les pone grosor y pestaña.
 
+// ───────────── Rascacielos (arquitectura): vidrio, estructura y podio en colores aparte ─────────────
+
+/** Podio con un anexo bajito; lo que lo hace sentar firme en su hueco de la base. */
+function podium(t: ReturnType<typeof h3>, annexLeft: boolean): Manifold {
+  return t.U(t.rbox(0, 0, 0, 27, 23, 4.5, 1.5), annexLeft ? t.box(-13.5, -11.5, 4.4, -6.5, -1, 10) : t.box(6.5, -11.5, 4.4, 13.5, -1, 10));
+}
+
+/** Torre de prisma torcido que se adelgaza hacia arriba, con remate cortado en diagonal. */
+function towerTwist(g: G): ObjLayer[] {
+  const t = h3(g);
+  const k = g.k;
+  const H = 88;
+  const shaft = t.mv(g.keep(k.rect(-8.5, -8.5, 17, 17).extrude(H, 48, -32, [0.5, 0.6])), 0, 0, 4.4);
+  const cut = t.mv(t.rot(t.box(-40, -40, 0, 40, 40, 60), 24, 0, 0), 0, 0, 4.4 + H - 12);
+  const body = t.D(shaft, cut);
+  const bands: Manifold[] = [];
+  for (let z = 9; z < 4.4 + H - 6; z += 4.2) bands.push(t.box(-14, -14, z, 14, 14, z + 0.9));
+  const fins = t.D(t.I(t.sc(body, 1.06, 1.06, 1), t.U(...bands)), cut);
+  return [
+    { c: 'gris', m: podium(t, true) },
+    { c: 'celeste', m: body },
+    { c: 'plata', m: fins },
+  ];
+}
+
+/** Torre con estructura en diagonal (diagrid) por las cuatro caras y losas en cada piso. */
+function towerDiagrid(g: G): ObjLayer[] {
+  const t = h3(g);
+  const k = g.k;
+  const z0 = 4.4,
+    top = 4.4 + 76;
+  const core = t.box(-8, -7, z0, 8, 7, top);
+  const slabs: Manifold[] = [];
+  for (let z = z0 + 3.5; z < top - 1; z += 3.8) slabs.push(t.box(-8.8, -7.8, z, 8.8, 7.8, z + 0.8));
+  const xs: CrossSection[] = [];
+  const ys: CrossSection[] = [];
+  for (let z = z0 + 2; z + 18 <= top + 0.1; z += 18) {
+    xs.push(k.line(-8.2, z, 8.2, z + 18, 1.5), k.line(8.2, z, -8.2, z + 18, 1.5));
+    ys.push(k.line(-7.2, z, 7.2, z + 18, 1.5), k.line(7.2, z, -7.2, z + 18, 1.5));
+  }
+  const fx = k.union(...xs, k.rect(-8.6, z0, 1.6, top - z0), k.rect(7, z0, 1.6, top - z0));
+  const fy = k.union(...ys, k.rect(-7.6, z0, 1.6, top - z0), k.rect(6, z0, 1.6, top - z0));
+  const braces = t.U(t.front(fx, -7, 1.6), t.front(fx, 8.6, 1.6), t.sideX(fy, -9.6, 1.6), t.sideX(fy, 8, 1.6));
+  const crown = t.U(t.box(-5.5, -4.5, top, 5.5, 4.5, top + 5), t.cyl(7, 0.8, 0.5, 2, 0, top + 5));
+  return [
+    { c: 'gris', m: podium(t, false) },
+    { c: 'celeste', m: core },
+    { c: 'plata', m: t.U(...slabs, braces, crown) },
+  ];
+}
+
+/** Torre escalonada: cuatro cuerpos que se van metiendo, con losas y jardineras en cada terraza. */
+function towerSteps(g: G): ObjLayer[] {
+  const t = h3(g);
+  const tiers: [number, number, number][] = [
+    [21, 19, 28],
+    [17, 15.5, 26],
+    [13.5, 12, 20],
+    [10, 9, 10],
+  ];
+  let z = 4.4;
+  const glass: Manifold[] = [];
+  const slabs: Manifold[] = [];
+  const green: Manifold[] = [];
+  tiers.forEach(([wx, dy, h], i) => {
+    glass.push(t.box(-wx / 2, -dy / 2, z, wx / 2, dy / 2, z + h));
+    for (let zz = z + 3.2; zz < z + h - 0.5; zz += 3.6) slabs.push(t.box(-wx / 2 - 0.8, -dy / 2 - 0.8, zz, wx / 2 + 0.8, dy / 2 + 0.8, zz + 0.8));
+    const top = z + h;
+    if (i < tiers.length - 1) {
+      green.push(
+        t.D(
+          t.box(-wx / 2, -dy / 2, top, wx / 2, dy / 2, top + 1.6),
+          t.box(-wx / 2 + 1.6, -dy / 2 + 1.6, top - 1, wx / 2 - 1.6, dy / 2 - 1.6, top + 3),
+        ),
+      );
+    }
+    z = top;
+  });
+  const crown = t.U(t.box(-3, -3, z, 3, 3, z + 3), t.cyl(6, 0.8, 0.5, 0, 0, z + 3));
+  return [
+    { c: 'gris', m: podium(t, true) },
+    { c: 'celeste', m: t.U(...glass) },
+    { c: 'plata', m: t.U(...slabs, crown) },
+    { c: 'verde', m: t.U(...green) },
+  ];
+}
+
 export type FlatObj = { outline: CrossSection; layers: { c: ColorKey; cs: CrossSection; z?: number; h?: number }[]; body: ColorKey };
 
 export function flatObject(id: string, k: Kit, keep: G['keep'], size: number): FlatObj {
@@ -791,6 +878,9 @@ export const OBJECTS: ObjectDef[] = [
   { id: 'lente', label: 'Lente', type: 'peg', build: lens },
   { id: 'regalos', label: 'Regalos', type: 'peg', build: gifts },
   { id: 'bolsa', label: 'Bolsa de compras', type: 'peg', build: shoppingBag },
+  { id: 'torre-prisma', label: 'Rascacielos torcido', type: 'peg', build: towerTwist },
+  { id: 'torre-diagrid', label: 'Rascacielos con diagonales', type: 'peg', build: towerDiagrid },
+  { id: 'torre-escalonada', label: 'Rascacielos escalonado', type: 'peg', build: towerSteps },
   { id: 'porta-celular', label: 'Porta celular', type: 'phone', build: () => [] },
 ];
 

@@ -13,6 +13,7 @@ export const SOCIALS: { id: SocialId; label: string }[] = [
 ];
 
 export const PRO_ICON_LABELS: Record<string, string> = {
+  compas: 'Compás (arquitectura)',
   manzana: 'Manzana',
   cruz: 'Cruz médica',
   diente: 'Diente',
@@ -33,8 +34,9 @@ export type Preset = {
   id: string;
   label: string;
   theme: string;
-  /** Figura para el estilo «Figura + nombre 3D» (id de SCENES). */
-  scene: string;
+  /** Organizador 3D: colores (id de FINISHES), ícono del medallón y hasta 3 objetos 3D. */
+  finish: string;
+  desk: string[];
   objects: [string, string];
   icon: string;
   title: string;
@@ -46,7 +48,8 @@ export type Preset = {
 export const PRESETS: Preset[] = [
   {
     id: 'maestra',
-    scene: 'libros',
+    finish: 'gris-blanco',
+    desk: ['libros-manzana', 'lapicero', 'cactus'],
     theme: 'pizarron',
     objects: ['libros-manzana', 'lapicero'],
     label: 'Maestra / Maestro',
@@ -58,7 +61,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'doctor',
-    scene: 'latido',
+    finish: 'azul-dorado',
+    desk: ['botiquin', 'frasco', 'cactus'],
     theme: 'portapapeles',
     objects: ['botiquin', 'frasco'],
     label: 'Doctor / Doctora',
@@ -70,7 +74,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'dentista',
-    scene: 'muela',
+    finish: 'menta-dorado',
+    desk: ['muela', 'cepillos', 'frasco'],
     theme: 'muela',
     objects: ['muela', 'cepillos'],
     label: 'Dentista',
@@ -82,7 +87,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'ingeniero',
-    scene: 'engranes',
+    finish: 'negro-naranja',
+    desk: ['casco', 'calculadora', 'casita'],
     theme: 'plano',
     objects: ['casco', 'engrane'],
     label: 'Ingeniero / Ingeniera',
@@ -94,11 +100,12 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'arquitecto',
-    scene: 'rascacielos',
+    finish: 'negro-dorado',
+    desk: ['torre-prisma', 'torre-diagrid', 'torre-escalonada'],
     theme: 'casa',
     objects: ['casita', 'lapicero'],
     label: 'Arquitecto / Arquitecta',
-    icon: 'casa',
+    icon: 'compas',
     title: 'Arq.',
     name: 'Sofía Ramírez',
     subtitle: 'Arquitectura y Diseño',
@@ -106,7 +113,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'abogado',
-    scene: 'balanza',
+    finish: 'azul-dorado',
+    desk: ['libros-ley', 'dinero', 'cactus'],
     theme: 'templo',
     objects: ['libros-ley', 'balanza'],
     label: 'Abogado / Abogada',
@@ -118,7 +126,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'contador',
-    scene: 'grafica',
+    finish: 'negro-dorado',
+    desk: ['calculadora', 'dinero', 'cactus'],
     theme: 'calculadora',
     objects: ['calculadora', 'dinero'],
     label: 'Contador / Contadora',
@@ -130,7 +139,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'psicologo',
-    scene: 'cabeza',
+    finish: 'blanco-turquesa',
+    desk: ['cactus', 'libros-manzana', 'lapicero'],
     theme: 'nube',
     objects: ['cactus', 'corazon'],
     label: 'Psicólogo / Psicóloga',
@@ -142,7 +152,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'enfermera',
-    scene: 'enfermera',
+    finish: 'blanco-turquesa',
+    desk: ['botiquin', 'frasco', 'cactus'],
     theme: 'portapapeles',
     objects: ['frasco', 'corazon'],
     label: 'Enfermera / Enfermero',
@@ -154,7 +165,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'veterinario',
-    scene: 'huella',
+    finish: 'blanco-turquesa',
+    desk: ['plato', 'cactus', 'regalos'],
     theme: 'hueso',
     objects: ['plato', 'corazon'],
     label: 'Veterinario / Veterinaria',
@@ -166,7 +178,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'chef',
-    scene: 'gorro',
+    finish: 'negro-naranja',
+    desk: ['sarten', 'cupcake', 'plato'],
     theme: 'tabla',
     objects: ['cupcake', 'sarten'],
     label: 'Chef / Repostería',
@@ -178,7 +191,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'fotografo',
-    scene: 'camara',
+    finish: 'negro-dorado',
+    desk: ['camara', 'lente', 'cactus'],
     theme: 'camara',
     objects: ['camara', 'lente'],
     label: 'Fotógrafo / Fotógrafa',
@@ -190,7 +204,8 @@ export const PRESETS: Preset[] = [
   },
   {
     id: 'negocio',
-    scene: 'tienda',
+    finish: 'blanco-dorado',
+    desk: ['bolsa', 'regalos', 'cupcake'],
     theme: 'tienda',
     objects: ['regalos', 'bolsa'],
     label: 'Negocio',

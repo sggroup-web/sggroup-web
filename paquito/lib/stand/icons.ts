@@ -106,6 +106,14 @@ export const SOCIAL_ICONS: Record<string, IconDraw> = {
 
 /** Íconos de cada profesión (van en el letrero, al lado del nombre). Diseños propios y sencillos. */
 export const PRO_ICONS: Record<string, IconDraw> = {
+  compas: (k) =>
+    k.union(
+      k.ring(12, 4.2, 2.6, 1.6),
+      k.line(11, 6.4, 5, 21.5, 2.2),
+      k.line(13, 6.4, 19, 21.5, 2.2),
+      k.line(7.4, 15, 16.6, 15, 1.8),
+      k.line(12, 1.6, 12, 0, 1.6),
+    ),
   manzana: (k) =>
     k.union(
       k.sub(k.union(k.circle(9, 14.2, 6.6), k.circle(15, 14.2, 6.6), k.ellipse(12, 18.5, 5.4, 3.6)), k.circle(12, 7.2, 1.7)),

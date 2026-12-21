@@ -6,7 +6,6 @@ import { flatObject, OBJECTS, type G, type ObjLayer } from './objects';
 import type { ColorKey } from './palette';
 import type { SocialId } from './presets';
 import { pathToPolys } from './svgpath';
-import { SCENES } from './scenes';
 import { THEMES } from './themes';
 
 /**
@@ -33,11 +32,11 @@ export type StandParams = {
   panelH: number;
   /** Holgura por lado entre pestaña y ranura (y entre perno y hueco). */
   clearance: number;
-  /** 'recuadro' = letrero con forma; 'letras' = solo las letras en 3D; 'figura' = figura de la profesión + nombre 3D en una pieza. */
-  style: 'recuadro' | 'letras' | 'figura';
-  /** Figura (id de SCENES) y dónde va respecto al nombre. */
-  scene: string;
-  sceneSide: 'arriba' | 'lado';
+  /** 'recuadro' = letrero con forma; 'letras' = solo las letras en 3D. */
+  /** 'escritorio' = organizador 3D (objetos en la plataforma, nombre en letras 3D, medallón, QR inclinado y canaleta). */
+  style: 'recuadro' | 'letras' | 'escritorio';
+  /** Colores del organizador (id de FINISHES). */
+  finish: string;
   /** 'ondas' = el frente de la base hace una onda bajo cada red / QR / objeto de enfrente. */
   baseShape: 'recta' | 'ondas';
   /** Tipografía (id de FONTS en runtime.ts); la geometría recibe la letra ya cargada. */
@@ -232,7 +231,7 @@ export function buildStand(w: ManifoldToplevel, font: Font, p: StandParams): Sta
   };
   const c: Ctx = { w, keep, font, k: makeKit(w, keep) };
   try {
-    return build(c, p);
+    return p.style === 'escritorio' ? buildDesk(c, p) : build(c, p);
   } finally {
     for (const o of tracked) {
       try {
@@ -330,38 +329,84 @@ function textBlock(c: Ctx, lines: string[], iconId: string | null, h1: number) {
   return { text: out.length ? c.k.union(...out) : null, icon: icon_, w: iconS + iconGap + textW, h: blockH };
 }
 
-/**
- * Nombre apilado para «figura + nombre»: título chiquito arriba, el nombre grande (en dos renglones si es largo)
- * y la especialidad abajo. `h1` = alto del renglón grande.
- */
-function stackBlock(c: Ctx, rows: { t: string; k: number }[], h1: number, align: 'left' | 'center') {
-  const shapes = rows.map((r) => {
-    const raw = textShape(c, r.t);
-    const b = raw.bounds();
-    const hh = h1 * r.k;
-    const s = hh / Math.max(1e-6, b.max[1] - b.min[1]);
-    return { raw, w: (b.max[0] - b.min[0]) * s, h: hh };
+/** Objeto 3D con hueco para el perno: un sólido por color, acomodado como se imprime y con su matriz de armado. */
+function pegObjectPart(
+  c: Ctx,
+  o: { id: string; label: string; tilt: number; layers: ObjLayer[] },
+  os: number,
+  ox: number,
+  oy: number,
+  zb: number,
+  cl: number,
+  num: number,
+): Part {
+  const { w, keep } = c;
+  const pk = PEG + 2 * cl;
+  const pocket = keep(
+    w.Manifold.union([
+      keep(w.Manifold.cube([pk, pk, PEG_H + 0.4 + 1], true).translate([0, 0, (PEG_H + 0.4 - 1) / 2])),
+      // Boca con chaflán para que entre aunque la primera capa quede un poco aplastada.
+      keep(keep(keep(w.CrossSection.square([pk + 1, pk + 1], true)).extrude(0.5, 0, 0, [pk / (pk + 1), pk / (pk + 1)])).translate([0, 0, -0.001])),
+    ]),
+  );
+  const byC = new Map<ColorKey, Manifold[]>();
+  for (const l of o.layers) byC.set(l.c, [...(byC.get(l.c) ?? []), keep(l.m.scale(os))]);
+  const order = [...byC.keys()];
+  const solids = order.map((col) => {
+    const ms = byC.get(col)!;
+    return ms.length > 1 ? keep(w.Manifold.union(ms)) : ms[0];
   });
-  const gapL = h1 * 0.2;
-  const blockH = shapes.reduce((a, s) => a + s.h, 0) + gapL * Math.max(0, shapes.length - 1);
-  const W_ = Math.max(0, ...shapes.map((s) => s.w));
-  const out: CrossSection[] = [];
-  let y = blockH;
-  for (const s of shapes) {
-    y -= s.h;
-    out.push(fit(c, s.raw, align === 'left' ? 0 : (W_ - s.w) / 2, y, s.w, s.h, 'left').cs);
-    y -= gapL;
+  const fin: { c: ColorKey; m: Manifold }[] = [];
+  for (let i = 0; i < solids.length; i++) {
+    let s = solids[i];
+    const later = solids.slice(i + 1);
+    if (later.length) s = keep(s.subtract(keep(w.Manifold.union(later))));
+    s = keep(s.subtract(pocket));
+    if (!s.isEmpty() && s.volume() > 0.05) fin.push({ c: order[i], m: s });
   }
-  return { text: out.length ? c.k.union(...out) : null, w: W_, h: blockH };
+  const a = (o.tilt * Math.PI) / 180;
+  const ca = Math.cos(a),
+    sa = Math.sin(a);
+  const printed = fin.map((f) => ({ c: f.c, m: o.tilt ? keep(f.m.rotate([o.tilt, 0, 0])) : f.m }));
+  const bbP = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+  for (const f of printed) {
+    const b = f.m.boundingBox();
+    for (let ax = 0; ax < 3; ax++) {
+      bbP.min[ax] = Math.min(bbP.min[ax], b.min[ax]);
+      bbP.max[ax] = Math.max(bbP.max[ax], b.max[ax]);
+    }
+  }
+  const dz = -bbP.min[2];
+  const layers: Layer[] = printed.map((f) => ({ color: f.c, mesh: toMesh(dz ? keep(f.m.translate([0, 0, dz])) : f.m) }));
+  // Impreso = R·armado + (0,0,dz)  →  armado = Rᵀ·(impreso − (0,0,dz)) + (ox, oy, zb)
+  const place = [1, 0, 0, ox, 0, ca, sa, oy - sa * dz, 0, -sa, ca, zb - ca * dz, 0, 0, 0, 1];
+  return {
+    id: `objeto-${num}`,
+    file: `5-objeto-${num}-${o.id}`,
+    label: o.label,
+    kind: 'object',
+    layers,
+    size: [r1(bbP.max[0] - bbP.min[0]), r1(bbP.max[1] - bbP.min[1]), r1(bbP.max[2] - bbP.min[2])],
+    place,
+  };
 }
 
-/** Parte un nombre largo en dos renglones por el espacio más cercano a la mitad. */
-function splitName(name: string) {
-  const t = name.trim();
-  if (t.length <= 11 || !t.includes(' ')) return [t];
-  let best = -1;
-  for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (best < 0 || Math.abs(i - t.length / 2) < Math.abs(best - t.length / 2))) best = i;
-  return [t.slice(0, best), t.slice(best + 1)];
+/** Perno cuadrado con chaflán arriba. */
+function pegSolid(c: Ctx) {
+  const { w, keep } = c;
+  const ch = 0.6;
+  return keep(
+    w.Manifold.union([
+      keep(keep(w.CrossSection.square([PEG, PEG], true)).extrude(PEG_H - ch)),
+      keep(
+        keep(keep(w.CrossSection.square([PEG, PEG], true)).extrude(ch, 0, 0, [(PEG - 2 * ch) / PEG, (PEG - 2 * ch) / PEG])).translate([
+          0,
+          0,
+          PEG_H - ch,
+        ]),
+      ),
+    ]),
+  );
 }
 
 function build(c: Ctx, p: StandParams): StandResult {
@@ -369,7 +414,6 @@ function build(c: Ctx, p: StandParams): StandResult {
   const warnings: string[] = [];
   const theme = THEMES.find((t) => t.id === p.theme) ?? THEMES[THEMES.length - 1];
   const letras = p.style === 'letras';
-  const figura = p.style === 'figura';
   const W = clamp(p.baseW, 100, 260);
   const range = panelRange(W);
   let panelH = clamp(p.panelH, range.min, range.max);
@@ -383,9 +427,9 @@ function build(c: Ctx, p: StandParams): StandResult {
   const gap = r1(Math.max(4, W * 0.025));
 
   let qrPos = p.qr ? p.qrPos : null;
-  if ((letras || figura) && qrPos === 'letrero') {
+  if (letras && qrPos === 'letrero') {
     qrPos = 'placa';
-    warnings.push(`Con «${letras ? 'solo letras' : 'figura + nombre'}» el QR no puede ir en el letrero: lo puse en una placa parada.`);
+    warnings.push('Con «solo letras» el QR no puede ir en el letrero: lo puse en una placa parada.');
   }
   const flatSoc = p.socialsFlat;
 
@@ -553,8 +597,8 @@ function build(c: Ctx, p: StandParams): StandResult {
   const zF = tp + DETAIL_H;
   let pieceTop = 0;
   let pieceW = 0;
-  const th0 = theme.draw(k, letras || figura ? 100 : panelW, panelH, low);
-  if (!letras && !figura) {
+  const th0 = theme.draw(k, letras ? 100 : panelW, panelH, low);
+  if (!letras) {
     const panelTabW = r1(panelW * 0.62);
     const fl: FL[] = [
       { c: bodyColor(theme.id), cs: k.union(th0.outline, tab(c, panelTabW, th)), z: 0, h: tp },
@@ -636,92 +680,6 @@ function build(c: Ctx, p: StandParams): StandResult {
     slot(bcx, yB, panelTabW);
     pieceTop = th0.outline.bounds().max[1];
     pieceW = panelW;
-  } else if (figura) {
-    // Figura de la profesión + nombre en letras 3D: una sola pieza (la figura arriba o a un lado del nombre).
-    const sd = SCENES.find((x) => x.id === p.scene) ?? SCENES[0];
-    const so = sd.draw(k);
-    const ub = k.union(...so.layers.map((l) => l.cs)).bounds();
-    const uw = ub.max[0] - ub.min[0],
-      uh = ub.max[1] - ub.min[1];
-    const barH = Math.max(Math.min(6, panelH * 0.06), frontH ? frontH + 3 : 0);
-    const side = p.sceneSide === 'lado' ? 'lado' : 'arriba';
-    const rows: { t: string; k: number }[] = [];
-    if (side === 'lado') {
-      if (p.title.trim()) rows.push({ t: p.title.trim(), k: 0.55 });
-      for (const r of splitName(p.name || 'Nombre')) rows.push({ t: r, k: 1 });
-    } else rows.push({ t: [p.title.trim(), p.name.trim()].filter(Boolean).join(' ') || 'Nombre', k: 1 });
-    if (p.subtitle.trim()) rows.push({ t: p.subtitle.trim(), k: 0.5 });
-    if ((p.line3 ?? '').trim()) rows.push({ t: p.line3.trim(), k: 0.45 });
-    const align = side === 'lado' ? 'left' : 'center';
-    const unit = stackBlock(c, rows, 10, align);
-    const H = Math.max(12, panelH - barH);
-    let h1: number, sS: number, sx: number, sy: number, tx: number;
-    const ty = barH;
-    if (side === 'arriba') {
-      const tS = Math.min((panelW * 0.94) / (unit.w + 2.4), (H * 0.4) / (unit.h + 1.8));
-      h1 = 10 * tS;
-      const kk0 = Math.max(2, h1 * 0.12);
-      const tH = unit.h * tS;
-      const sceneBottom = ty + tH + kk0 * 0.4;
-      sS = Math.min((panelH - sceneBottom) / uh, (panelW * 0.94) / uw);
-      sx = -(uw * sS) / 2;
-      sy = sceneBottom;
-      tx = -(unit.w * tS) / 2;
-    } else {
-      sS = Math.min((H * 0.98) / uh, (panelW * 0.44) / uw);
-      const sW = uw * sS;
-      const tGap = Math.max(3, panelW * 0.025);
-      const tS = Math.min((panelW - sW - tGap) / (unit.w + 2.4), Math.min(H * 0.82, uh * sS * 1.05) / (unit.h + 1.8));
-      h1 = 10 * tS;
-      const total = sW + tGap + unit.w * tS;
-      sx = -total / 2;
-      sy = ty;
-      tx = sx + sW + tGap;
-    }
-    const kk = Math.max(2, h1 * 0.12);
-    const blk = stackBlock(c, rows, h1, align);
-    const tInk = blk.text ? keep(blk.text.translate([tx, ty])) : null;
-    const place = (cs: CrossSection) => keep(keep(keep(cs.translate([-ub.min[0], -ub.min[1]])).scale(sS)).translate([sx, sy]));
-    const sLayers = so.layers.map((l) => ({ ...l, cs: place(l.cs) }));
-    const sAll = k.union(...sLayers.map((l) => l.cs));
-    // Contorno: margen alrededor de todo y huecos chicos rellenos para que sea una pieza fuerte.
-    const close = 5;
-    const sOut = k.offset(k.offset(sAll, kk + close), -close);
-    const tOut = tInk ? k.offset(k.offset(tInk, kk * 1.6), -kk * 0.6) : null;
-    const allB = k.union(sOut, ...(tOut ? [tOut] : [])).bounds();
-    const barW = side === 'lado' ? allB.max[0] - allB.min[0] : Math.max(blk.w * 0.7, 30);
-    const barX = side === 'lado' ? allB.min[0] : -barW / 2;
-    // Si enfrente hay piezas paradas, el nombre se sube sobre dos patitas (quedan detrás de ellas) en vez de un bloque.
-    const legs = barH > 10;
-    const legW = r1(clamp(barW * 0.1, 12, 18));
-    const legX = [barX + barW * 0.16, barX + barW * 0.84 - legW];
-    const bar = legs
-      ? k.union(...legX.map((x) => k.rrect(x, 0, legW, barH + kk * 2, 2)), k.rrect(barX, barH - 1, barW, kk + 1, Math.min(3, kk)))
-      : k.rrect(barX, 0, barW, barH + kk, Math.min(3, barH / 2));
-    const outline = k.union(sOut, bar, ...(tOut ? [tOut] : []));
-    const tabW = legs ? r1(legW * 0.62) : r1(Math.min(barW * 0.62, panelW * 0.62));
-    const tabs = legs ? k.union(...legX.map((x) => keep(tab(c, tabW, th).translate([x + legW / 2, 0])))) : tab(c, tabW, th);
-    const fl: FL[] = [
-      { c: so.body, cs: k.union(outline, tabs), z: 0, h: tp },
-      ...sLayers.map((l) => ({ c: l.c, cs: l.cs, z: tp + (l.z ?? 0), h: l.h ?? DETAIL_H })),
-    ];
-    if (tInk) fl.push({ c: so.letters, cs: tInk, z: tp, h: 1.6 });
-    if (h1 < 8) warnings.push('Las letras quedan chicas: acorta el texto, sube la altura o haz la base más ancha.');
-    parts.push(
-      flatPart(c, {
-        id: 'letrero',
-        file: '2-figura-nombre',
-        label: `Figura y nombre (${sd.label.toLowerCase()})`,
-        kind: 'panel',
-        layers: fl,
-        place: standMatrix(bcx, yB, tp, tb),
-      }),
-    );
-    if (legs) for (const x of legX) slot(bcx + x + legW / 2, yB, tabW);
-    else slot(bcx, yB, tabW);
-    const ob = outline.bounds();
-    pieceTop = ob.max[1];
-    pieceW = ob.max[0] - ob.min[0];
   } else {
     // Solo letras 3D: el texto con un contorno que las une (puntos y acentos incluidos) y una barra abajo con pestaña.
     // Con letras sueltas los objetos van a los lados: la barra solo sube lo necesario para librar lo que está parado enfrente.
@@ -750,7 +708,7 @@ function build(c: Ctx, p: StandParams): StandResult {
     pieceW = ob.max[0] - ob.min[0];
   }
   rects.push({
-    name: letras ? 'las letras' : figura ? 'la figura con el nombre' : 'el letrero',
+    name: letras ? 'las letras' : 'el letrero',
     x0: bcx - pieceW / 2,
     x1: bcx + pieceW / 2,
     y0: yB - tp / 2,
@@ -810,54 +768,7 @@ function build(c: Ctx, p: StandParams): StandResult {
       slot(ox, oy, tabW);
       continue;
     }
-    const pk = PEG + 2 * cl;
-    const pocket = keep(
-      w.Manifold.union([
-        keep(w.Manifold.cube([pk, pk, PEG_H + 0.4 + 1], true).translate([0, 0, (PEG_H + 0.4 - 1) / 2])),
-        // Boca con chaflán para que entre aunque la primera capa quede un poco aplastada.
-        keep(keep(keep(w.CrossSection.square([pk + 1, pk + 1], true)).extrude(0.5, 0, 0, [pk / (pk + 1), pk / (pk + 1)])).translate([0, 0, -0.001])),
-      ]),
-    );
-    const byC = new Map<ColorKey, Manifold[]>();
-    for (const l of o.layers) byC.set(l.c, [...(byC.get(l.c) ?? []), keep(l.m.scale(os))]);
-    const order = [...byC.keys()];
-    const solids = order.map((col) => {
-      const ms = byC.get(col)!;
-      return ms.length > 1 ? keep(w.Manifold.union(ms)) : ms[0];
-    });
-    const fin: { c: ColorKey; m: Manifold }[] = [];
-    for (let i = 0; i < solids.length; i++) {
-      let s = solids[i];
-      const later = solids.slice(i + 1);
-      if (later.length) s = keep(s.subtract(keep(w.Manifold.union(later))));
-      s = keep(s.subtract(pocket));
-      if (!s.isEmpty() && s.volume() > 0.05) fin.push({ c: order[i], m: s });
-    }
-    const a = (o.tilt * Math.PI) / 180;
-    const ca = Math.cos(a),
-      sa = Math.sin(a);
-    const printed = fin.map((f) => ({ c: f.c, m: o.tilt ? keep(f.m.rotate([o.tilt, 0, 0])) : f.m }));
-    const bbP = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
-    for (const f of printed) {
-      const b = f.m.boundingBox();
-      for (let ax = 0; ax < 3; ax++) {
-        bbP.min[ax] = Math.min(bbP.min[ax], b.min[ax]);
-        bbP.max[ax] = Math.max(bbP.max[ax], b.max[ax]);
-      }
-    }
-    const dz = -bbP.min[2];
-    const layers: Layer[] = printed.map((f) => ({ color: f.c, mesh: toMesh(dz ? keep(f.m.translate([0, 0, dz])) : f.m) }));
-    // Impreso = R·armado + (0,0,dz)  →  armado = Rᵀ·(impreso − (0,0,dz)) + (ox, oy, tb)
-    const place = [1, 0, 0, ox, 0, ca, sa, oy - sa * dz, 0, -sa, ca, tb - ca * dz, 0, 0, 0, 1];
-    parts.push({
-      id: `objeto-${num}`,
-      file: `5-objeto-${num}-${o.id}`,
-      label: o.label,
-      kind: 'object',
-      layers,
-      size: [r1(bbP.max[0] - bbP.min[0]), r1(bbP.max[1] - bbP.min[1]), r1(bbP.max[2] - bbP.min[2])],
-      place,
-    });
+    parts.push(pegObjectPart(c, o, os, ox, oy, tb, cl, num));
     pegs.push([ox, oy]);
   }
 
@@ -1149,4 +1060,367 @@ export function buildFitTest(w: ManifoldToplevel, baseW: number): Part[] {
       }
     }
   }
+}
+
+// ───────────────────────── Organizador de escritorio 3D ─────────────────────────
+
+export type Finish = { id: string; label: string; base: ColorKey; top: ColorKey; accent: ColorKey; letters: ColorKey; medal: ColorKey };
+
+export const FINISHES: Finish[] = [
+  { id: 'negro-dorado', label: 'Negro y dorado', base: 'negro', top: 'negro', accent: 'dorado', letters: 'dorado', medal: 'negro' },
+  {
+    id: 'azul-dorado',
+    label: 'Azul marino y dorado',
+    base: 'azulMarino',
+    top: 'azulMarino',
+    accent: 'dorado',
+    letters: 'dorado',
+    medal: 'azulMarino',
+  },
+  { id: 'blanco-turquesa', label: 'Blanco y turquesa', base: 'blanco', top: 'blanco', accent: 'turquesa', letters: 'turquesa', medal: 'turquesa' },
+  { id: 'menta-dorado', label: 'Menta, blanco y dorado', base: 'menta', top: 'blanco', accent: 'dorado', letters: 'dorado', medal: 'menta' },
+  { id: 'negro-naranja', label: 'Negro y naranja', base: 'negro', top: 'negro', accent: 'naranja', letters: 'naranja', medal: 'negro' },
+  { id: 'gris-blanco', label: 'Gris oscuro y blanco', base: 'grisOscuro', top: 'grisOscuro', accent: 'menta', letters: 'blanco', medal: 'madera' },
+  { id: 'blanco-dorado', label: 'Blanco y dorado', base: 'blanco', top: 'blanco', accent: 'dorado', letters: 'dorado', medal: 'rosa' },
+];
+
+/** Prisma a lo largo de x con un perfil (y, z). */
+function prismX(c: Ctx, pts: [number, number][], x0: number, len: number) {
+  const cs = c.keep(c.w.CrossSection.nonZero([pts]));
+  return c.keep(c.keep(cs.extrude(len)).transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, x0, 0, 0, 1]));
+}
+
+function boxM(c: Ctx, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) {
+  return c.keep(c.keep(c.w.Manifold.cube([x1 - x0, y1 - y0, z1 - z0])).translate([x0, y0, z0]));
+}
+
+/**
+ * Organizador: base con plataforma atrás (3 objetos 3D en sus huecos), escalón de enfrente con el nombre en letras 3D paradas,
+ * a la derecha un medallón con el ícono sobre su soporte, el QR inclinado y una canaleta para plumas. Línea de acento al frente.
+ */
+function buildDesk(c: Ctx, p: StandParams): StandResult {
+  const { k, keep, w } = c;
+  const warnings: string[] = [];
+  const F = FINISHES.find((f) => f.id === p.finish) ?? FINISHES[0];
+  const W = clamp(p.baseW, 170, 260);
+  if (p.baseW < 170) warnings.push('El organizador necesita mínimo 170 mm de base: lo hice de 170.');
+  const tb = r1(clamp(W * 0.055, 10, 13));
+  const st = r1(clamp(W * 0.04, 7, 10)); // escalón de la plataforma
+  const m = r1(Math.max(6, W * 0.028));
+  const cl = clamp(p.clearance, 0.05, 0.5);
+  const D = r1(clamp(W * 0.44, 80, 115));
+  const Lf = r1(D * 0.44);
+  const zP = tb + st;
+  const R = r1(clamp(W * 0.3, 56, 80));
+  const xR0 = W / 2 - R;
+  const parts: Part[] = [];
+  const cuts: Manifold[] = [];
+  const adds: Manifold[] = [];
+  const deco: { c: ColorKey; m: Manifold }[] = [];
+  const pegs: [number, number, number][] = [];
+  const slotCut = (x: number, y: number, tw: number, t: number, z0: number, z1: number) => {
+    cuts.push(boxM(c, x - tw / 2 - cl, y - t / 2 - cl, z0, x + tw / 2 + cl, y + t / 2 + cl, z1 + 1));
+    // Bisel de entrada.
+    cuts.push(boxM(c, x - tw / 2 - cl - 0.5, y - t / 2 - cl - 0.5, z1 - 0.5, x + tw / 2 + cl + 0.5, y + t / 2 + cl + 0.5, z1 + 1));
+  };
+
+  // ── Cuerpo: escalón de enfrente + plataforma con chaflán ──
+  const outline = k.rrect(-W / 2, 0, W, D, Math.min(6, D * 0.08));
+  const slab = keep(outline.extrude(tb));
+  // Chaflán en la orilla de enfrente (se ve mejor y no necesita soportes).
+  const ch = Math.min(3, tb * 0.25);
+  const frontCh = prismX(
+    c,
+    [
+      [-1, tb - ch],
+      [ch, tb + 0.01],
+      [-1, tb + 0.01],
+    ],
+    -W / 2 - 1,
+    W + 2,
+  );
+  const plat = keep(
+    prismX(
+      c,
+      [
+        [Lf, tb - 0.01],
+        [D + 1, tb - 0.01],
+        [D + 1, zP],
+        [Lf + st, zP],
+      ],
+      -W / 2 - 1,
+      W + 2,
+    ).intersect(keep(outline.extrude(zP + 1))),
+  );
+  adds.push(slab, plat);
+  cuts.push(frontCh);
+
+  // ── Objetos 3D en la plataforma ──
+  const defs = p.objects
+    .map((o) => OBJECTS.find((d) => d.id === o.id))
+    .filter((d): d is NonNullable<typeof d> => !!d && d.type === 'peg')
+    .slice(0, 3);
+  if (p.objects.length > defs.length) warnings.push('En el organizador van hasta 3 objetos 3D (los planos y el porta celular no se usan aquí).');
+  const g: G = { w, k, keep, text: (s) => textShape(c, s) };
+  const zoneX0 = -W / 2 + m,
+    zoneX1 = xR0 - m * 0.4;
+  const gap = Math.max(4, W * 0.02);
+  const built = defs.map((d) => {
+    const layers = d.build(g);
+    const bb = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+    for (const l of layers) {
+      const b = l.m.boundingBox();
+      for (let a = 0; a < 3; a++) {
+        bb.min[a] = Math.min(bb.min[a], b.min[a]);
+        bb.max[a] = Math.max(bb.max[a], b.max[a]);
+      }
+    }
+    return { d, layers, bb };
+  });
+  let objTop = 0;
+  if (built.length) {
+    const n = built.length;
+    const slotW = (zoneX1 - zoneX0 - (n - 1) * gap) / n;
+    const platD = D - Lf - st - m;
+    // Alto máximo de los objetos ≈ 0.55 × el ancho de la base, para que se vea proporcionado.
+    const hMax = Math.max(...built.map((b) => b.bb.max[2]));
+    const os = Math.min(
+      2.4,
+      (W * 0.55) / hMax,
+      ...built.map((b) => slotW / (b.bb.max[0] - b.bb.min[0])),
+      ...built.map((b) => platD / (b.bb.max[1] - b.bb.min[1])),
+    );
+    const yc = Lf + st + (D - Lf - st) / 2;
+    const recess = 1.2;
+    built.forEach((b, i) => {
+      const xc = zoneX0 + slotW / 2 + i * (slotW + gap);
+      const ox = xc - ((b.bb.min[0] + b.bb.max[0]) / 2) * os;
+      const oy = yc - ((b.bb.min[1] + b.bb.max[1]) / 2) * os;
+      // Hueco poco profundo con la forma de la base del objeto: se ve encajado y no se mueve.
+      const all = keep(w.Manifold.union(b.layers.map((l) => l.m)));
+      const foot = keep(keep(keep(all.slice(0.3)).scale([os, os])).offset(0.4 + cl, 'Round', 2, 32));
+      if (!foot.isEmpty()) cuts.push(keep(keep(foot.extrude(recess + 1)).translate([ox, oy, zP - recess])));
+      parts.push(pegObjectPart(c, { id: b.d.id, label: b.d.label, tilt: b.d.printTiltX ?? 0, layers: b.layers }, os, ox, oy, zP - recess, cl, i + 1));
+      pegs.push([ox, oy, zP - recess]);
+      objTop = Math.max(objTop, zP + b.bb.max[2] * os);
+    });
+  }
+
+  // ── Nombre en letras 3D paradas en el escalón ──
+  const lt = r1(clamp(W * 0.028, 5, 7));
+  const title = [p.title.trim(), p.name.trim()].filter(Boolean).join(' ') || 'Nombre';
+  const raw = textShape(c, title);
+  const rb = raw.bounds();
+  const nameX0 = -W / 2 + m,
+    nameX1 = xR0 - m;
+  const capH = clamp(W * 0.12, 16, 30);
+  const s0 = Math.min(capH / (rb.max[1] - Math.min(0, rb.min[1])), ((nameX1 - nameX0) * 0.96) / (rb.max[0] - rb.min[0]));
+  const desc = Math.max(0, -rb.min[1] * s0);
+  const railH = desc + 2.6;
+  const tW = (rb.max[0] - rb.min[0]) * s0;
+  const ink = keep(keep(keep(raw.translate([-(rb.min[0] + rb.max[0]) / 2, 0])).scale(s0)).translate([0, railH - 2.2]));
+  const rail = k.rrect(-tW / 2 - 1, 0, tW + 2, railH, 1);
+  const tabW = r1(clamp(tW * 0.16, 10, 22));
+  const tabX = [-tW * 0.3, tW * 0.3];
+  const th = r1(tb - 0.8);
+  const tabs = k.union(...tabX.map((x) => keep(tab(c, tabW, th).translate([x, 0]))));
+  const yL = r1(Lf - lt / 2 - 2.5);
+  const xL = (nameX0 + nameX1) / 2;
+  parts.push(
+    flatPart(c, {
+      id: 'nombre',
+      file: '2-nombre-3d',
+      label: 'Nombre en letras 3D',
+      kind: 'panel',
+      layers: [
+        { c: F.top, cs: k.union(rail, tabs, ink), z: 0, h: lt },
+        { c: F.letters, cs: ink, z: 0, h: lt },
+      ],
+      place: standMatrix(xL, yL, lt, tb),
+    }),
+  );
+  for (const x of tabX) slotCut(xL + x, yL, tabW, lt, -1, tb);
+  const letterH = railH + rb.max[1] * s0;
+  if (rb.max[1] * s0 < 10) warnings.push('El nombre queda con letras chicas: acórtalo o haz la base más ancha.');
+
+  // ── Línea de acento al frente (sube en diagonal hacia la zona de la derecha) ──
+  const accent = k.union(
+    k.line(-W / 2 + m, 3.2, xR0 - 8, 3.2, 1.8),
+    k.line(xR0 - 8, 3.2, xR0 + 2, Math.min(Lf - 4, 16), 1.8),
+    k.line(xR0 + 2, Math.min(Lf - 4, 16), W / 2 - m, Math.min(Lf - 4, 16), 1.8),
+    k.circle(xR0 - 8, 3.2, 0.9),
+    k.circle(xR0 + 2, Math.min(Lf - 4, 16), 0.9),
+  );
+  deco.push({ c: F.accent, m: keep(keep(accent.extrude(0.8)).translate([0, 0, tb - 0.01])) });
+
+  // ── Subtítulo y redes en la franja de enfrente ──
+  const stripY0 = 6.5,
+    stripY1 = yL - lt / 2 - 3;
+  const nS = p.socials.length;
+  const ds = r1(clamp((stripY1 - stripY0) * 0.75, 10, 16));
+  const sub = p.subtitle.trim();
+  let subW = 0;
+  if (sub && stripY1 - stripY0 > 6) {
+    const hs = Math.min(9, (stripY1 - stripY0) * 0.5);
+    const room = nameX1 - nameX0 - (nS ? nS * (ds + 3) + 4 : 0);
+    const f = fit(c, textShape(c, sub), nameX0, stripY0 + (stripY1 - stripY0 - hs) / 2, room, hs, 'left');
+    subW = f.w;
+    deco.push({ c: F.letters, m: keep(keep(f.cs.extrude(DETAIL_H)).translate([0, 0, tb - 0.01])) });
+  }
+  if (nS) {
+    const yS = (stripY0 + stripY1) / 2;
+    let x = subW ? nameX0 + subW + 6 + ds / 2 : xL - (nS * ds + (nS - 1) * 3) / 2 + ds / 2;
+    for (const sid of p.socials) {
+      const disc = keep(keep(w.Manifold.cylinder(1.8, ds / 2, ds / 2 - 0.9, 48)).translate([x, yS, tb - 0.01]));
+      deco.push({ c: F.accent, m: disc });
+      deco.push({
+        c: F.top === F.accent ? 'blanco' : F.base,
+        m: keep(keep(icon(c, SOCIAL_ICONS[sid], x, yS, ds * 0.56).extrude(0.8)).translate([0, 0, tb + 1.78])),
+      });
+      x += ds + 3;
+    }
+  }
+
+  // ── Zona derecha: medallón con ícono, QR inclinado y canaleta para plumas ──
+  const Dm = r1(clamp(W * 0.21, 38, 54));
+  const tm = r1(clamp(W * 0.024, 4.5, 6));
+  let rc = r1(clamp(Dm * 0.3, 10, 15));
+  const xM = xR0 + Dm / 2 - 2;
+  const yM = r1(Lf + st + (D - Lf - st) * 0.5);
+  // Soporte: bloque con lados inclinados; si hay QR se sube para que el medallón asome por arriba de la placa.
+  if (p.qr) {
+    const qhE = clamp(W * 0.15, 30, 40) * (1 + (p.qrLabel.trim() ? 0.22 : 0));
+    rc = r1(Math.max(rc, tb + (qhE + 4.5) * Math.sin((55 * Math.PI) / 180) - zP - Dm * 0.32));
+  }
+  const cw = Math.max(tm + 10, 16);
+  const cradle = prismX(
+    c,
+    [
+      [yM - cw / 2 - rc * 0.25, zP - 0.01],
+      [yM + cw / 2 + rc * 0.25, zP - 0.01],
+      [yM + cw / 2, zP + rc],
+      [yM - cw / 2, zP + rc],
+    ],
+    xM - Dm * 0.36,
+    Dm * 0.72,
+  );
+  adds.push(cradle);
+  const cut0 = Dm * 0.08;
+  const medal = k.sub(k.circle(0, Dm / 2 - cut0, Dm / 2), k.rect(-Dm, -Dm, 2 * Dm, Dm));
+  const mTab = r1(Dm * 0.36);
+  const mTh = r1(Math.min(rc + st - 1.5, 16));
+  const ring = k.sub(k.offset(medal, -1.2), k.offset(medal, -Math.max(2.6, Dm * 0.06)));
+  const hasIcon = p.icon !== 'ninguno' && !!PRO_ICONS[p.icon];
+  const mLayers: FL[] = [
+    { c: F.medal, cs: k.union(medal, tab(c, mTab, mTh)), z: 0, h: tm },
+    { c: F.accent, cs: ring, z: tm, h: 1 },
+  ];
+  if (hasIcon) mLayers.push({ c: F.accent, cs: icon(c, PRO_ICONS[p.icon], 0, Dm / 2 - cut0, Dm * 0.56), z: tm, h: 1 });
+  parts.push(
+    flatPart(c, { id: 'medallon', file: '3-medallon', label: 'Medallón', kind: 'disc', layers: mLayers, place: standMatrix(xM, yM, tm, zP + rc) }),
+  );
+  slotCut(xM, yM, mTab, tm, zP + rc - mTh - 0.6, zP + rc);
+
+  // QR en una cuña inclinada sobre el escalón, a la derecha.
+  const labelK = p.qrLabel.trim() ? 0.22 : 0;
+  let yTrough1 = Lf - 2;
+  let qrTop = 0;
+  if (p.qr) {
+    const qs = r1(clamp(W * 0.15, 30, 40));
+    const qh = r1(qs * (1 + labelK));
+    const ang = 55;
+    const a = (ang * Math.PI) / 180;
+    const v0 = 2.5;
+    const Ls = qh + v0 + 2;
+    const dq = Ls * Math.cos(a),
+      hq = Ls * Math.sin(a);
+    const xQ = W / 2 - m - qs / 2 - 2;
+    const yq0 = Lf - dq;
+    adds.push(
+      prismX(
+        c,
+        [
+          [yq0, tb - 0.01],
+          [Lf + st * 0.5, tb - 0.01],
+          [Lf + st * 0.5, tb + hq],
+          [Lf, tb + hq],
+        ],
+        xQ - qs / 2 - 3,
+        qs + 6,
+      ),
+    );
+    const tq = 2.6,
+      dep = 1.2;
+    const pocket = keep(keep(boxM(c, -qs / 2 - cl, v0 - cl, -dep, qs / 2 + cl, v0 + qh + cl, 5).rotate([ang, 0, 0])).translate([xQ, yq0, tb]));
+    cuts.push(pocket);
+    const shp = qrShapes(c, p.qrUrl, labelK ? p.qrLabel.trim() : '', qs, qh);
+    if (shp.mod < 0.8) warnings.push(`Los cuadritos del QR miden ${shp.mod.toFixed(2)} mm: imprime el QR con capa de 0.12–0.16 mm.`);
+    const ca = Math.cos(a),
+      sa = Math.sin(a);
+    const t = [xQ, yq0 + ca * v0 + sa * dep, tb + sa * v0 - ca * dep];
+    parts.push(
+      flatPart(c, {
+        id: 'qr',
+        file: '4-qr',
+        label: 'Placa QR',
+        kind: 'qr',
+        layers: [
+          { c: 'blanco', cs: k.rrect(-qs / 2, 0, qs, qh, Math.min(2.5, qs * 0.06)), z: 0, h: tq },
+          { c: 'negro', cs: shp.ink, z: tq, h: DETAIL_H },
+        ],
+        place: [1, 0, 0, t[0], 0, ca, -sa, t[1], 0, sa, ca, t[2], 0, 0, 0, 1],
+      }),
+    );
+    yTrough1 = yq0 - 2;
+    qrTop = tb + hq + 2;
+  }
+  // Canaleta para plumas.
+  const rp = 5.5;
+  const yT = Math.min(yTrough1 - rp - 1, Math.max(rp + 3.5, (yTrough1 + 3) / 2));
+  if (yT - rp >= 2.5) {
+    const x0 = xR0 + 4 + rp,
+      x1 = W / 2 - m - rp;
+    const zc = tb + rp * 0.25;
+    cuts.push(
+      keep(
+        w.Manifold.hull([
+          keep(keep(w.Manifold.sphere(rp, 32)).translate([x0, yT, zc])),
+          keep(keep(w.Manifold.sphere(rp, 32)).translate([x1, yT, zc])),
+        ]),
+      ),
+    );
+  } else warnings.push('No cupo la canaleta para plumas: haz la base más ancha o quita el QR.');
+
+  // ── Base final ──
+  let base = keep(w.Manifold.union(adds));
+  base = keep(base.subtract(keep(w.Manifold.union(cuts))));
+  if (pegs.length) {
+    const pg = pegSolid(c);
+    base = keep(w.Manifold.union([base, ...pegs.map(([x, y, z]) => keep(pg.translate([x, y, z - 0.01])))]));
+  }
+  const decoAll = deco.map((d) => keep(d.m.subtract(keep(w.Manifold.union(cuts)))));
+  const decoU = decoAll.length ? keep(w.Manifold.union(decoAll)) : null;
+  if (decoU) base = keep(base.subtract(decoU));
+  // Dos tonos: lo de arriba del escalón con el color de la plataforma.
+  const layers: Layer[] = [];
+  const byC = new Map<ColorKey, Manifold[]>();
+  const push = (col: ColorKey, mm: Manifold) => {
+    if (!mm.isEmpty()) byC.set(col, [...(byC.get(col) ?? []), mm]);
+  };
+  if (F.top !== F.base) {
+    const big = boxM(c, -W, -10, tb + 0.4, W, D + 10, 400);
+    push(F.top, keep(base.intersect(big)));
+    push(F.base, keep(base.subtract(big)));
+  } else push(F.base, base);
+  deco.forEach((d, i) => push(d.c, decoAll[i]));
+  for (const [col, ms] of byC) layers.push({ color: col, mesh: toMesh(ms.length > 1 ? keep(w.Manifold.union(ms)) : ms[0]) });
+  const bbB = base.boundingBox();
+  parts.unshift({ id: 'base', file: '1-base', label: 'Base', kind: 'base', layers, size: [r1(W), r1(D), r1(bbB.max[2])] });
+
+  const totalH = Math.max(objTop, zP + rc + Dm - cut0, tb + letterH, qrTop);
+  return {
+    parts,
+    warnings: [...new Set(warnings.filter(Boolean))],
+    dims: { W, D, tb, tp: lt, panelH: r1(letterH), panelW: r1(tW), frontH: 0, objH: r1(objTop), minPanelH: 0, maxPanelH: 0, totalH: r1(totalH) },
+  };
 }

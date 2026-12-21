@@ -21,6 +21,9 @@ export const PALETTE = {
   lila: '#c9b6f2',
   terracota: '#c8643b',
   verdeClaro: '#b8d8a8',
+  turquesa: '#1f9aa5',
+  menta: '#9fe3cf',
+  grisOscuro: '#3b4048',
 } as const;
 
 export type ColorKey = keyof typeof PALETTE;
@@ -47,4 +50,7 @@ export const COLOR_NAMES: Record<ColorKey, string> = {
   lila: 'lila',
   terracota: 'terracota',
   verdeClaro: 'verde claro',
+  turquesa: 'turquesa',
+  menta: 'verde menta',
+  grisOscuro: 'gris oscuro',
 };
