@@ -49,7 +49,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'maestra',
     finish: 'gris-blanco',
-    desk: ['libros-manzana', 'lapicero', 'cactus'],
+    desk: ['libros-birrete', 'manzana', 'lapiz'],
     theme: 'pizarron',
     objects: ['libros-manzana', 'lapicero'],
     label: 'Maestra / Maestro',
@@ -62,7 +62,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'doctor',
     finish: 'azul-dorado',
-    desk: ['botiquin', 'frasco', 'cactus'],
+    desk: ['estetoscopio', 'caduceo', 'corazon3d'],
     theme: 'portapapeles',
     objects: ['botiquin', 'frasco'],
     label: 'Doctor / Doctora',
@@ -75,7 +75,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'dentista',
     finish: 'menta-dorado',
-    desk: ['muela', 'cepillos', 'frasco'],
+    desk: ['muela-grande', 'instrumentos', 'pasta'],
     theme: 'muela',
     objects: ['muela', 'cepillos'],
     label: 'Dentista',
@@ -88,7 +88,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'ingeniero',
     finish: 'negro-naranja',
-    desk: ['casco', 'calculadora', 'casita'],
+    desk: ['engranes', 'torre', 'calibrador'],
     theme: 'plano',
     objects: ['casco', 'engrane'],
     label: 'Ingeniero / Ingeniera',
@@ -153,7 +153,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'enfermera',
     finish: 'blanco-turquesa',
-    desk: ['botiquin', 'frasco', 'cactus'],
+    desk: ['hospital', 'cruz-latido', 'ambulancia'],
     theme: 'portapapeles',
     objects: ['frasco', 'corazon'],
     label: 'Enfermera / Enfermero',
@@ -205,7 +205,7 @@ export const PRESETS: Preset[] = [
   {
     id: 'negocio',
     finish: 'blanco-dorado',
-    desk: ['bolsa', 'regalos', 'cupcake'],
+    desk: ['maniqui', 'gancho', 'bolso'],
     theme: 'tienda',
     objects: ['regalos', 'bolsa'],
     label: 'Negocio',

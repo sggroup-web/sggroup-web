@@ -1077,7 +1077,7 @@ export const FINISHES: Finish[] = [
     letters: 'dorado',
     medal: 'azulMarino',
   },
-  { id: 'blanco-turquesa', label: 'Blanco y turquesa', base: 'blanco', top: 'blanco', accent: 'turquesa', letters: 'turquesa', medal: 'turquesa' },
+  { id: 'blanco-turquesa', label: 'Blanco y turquesa', base: 'blanco', top: 'blanco', accent: 'turquesa', letters: 'turquesa', medal: 'blanco' },
   { id: 'menta-dorado', label: 'Menta, blanco y dorado', base: 'menta', top: 'blanco', accent: 'dorado', letters: 'dorado', medal: 'menta' },
   { id: 'negro-naranja', label: 'Negro y naranja', base: 'negro', top: 'negro', accent: 'naranja', letters: 'naranja', medal: 'negro' },
   { id: 'gris-blanco', label: 'Gris oscuro y blanco', base: 'grisOscuro', top: 'grisOscuro', accent: 'menta', letters: 'blanco', medal: 'madera' },
