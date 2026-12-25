@@ -3,7 +3,7 @@ const SERVICE_NEEDS = {
     "Diseño mecánico desde cero",
     "Modelado 3D de pieza o ensamble",
     "Elaboración o actualización de planos",
-    "Ingeniería inversa de una pieza existente",
+    "Levantamiento de una pieza existente",
     "Rediseño o mejora de un componente",
     "Desarrollo de mecanismo o ensamble",
     "Desarrollo integral de un proyecto",
@@ -11,6 +11,7 @@ const SERVICE_NEEDS = {
     "Otro"
   ],
   "Manufactura": [
+    "Fabricación de pieza sobre plano",
     "Fabricación de una pieza completa",
     "Torneado convencional",
     "Torneado CNC",

@@ -104,7 +104,8 @@ button,input,select,textarea{font:inherit}
 }
 .btn:hover{transform:translateY(-2px)}
 .btn-solid{background:#000;color:#fff;border:1px solid #000}
-.section-ink .btn-solid,.service-hero .btn-solid,.hero .btn-solid{background:#fff;color:#000;border-color:#fff}
+.section-ink .btn-solid,.service-hero .btn-solid,.stps-hero .btn-solid,.hero .btn-solid{background:#fff;color:#000;border-color:#fff}
+.section-ink .quote-form .btn-solid{background:#000;color:#fff;border-color:#000}
 .btn-outline{color:#fff;border:1px solid rgba(255,255,255,.6)}
 
 .hero-capabilities{
@@ -136,6 +137,9 @@ button,input,select,textarea{font:inherit}
 .section-ink .form-layout>div>p:not(.eyebrow){color:#b5b5b5}
 
 .service-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.service-grid-five{grid-template-columns:repeat(6,1fr)}
+.service-grid-five .service-card{grid-column:span 2}
+.service-grid-five .service-card:nth-child(-n+2){grid-column:span 3}
 .service-card{
     position:relative;min-height:310px;padding:28px;
     display:flex;flex-direction:column;
@@ -184,27 +188,28 @@ button,input,select,textarea{font:inherit}
 .hero-service-icon{margin-bottom:20px;font-size:34px}
 
 /* Images remain in color. The black/white treatment is only the interface. */
-.hero-image-general,.hero-engineering{
+.hero-image-general,.hero-engineering,.hero-materials{
     background:
         linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.66)),
         url('../img/nylamid.jpg') center/cover
 }
-.hero-manufacturing{
+.hero-manufacturing,.hero-projects{
     background:
         linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.58)),
         url('../img/rodaja.jpg') center/cover
 }
-.hero-printing{
+.hero-printing,.hero-about{
     background:
         linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.58)),
         url('../img/impresion3d.jpg') center/cover
 }
-.hero-training,.hero-contact,.hero-materials,.hero-projects,.hero-about{
+.hero-training,.hero-contact{
     background:
         linear-gradient(90deg,rgba(0,0,0,.97),rgba(0,0,0,.62)),
         url('../img/hero.jpg') center/cover
 }
 
+.large-copy+.large-copy{margin-top:14px}
 .service-split{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
 .service-visual img{height:530px;object-fit:cover;border-radius:var(--radius)}
 .check-list{display:grid;gap:13px;margin-top:28px;list-style:none}
@@ -288,6 +293,7 @@ button,input,select,textarea{font:inherit}
     .nav-dropdown.open .dropdown-menu{max-height:550px;transform:none}
     .dropdown-menu a{padding-left:12%;border-top:1px solid #181818}
     .service-grid,.project-grid{grid-template-columns:repeat(2,1fr)}
+    .service-grid-five .service-card,.service-grid-five .service-card:nth-child(-n+2){grid-column:auto}
     .service-split,.form-layout,.contact-layout{grid-template-columns:1fr}
 }
 @media(max-width:650px){
