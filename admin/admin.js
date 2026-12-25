@@ -107,7 +107,9 @@ const estadoPub = p => h('span', { className: 'etiqueta ' + (p ? 'verde' : 'amba
 async function solicitudes() {
     const lista = await ok(db.from('solicitudes').select('*').order('creado', { ascending: false }).limit(300));
     const vacio = h('p', { className: 'tarjeta', textContent: 'Aún no hay solicitudes. Aquí aparecerán las que envíen desde el sitio.' });
-    return [cabeza(`Solicitudes (${lista.filter(s => s.estado === 'nueva').length} nuevas)`), ...(lista.length ? lista.map(tarjeta) : [vacio])];
+    const medidor = h('div');
+    pintarEspacio(medidor);
+    return [cabeza(`Solicitudes (${lista.filter(s => s.estado === 'nueva').length} nuevas)`), medidor, ...(lista.length ? lista.map(tarjeta) : [vacio])];
 
     function tarjeta(s) {
         const campos = [['Servicio', s.servicio], ['Necesita', s.necesidad], ['Curso', s.curso], ['Participantes', s.participantes], ['Material', s.material], ['Correo', s.correo]].filter(c => c[1]);
@@ -119,7 +121,7 @@ async function solicitudes() {
             h('strong', { textContent: s.nombre + (s.empresa ? ` · ${s.empresa}` : '') }),
             h('p', { className: 'gris', textContent: new Date(s.creado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + s.telefono }),
             h('p', { className: 'detalle', textContent: [...campos.map(c => c.join(': ')), s.descripcion].filter(Boolean).join('\n') }),
-            s.archivos > 0 && adjuntos(s),
+            s.archivos > 0 && adjuntos(s, medidor),
             h('label', { textContent: 'Estado' }, estado),
             h('label', { textContent: 'Notas privadas' }, notas),
             h('div', { className: 'botones' },
@@ -129,12 +131,10 @@ async function solicitudes() {
                 })),
                 tel.length >= 10 && h('a', { className: 'btn claro', textContent: 'Abrir WhatsApp', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + (tel.length === 10 ? '52' + tel : tel) }),
                 boton('Borrar', e => confirm(`¿Borrar la solicitud de ${s.nombre}? No se puede deshacer.`) && hacer(e.target, async () => {
-                    if (s.archivos) {
-                        const rutas = await listarPlanos(s.id);
-                        if (rutas.length) await ok(db.storage.from('planos').remove(rutas));
-                    }
+                    if (s.archivos) await borrarPlanos(s.id);
                     await cambiar(db.from('solicitudes').delete().eq('id', s.id));
                     t.remove();
+                    pintarEspacio(medidor);
                 }), 'peligro')));
         return t;
     }
@@ -143,7 +143,30 @@ async function solicitudes() {
 async function listarPlanos(id) {
     return (await ok(db.storage.from('planos').list(id))).map(f => `${id}/${f.name}`);
 }
-function adjuntos(s) {
+async function borrarPlanos(id) {
+    const rutas = await listarPlanos(id);
+    if (rutas.length) await ok(db.storage.from('planos').remove(rutas));
+    if ((await listarPlanos(id)).length) throw new Error('No se pudieron borrar todos los archivos, intenta de nuevo');
+}
+
+// La base deja de aceptar archivos al llegar a este límite (el plan incluye 1 GB).
+const LIMITE = 900e6;
+async function pintarEspacio(caja) {
+    const { data, error } = await db.rpc('espacio_usado');
+    if (error) return console.warn(error);
+    const lleno = data / LIMITE;
+    const mb = data / 1e6;
+    const nivel = lleno >= .9 ? 'rojo' : lleno >= .7 ? 'ambar' : '';
+    caja.className = 'tarjeta espacio ' + nivel;
+    caja.replaceChildren(
+        h('p', {}, h('strong', { textContent: 'Espacio para archivos: ' }), `${mb > 0 && mb < 1 ? 'menos de 1' : Math.round(mb)} MB de ${LIMITE / 1e6} MB`),
+        h('progress', { max: 1, value: Math.min(1, lleno), ariaLabel: 'Espacio usado' }),
+        nivel && h('p', { textContent: lleno >= 1
+            ? 'Espacio lleno: los clientes ya no pueden adjuntar archivos. Descarga los importantes y borra los que no necesites.'
+            : 'Se está llenando. Descarga los archivos importantes y borra los que ya no necesites.' }));
+}
+
+function adjuntos(s, medidor) {
     const caja = h('div', { className: 'botones' });
     const cargar = b => hacer(b, async () => {
         const rutas = await listarPlanos(s.id);
@@ -157,7 +180,16 @@ function adjuntos(s) {
         if (rutas.length < s.archivos) caja.append(h('p', { className: 'gris', textContent: `Llegaron ${rutas.length} de ${s.archivos} archivos. Pídele al cliente los que faltan.` }));
     });
     caja.append(boton(`Ver archivos (${s.archivos})`, e => cargar(e.target), 'claro'));
-    return caja;
+    const borrar = boton('Borrar solo archivos', e => confirm(`¿Borrar los archivos de ${s.nombre}? Descárgalos antes si los necesitas: no se pueden recuperar. Los datos y las notas se conservan.`) && hacer(e.target, async () => {
+        await borrarPlanos(s.id);
+        await cambiar(db.from('solicitudes').update({ archivos: 0 }).eq('id', s.id));
+        s.archivos = 0;
+        todo.remove();
+        pintarEspacio(medidor);
+        avisar('Archivos borrados');
+    }), 'peligro');
+    const todo = h('div', {}, caja, h('div', { className: 'botones' }, borrar));
+    return todo;
 }
 
 /* ---------- Avisos al teléfono ---------- */

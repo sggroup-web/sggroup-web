@@ -35,3 +35,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 #aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;padding:12px 18px;border-radius:10px;background:#111;color:#fff;z-index:9}
 #aviso.error{background:#a40000}
 @media(max-width:600px){main{padding:14px}.fila{flex-wrap:wrap}header strong{font-size:14px}.acciones .btn{padding:8px 10px;font-size:13px}}
+.espacio progress{width:100%;height:12px;margin-top:8px;accent-color:#111}
+.espacio.ambar{border-color:#d99a1c;background:#fff8e8}
+.espacio.ambar progress{accent-color:#d99a1c}
+.espacio.rojo{border-color:#a40000;background:#fff0f0}
+.espacio.rojo progress{accent-color:#a40000}
