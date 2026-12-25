@@ -121,9 +121,9 @@
     }
 
     // Guarda la solicitud sin detener WhatsApp si algo falla.
-    window.guardarSolicitud = fd => {
+    const insertar = (fd, extra = {}) => {
         const campos = { nombre: 120, empresa: 160, telefono: 40, correo: 200, servicio: 120, necesidad: 200, curso: 300, participantes: 20, material: 300, descripcion: 4000 };
-        const fila = {};
+        const fila = { ...extra };
         for (const [c, max] of Object.entries(campos)) {
             const v = String(fd.get(c) || '').trim().slice(0, max);
             if (v) fila[c] = v;
@@ -133,7 +133,45 @@
             keepalive: true,
             headers: { apikey: key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
             body: JSON.stringify(fila)
-        }).then(r => { if (!r.ok) throw new Error(r.status); }).catch(e => console.warn('No se guardó la solicitud', e));
+        }).then(r => { if (!r.ok) throw new Error('Solicitud: ' + r.status); });
+    };
+    window.guardarSolicitud = fd => insertar(fd).catch(e => console.warn('No se guardó la solicitud', e));
+
+    const TIPOS = /\.(step|stp|sldprt|sldasm|slddrw|dwg|dxf|iges|igs|x_t|x_b|stl|3mf|obj|ipt|iam|pdf|jpg|jpeg|png|webp|heic|zip|rar|7z)$/i;
+    const conAviso = texto => Object.assign(new Error(texto), { aviso: texto });
+
+    function subir(ruta, archivo, avance) {
+        return new Promise((ok, falla) => {
+            const x = new XMLHttpRequest();
+            x.open('POST', `${url}/storage/v1/object/planos/${ruta}`);
+            x.setRequestHeader('apikey', key);
+            x.setRequestHeader('Content-Type', 'application/octet-stream');
+            x.upload.onprogress = e => avance(e.loaded);
+            x.onload = () => x.status < 300 ? ok() : falla(new Error(`Archivo: ${x.status} ${x.responseText}`));
+            x.onerror = () => falla(new Error('Se perdió la conexión'));
+            x.send(archivo);
+        });
+    }
+
+    window.enviarConArchivos = async (fd, archivos, progreso) => {
+        if (archivos.length > 5) throw conAviso('Puedes adjuntar hasta 5 archivos; si son más, júntalos en un ZIP.');
+        for (const f of archivos) {
+            if (!TIPOS.test(f.name)) throw conAviso(`No se acepta el tipo de archivo de "${f.name}".`);
+            if (f.size > 50 * 1024 * 1024) throw conAviso(`"${f.name}" pesa más de 50 MB.`);
+            if (!f.size) throw conAviso(`"${f.name}" está vacío.`);
+        }
+        const id = crypto.randomUUID();
+        const total = archivos.reduce((n, f) => n + f.size, 0);
+        let listo = 0;
+        progreso(0);
+        await insertar(fd, { id, archivos: archivos.length });
+        for (const [i, f] of archivos.entries()) {
+            const punto = f.name.lastIndexOf('.');
+            const nombre = f.name.slice(0, punto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').slice(0, 100) || 'archivo';
+            await subir(`${id}/${i + 1}-${nombre}${f.name.slice(punto).toLowerCase()}`, f, n => progreso(Math.min(99, Math.round((listo + n) / total * 100))));
+            listo += f.size;
+        }
+        progreso(100);
     };
 
     [proyectos, cursos, ajustes].forEach(f => f().catch(e => console.warn('Se usa el contenido guardado', e)));

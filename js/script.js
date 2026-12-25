@@ -179,15 +179,51 @@ document.querySelectorAll('[data-quote-form]').forEach(form => {
         setupGeneralForm(form);
     }
 
-    form.addEventListener('submit', e => {
+    form.addEventListener('submit', async e => {
         e.preventDefault();
-        const message = buildMessage(form);
-        window.open(
-            `https://wa.me/${window.SG_WHATSAPP || '525549719619'}?text=${encodeURIComponent(message)}`,
-            '_blank',
-            'noopener'
-        );
-        window.guardarSolicitud?.(new FormData(form));
+        const files = [...(form.querySelector('[data-archivos]')?.files || [])];
+        const link = message => `https://wa.me/${window.SG_WHATSAPP || '525549719619'}?text=${encodeURIComponent(message)}`;
+
+        if (!files.length || !window.enviarConArchivos) {
+            window.open(link(buildMessage(form)), '_blank', 'noopener');
+            window.guardarSolicitud?.(new FormData(form));
+            return;
+        }
+
+        // Con archivos: primero se suben y al terminar se ofrece WhatsApp.
+        // Abrirlo antes puede interrumpir la carga en el celular.
+        const button = form.querySelector('[type="submit"]');
+        const status = form.querySelector('.envio-estado') || form.appendChild(document.createElement('p'));
+        const label = button.textContent;
+        status.className = 'envio-estado';
+        status.setAttribute('role', 'status');
+        button.disabled = true;
+
+        try {
+            await window.enviarConArchivos(new FormData(form), files, pct => {
+                button.textContent = `Subiendo archivos… ${pct}%`;
+            });
+            const a = document.createElement('a');
+            a.className = 'btn btn-solid';
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.href = link(`${buildMessage(form)}\nArchivos enviados en el sitio: ${files.map(f => f.name).join(', ')}`);
+            a.textContent = 'Continuar en WhatsApp';
+            status.replaceChildren('Recibimos tu solicitud y tus archivos. Si quieres, continúa la conversación:', a);
+            form.reset();
+            form.querySelector('[data-service-select]')?.dispatchEvent(new Event('change'));
+        } catch (error) {
+            console.warn(error);
+            const a = document.createElement('a');
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.href = link(buildMessage(form));
+            a.textContent = 'Enviar por WhatsApp';
+            status.replaceChildren(`${error.aviso || 'No se pudieron subir todos los archivos.'} También puedes mandarlos por WhatsApp: `, a);
+        } finally {
+            button.disabled = false;
+            button.textContent = label;
+        }
     });
 });
 

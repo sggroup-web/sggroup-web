@@ -325,3 +325,9 @@ button,input,select,textarea{font:inherit}
 .legal a{text-decoration:underline}
 .barra-prueba{position:fixed;left:0;right:0;bottom:0;z-index:1100;padding:10px 90px 10px 16px;background:#ffd84d;color:#000;font-size:13px;font-weight:600}
 .barra-prueba a{text-decoration:underline}
+.quote-form .ayuda{color:#666;font-size:11px;font-weight:400}
+.quote-form input[type=file]{padding:10px}
+.quote-form .btn:disabled{opacity:.7;cursor:progress;transform:none}
+.envio-estado{margin-top:14px;padding:14px;background:#ececea;border-radius:8px;font-size:13px}
+.envio-estado a:not(.btn){text-decoration:underline;font-weight:700}
+.envio-estado .btn{display:flex;margin-top:12px}

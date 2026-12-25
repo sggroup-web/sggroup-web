@@ -87,7 +87,7 @@ $('salir').addEventListener('click', async () => {
 });
 
 /* ---------- Secciones ---------- */
-const secciones = { solicitudes, proyectos, cursos, ajustes };
+const secciones = { solicitudes, proyectos, cursos, ajustes, avisos };
 let actual;
 async function abrir(tab) {
     actual = tab;
@@ -119,6 +119,7 @@ async function solicitudes() {
             h('strong', { textContent: s.nombre + (s.empresa ? ` · ${s.empresa}` : '') }),
             h('p', { className: 'gris', textContent: new Date(s.creado).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + s.telefono }),
             h('p', { className: 'detalle', textContent: [...campos.map(c => c.join(': ')), s.descripcion].filter(Boolean).join('\n') }),
+            s.archivos > 0 && adjuntos(s),
             h('label', { textContent: 'Estado' }, estado),
             h('label', { textContent: 'Notas privadas' }, notas),
             h('div', { className: 'botones' },
@@ -128,11 +129,77 @@ async function solicitudes() {
                 })),
                 tel.length >= 10 && h('a', { className: 'btn claro', textContent: 'Abrir WhatsApp', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + (tel.length === 10 ? '52' + tel : tel) }),
                 boton('Borrar', e => confirm(`¿Borrar la solicitud de ${s.nombre}? No se puede deshacer.`) && hacer(e.target, async () => {
+                    if (s.archivos) {
+                        const rutas = await listarPlanos(s.id);
+                        if (rutas.length) await ok(db.storage.from('planos').remove(rutas));
+                    }
                     await cambiar(db.from('solicitudes').delete().eq('id', s.id));
                     t.remove();
                 }), 'peligro')));
         return t;
     }
+}
+
+async function listarPlanos(id) {
+    return (await ok(db.storage.from('planos').list(id))).map(f => `${id}/${f.name}`);
+}
+function adjuntos(s) {
+    const caja = h('div', { className: 'botones' });
+    const cargar = b => hacer(b, async () => {
+        const rutas = await listarPlanos(s.id);
+        caja.replaceChildren(...rutas.map(r => {
+            const nombre = r.split('/')[1].replace(/^\d-/, '');
+            return boton('⬇ ' + nombre, e => hacer(e.target, async () => {
+                const { signedUrl } = await ok(db.storage.from('planos').createSignedUrl(r, 300, { download: nombre }));
+                location.href = signedUrl;
+            }), 'claro');
+        }));
+        if (rutas.length < s.archivos) caja.append(h('p', { className: 'gris', textContent: `Llegaron ${rutas.length} de ${s.archivos} archivos. Pídele al cliente los que faltan.` }));
+    });
+    caja.append(boton(`Ver archivos (${s.archivos})`, e => cargar(e.target), 'claro'));
+    return caja;
+}
+
+/* ---------- Avisos al teléfono ---------- */
+const enIphone = /iPhone|iPad/.test(navigator.userAgent);
+const soportaAvisos = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+async function avisos() {
+    const partes = [cabeza('Avisos al teléfono')];
+    if (!soportaAvisos) {
+        return [...partes, h('p', { className: 'tarjeta detalle', textContent: enIphone
+            ? 'En iPhone falta un paso:\n1. Abre esta página en Safari.\n2. Toca Compartir y luego “Agregar a inicio”.\n3. Abre el panel desde el ícono nuevo, entra con tu contraseña y vuelve a esta sección.'
+            : 'Este navegador no permite avisos. Usa Chrome en Android o en tu computadora.' })];
+    }
+    const reg = await navigator.serviceWorker.register('sw.js');
+    const sub = await reg.pushManager.getSubscription();
+    const guardada = sub && (await ok(db.from('suscripciones').select('id').eq('endpoint', sub.endpoint))).length > 0;
+    return [...partes, h('div', { className: 'tarjeta' },
+        h('p', { textContent: guardada ? 'Los avisos están activados en este dispositivo.' : 'Recibe una notificación en este dispositivo cada vez que alguien solicite un servicio.' }),
+        h('div', { className: 'botones' },
+            !guardada && boton('Activar avisos', e => hacer(e.target, activarAvisos)),
+            guardada && boton('Enviar aviso de prueba', e => hacer(e.target, probarAviso)),
+            guardada && boton('Desactivar aquí', e => hacer(e.target, async () => {
+                await ok(db.from('suscripciones').delete().eq('endpoint', sub.endpoint));
+                await sub.unsubscribe();
+                await abrir('avisos');
+            }), 'claro')))];
+}
+async function activarAvisos() {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Los avisos están bloqueados. Permítelos en los ajustes del navegador para este sitio.');
+    const { publicKey } = await (await fetch(SG_CONFIG.url + '/functions/v1/avisar', { headers: { apikey: SG_CONFIG.key } })).json();
+    if (!publicKey) throw new Error('No se pudo conectar con el servicio de avisos');
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey });
+    const { keys } = sub.toJSON();
+    await ok(db.from('suscripciones').upsert({ endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth }, { onConflict: 'endpoint' }));
+    await probarAviso();
+    await abrir('avisos');
+}
+async function probarAviso() {
+    const { data, error } = await db.functions.invoke('avisar', { body: {} });
+    if (error || !data.enviados) throw new Error('No se pudo enviar el aviso de prueba');
+    avisar('Aviso enviado: debe llegarte en unos segundos');
 }
 
 async function proyectos() {
@@ -275,6 +342,7 @@ function formulario(titulo, campos, datos, guardar, borrar) {
 }
 
 /* ---------- Inicio ---------- */
+navigator.serviceWorker?.addEventListener('message', () => { if (!$('panel').hidden) abrir('solicitudes'); });
 if (token) {
     $('f-entrar').hidden = true;
     $('f-activar').hidden = false;
