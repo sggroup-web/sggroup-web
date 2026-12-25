@@ -351,6 +351,7 @@
         </div>
 
 
+    <div data-cursos>
     <section class="stps-category" data-category="emergencias y brigadas">
         <div class="stps-category-heading">
             <span>01</span>
@@ -741,7 +742,7 @@
 
         </div>
     </section>
-
+    </div>
 
         <div class="stps-empty" id="stps-empty">
             No encontramos cursos que coincidan con tu búsqueda.
@@ -851,7 +852,7 @@
                 </button>
 
                 <small>
-                    Se abrirá WhatsApp con la información capturada.
+                    Guardaremos tus datos para atender tu solicitud y se abrirá WhatsApp con la información. Consulta el <a href="aviso-privacidad.html">aviso de privacidad</a>.
                 </small>
 
             </form>
@@ -883,7 +884,7 @@
         </a>
     </div>
 
-    <p>© <span data-year></span> SG GROUP.</p>
+    <p>© <span data-year></span> SG GROUP. <a href="aviso-privacidad.html">Aviso de privacidad</a></p>
 </footer>
 
 
@@ -898,16 +899,18 @@
 </a>
 
 
+<script src="js/config.js"></script>
 <script src="js/script.js"></script>
+<script src="js/datos.js"></script>
 
 <script>
-    const cards = Array.from(document.querySelectorAll(".stps-card"));
-    const categories = Array.from(document.querySelectorAll(".stps-category"));
     const searchInput = document.getElementById("stps-search");
     const categorySelect = document.getElementById("stps-category");
     const empty = document.getElementById("stps-empty");
 
     function filterSTPS() {
+        const cards = document.querySelectorAll(".stps-card");
+        const categories = document.querySelectorAll(".stps-category");
         const term = searchInput.value.trim().toLowerCase();
         const selectedCategory = categorySelect.value;
         let visibleCount = 0;
@@ -940,25 +943,18 @@
 
     searchInput.addEventListener("input", filterSTPS);
     categorySelect.addEventListener("change", filterSTPS);
+    window.filtrarCursos = filterSTPS;
 
 
-    document.querySelectorAll(".stps-card-btn").forEach(button => {
-        button.addEventListener("click", () => {
-            const card = button.closest(".stps-card");
-            const course = card.dataset.course;
+    document.addEventListener("click", event => {
+        const card = event.target.closest(".stps-card-btn")?.closest(".stps-card");
+        if (!card) return;
 
-            const courseSelect = document.getElementById("stps-course");
-            const description = document.getElementById("stps-description");
-
-            courseSelect.value = course;
-
-            description.value =
-                `Me interesa recibir información y cotización sobre la capacitación: "${course}".`;
-
-            document.getElementById("cotizar").scrollIntoView({
-                behavior: "smooth"
-            });
-        });
+        const course = card.dataset.course;
+        document.getElementById("stps-course").value = course;
+        document.getElementById("stps-description").value =
+            `Me interesa recibir información y cotización sobre la capacitación: "${course}".`;
+        document.getElementById("cotizar").scrollIntoView({ behavior: "smooth" });
     });
 
 
@@ -989,10 +985,13 @@
         ].join("\n");
 
         window.open(
-            `https://wa.me/525549719619?text=${encodeURIComponent(message)}`,
+            `https://wa.me/${window.SG_WHATSAPP || "525549719619"}?text=${encodeURIComponent(message)}`,
             "_blank",
             "noopener"
         );
+
+        data.set("servicio", "Capacitación y asesoría normativa STPS");
+        window.guardarSolicitud?.(data);
     });
 </script>
 

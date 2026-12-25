@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Panel | SG GROUP</title>
+    <link rel="icon" href="../img/logo.jpg">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header>
+    <img src="../img/logo.jpg" alt="">
+    <strong>Panel SG GROUP</strong>
+    <div class="acciones" id="acciones" hidden>
+        <a class="btn claro" href="../index.html?prueba=1" target="_blank">Ver prueba</a>
+        <button class="btn claro" id="salir">Salir</button>
+    </div>
+</header>
+
+<main id="acceso" hidden>
+    <form class="tarjeta angosta" id="f-entrar">
+        <h1>Entrar</h1>
+        <label>Correo<input type="email" name="correo" autocomplete="username" required></label>
+        <label>Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
+        <button class="btn">Entrar</button>
+    </form>
+    <form class="tarjeta angosta" id="f-activar" hidden>
+        <h1>Crea tu contraseña</h1>
+        <p>Este enlace sirve una sola vez. Usa al menos 10 caracteres.</p>
+        <label>Contraseña nueva<input type="password" name="clave" autocomplete="new-password" minlength="10" maxlength="72" required></label>
+        <label>Repítela<input type="password" name="clave2" autocomplete="new-password" minlength="10" maxlength="72" required></label>
+        <button class="btn">Crear acceso</button>
+    </form>
+</main>
+
+<main id="panel" hidden>
+    <nav id="tabs">
+        <button data-tab="solicitudes">Solicitudes</button>
+        <button data-tab="proyectos">Proyectos</button>
+        <button data-tab="cursos">Cursos</button>
+        <button data-tab="ajustes">Textos y contacto</button>
+    </nav>
+    <section id="contenido"></section>
+</main>
+
+<dialog id="editor"><form class="editor" id="f-editor"></form></dialog>
+<div id="aviso" role="status" hidden></div>
+
+<script src="../js/config.js"></script>
+<script src="supabase.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

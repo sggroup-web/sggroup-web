@@ -316,3 +316,12 @@ button,input,select,textarea{font:inherit}
     .reveal{opacity:1;transform:none}
     *{transition-duration:.01ms!important}
 }
+
+.quote-form small a,.site-footer p a{color:inherit;text-decoration:underline}
+.project-card .project-datos{margin-top:8px;font-size:13px}
+.legal{max-width:860px;margin:auto;padding-top:150px}
+.legal h1{font-size:clamp(32px,5vw,52px);line-height:1.1;margin-bottom:22px}
+.legal h2{margin:28px 0 8px;font-size:20px}
+.legal a{text-decoration:underline}
+.barra-prueba{position:fixed;left:0;right:0;bottom:0;z-index:1100;padding:10px 90px 10px 16px;background:#ffd84d;color:#000;font-size:13px;font-weight:600}
+.barra-prueba a{text-decoration:underline}

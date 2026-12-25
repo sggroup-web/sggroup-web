@@ -183,10 +183,11 @@ document.querySelectorAll('[data-quote-form]').forEach(form => {
         e.preventDefault();
         const message = buildMessage(form);
         window.open(
-            `https://wa.me/525549719619?text=${encodeURIComponent(message)}`,
+            `https://wa.me/${window.SG_WHATSAPP || '525549719619'}?text=${encodeURIComponent(message)}`,
             '_blank',
             'noopener'
         );
+        window.guardarSolicitud?.(new FormData(form));
     });
 });
 
