@@ -1,6 +1,5 @@
 import { HeroVideo } from './HeroVideo';
 import { Icon } from './Icon';
-import { InstallApp } from './InstallApp';
 import { WA_DEFAULT } from '@/lib/site';
 
 export function Hero() {
@@ -40,8 +39,6 @@ export function Hero() {
           <li>Con tu nombre o logo</li>
           <li>Tecnología NFC</li>
         </ul>
-
-        <InstallApp />
       </div>
 
       <div className="hero__media">

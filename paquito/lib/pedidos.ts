@@ -5,6 +5,7 @@ import { ENVIOS, mxn, nombreItem, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
 import { SEPARACION_MS, chocaCon, citaISO, citaTexto, type Cita } from './entregas';
 import { calendarioICS } from './calendario';
+import { notificar } from './push';
 
 // Pedidos de la tienda. SOLO SERVIDOR.
 
@@ -81,6 +82,12 @@ export async function confirmarPago(sessionId: string) {
   if (error) throw error;
   if (!pedido) return { already: true };
   await avisarPedido(pedido as Pedido).catch((e) => console.error('correo pedido', e));
+  const pp = pedido as Pedido;
+  await notificar({
+    title: `🛒 Pedido nuevo ${pp.folio} · ${mxn(Number(pp.total_mxn))}`,
+    body: `${pp.producto}: ${resumenDisenos(pp.items)}. ${pp.entrega ? `Entrega: ${citaTexto(pp.entrega)}` : 'Envío por paquetería'}`,
+    tag: pp.folio,
+  }).catch((e) => console.error('push pedido', e));
   return { ok: true };
 }
 
@@ -190,6 +197,10 @@ export const enlaceReagendar = (p: { folio: string; reagendar_token: string }) =
 
 /** Te avisa por correo (con el .ics actualizado) cuando un cliente cambia su cita. */
 export async function avisarCambioCita(p: Pedido, antes: Cita | null) {
+  if (p.entrega)
+    await notificar({ title: `📅 Cita cambiada ${p.folio}`, body: `${p.cliente_nombre}: ahora ${citaTexto(p.entrega)}`, tag: p.folio }).catch(
+      () => {},
+    );
   if (!isEmailConfigured() || !p.entrega) return;
   for (const to of await correosAdmins()) {
     await sendEmail({

@@ -5,12 +5,14 @@ import type { Session } from '@supabase/supabase-js';
 import { getBrowserSupabase, isSupabaseConfigured } from '@/lib/supabase';
 import { LoginForm } from './LoginForm';
 import { Dashboard } from './Dashboard';
+import { PedidosAdmin } from './PedidosAdmin';
 
 type State = 'loading' | 'signed-out' | 'not-admin' | 'admin';
 
 export function AdminApp() {
   const [state, setState] = useState<State>('loading');
   const [session, setSession] = useState<Session | null>(null);
+  const [vista, setVista] = useState<'pedidos' | 'qr'>('pedidos');
 
   useEffect(() => {
     const supabase = getBrowserSupabase();
@@ -41,12 +43,9 @@ export function AdminApp() {
         <a href="/" className="admin__brand" aria-label="Ir al sitio">
           <img src="/brand/logo.webp" alt="Paquito life 3D" width={921} height={402} />
         </a>
-        <span className="admin__title">Panel de enlaces QR y NFC</span>
+        <span className="admin__title">Panel</span>
         {session && (
           <div className="admin__user">
-            <a className="btn btn--primary btn--sm" href="/admin/pedidos">
-              Pedidos tienda
-            </a>
             <a className="btn btn--ghost btn--sm" href="/admin/pantalla" target="_blank" rel="noopener">
               Pantalla para bazar
             </a>
@@ -75,7 +74,19 @@ export function AdminApp() {
             <p>Después recarga esta página.</p>
           </div>
         )}
-        {state === 'admin' && <Dashboard />}
+        {state === 'admin' && (
+          <>
+            <nav className="admin__tabs" aria-label="Secciones del panel">
+              <button type="button" aria-pressed={vista === 'pedidos'} onClick={() => setVista('pedidos')}>
+                📦 Pedidos
+              </button>
+              <button type="button" aria-pressed={vista === 'qr'} onClick={() => setVista('qr')}>
+                🔗 QR y NFC
+              </button>
+            </nav>
+            {vista === 'pedidos' ? <PedidosAdmin embebido /> : <Dashboard />}
+          </>
+        )}
       </main>
     </div>
   );

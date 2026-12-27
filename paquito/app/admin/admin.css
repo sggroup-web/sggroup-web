@@ -1177,3 +1177,15 @@
 .pedidos__cal summary { font-weight: 800; cursor: pointer; }
 .pedidos__cal ol { display: grid; gap: 10px; line-height: 1.5; }
 .pedido__aviso { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--yellow-soft); padding: 10px 12px; border-radius: 12px; margin: 4px 0 0; font-weight: 700; }
+
+/* Pestañas del panel y pedidos por prioridad */
+.admin__tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.admin__tabs button { flex: 1; padding: 12px; border: 2px solid var(--line, #d9d9d2); border-radius: 14px; background: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.admin__tabs button[aria-pressed='true'] { background: var(--ink, #1a1a1a); border-color: var(--ink, #1a1a1a); color: #fff; }
+.pedidos__barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.pedidos__notif { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex-basis: 100%; font-size: 0.92rem; line-height: 1.45; }
+.pedidos__h { font-size: 1.05rem; margin: 18px 0 10px; }
+.pedido__urg { font-weight: 800; font-size: 0.8rem; padding: 3px 10px; border-radius: 999px; background: #eceae3; }
+.pedido__urg--tarde { background: #c62828; color: #fff; }
+.pedido__urg--hoy { background: #e65100; color: #fff; }
+.pedido__urg--manana { background: #ffe08a; color: #3d2e00; }

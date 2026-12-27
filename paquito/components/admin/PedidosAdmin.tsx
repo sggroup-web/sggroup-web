@@ -28,6 +28,7 @@ type Pedido = {
   paqueteria: string | null;
   guia: string | null;
   entrega: Cita | null;
+  entrega_at: string | null;
   reagendar_token: string;
 };
 
@@ -51,12 +52,36 @@ const fecha = (d: string) => new Date(d).toLocaleString('es-MX', { day: 'numeric
 /** Peso aproximado para cotizar la guía: ~15 g por llavero + caja y relleno. */
 const pesoKg = (n: number) => Math.max(0.5, Math.ceil(((n * 15 + 200) / 1000) * 10) / 10);
 
+const ACTIVOS = ['pagado', 'preparando'];
+const DIA = 24 * 60 * 60 * 1000;
+/** Fecha límite: la cita si es entrega personal; si es envío, 1 día de trabajo después del pedido (mandarlo cuanto antes). */
+const limite = (p: Pedido) => (p.entrega_at ? new Date(p.entrega_at).getTime() : new Date(p.created_at).getTime() + 2 * DIA);
+/** Primero lo que hay que armar (lo más próximo arriba); luego lo terminado, lo más reciente arriba. */
+function ordenar(ps: Pedido[]) {
+  const act = ps.filter((p) => ACTIVOS.includes(p.status)).sort((a, b) => limite(a) - limite(b));
+  const resto = ps.filter((p) => !ACTIVOS.includes(p.status));
+  return { act, resto };
+}
+const diaMx = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+function urgencia(p: Pedido): { txt: string; cls: string } {
+  const t = limite(p);
+  const hoy = diaMx(Date.now());
+  const d = diaMx(t);
+  if (t < Date.now()) return { txt: p.entrega_at ? 'Ya pasó la hora' : 'Mandar ya', cls: 'tarde' };
+  if (d === hoy) return { txt: p.entrega_at ? 'Hoy' : 'Mandar hoy', cls: 'hoy' };
+  if (d === diaMx(Date.now() + DIA)) return { txt: 'Mañana', cls: 'manana' };
+  return {
+    txt: new Date(t).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Mexico_City' }),
+    cls: 'luego',
+  };
+}
+
 function direccion(d: Pedido['direccion']) {
   if (!d) return '';
   return [d.nombre, d.line1, d.line2, `${d.postal_code ?? ''} ${d.city ?? ''}`.trim(), d.state].filter(Boolean).join('\n');
 }
 
-export function PedidosAdmin() {
+export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [todos, setTodos] = useState(false);
@@ -130,6 +155,200 @@ export function PedidosAdmin() {
       </div>
     );
 
+  const barra = (
+    <div className="pedidos__barra">
+      <Notificaciones session={session} />
+      <label className="pedidos__toggle">
+        <input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} /> Ver también sin pagar
+      </label>
+      <button type="button" className="btn btn--ghost btn--sm" onClick={cargar}>
+        Actualizar
+      </button>
+    </div>
+  );
+  const { act, resto } = ordenar(pedidos);
+
+  const contenido = (
+    <>
+      {barra}
+      {calendario && (
+        <details className="admin-card pedidos__cal">
+          <summary>📅 Ver las entregas en el calendario de tu iPhone (con aviso 1 hora antes)</summary>
+          <ol>
+            <li>
+              Toca este botón desde tu iPhone:{' '}
+              <a className="btn btn--primary btn--sm" href={calendario}>
+                Suscribirme al calendario de entregas
+              </a>
+            </li>
+            <li>Toca «Suscribirse» y luego «Añadir». Si te deja elegir, desactiva «Eliminar alertas» para que suenen los avisos.</li>
+            <li>Listo: cada entrega nueva aparece sola en tu Calendario con alarma 1 hora antes.</li>
+          </ol>
+          <p className="admin__muted">
+            ¿No abre? Copia el enlace y agrégalo en Ajustes → Calendario → Cuentas → Añadir cuenta → Otra → Añadir calendario suscrito.{' '}
+            <button type="button" className="pedido__mini" onClick={() => copiar('cal', calendario.replace('webcal://', 'https://'))}>
+              {copiado === 'cal' ? '¡Copiado!' : 'Copiar enlace'}
+            </button>{' '}
+            Es privado: no lo compartas.
+          </p>
+        </details>
+      )}
+      {error && <p className="admin-error">{error}</p>}
+      {pedidos.length === 0 && !error && <p className="admin__muted">Todavía no hay pedidos pagados.</p>}
+      {act.length > 0 && <h2 className="pedidos__h">🔥 Por armar: {act.length} (el más urgente arriba)</h2>}
+      {[act, resto].map((lista, n) => (
+        <div key={n}>
+          {n === 1 && lista.length > 0 && <h2 className="pedidos__h">✅ Entregados, enviados y otros</h2>}
+          <ul className="pedidos">
+            {lista.map((p) => {
+              const u = ACTIVOS.includes(p.status) ? urgencia(p) : null;
+              const dir = direccion(p.direccion);
+              const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`;
+              const linkRastreo = p.guia ? rastreo(p.paqueteria, p.guia) : null;
+              const msgEnvio = p.guia
+                ? `Hola ${p.cliente_nombre.split(' ')[0]}, tu pedido ${p.folio} ya va en camino por ${p.paqueteria ?? 'paquetería'}. Número de guía: ${p.guia}${linkRastreo ? `\nRastréalo aquí: ${linkRastreo}` : ''}`
+                : '';
+              return (
+                <li key={p.id} className={`admin-card pedido pedido--${p.status}`}>
+                  <div className="pedido__head">
+                    {u && <span className={`pedido__urg pedido__urg--${u.cls}`}>{u.txt}</span>}
+                    <strong className="pedido__folio">{p.folio}</strong>
+                    <span>{fecha(p.created_at)}</span>
+                    <select value={p.status} onChange={(e) => guardar(p.id, { status: e.target.value })} aria-label="Estado del pedido">
+                      {Object.entries(ESTADOS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p>
+                    <strong>
+                      {p.producto} · {p.paquete}
+                    </strong>{' '}
+                    · {mxn(Number(p.total_mxn))} ·{' '}
+                    {p.producto === 'Llaveros NFC clicker' ? (p.configurados ? 'Configurados · ' : 'Sin configurar · ') : ''}{' '}
+                    {p.entrega ? (
+                      <strong className="pedido__cita">Entrega: {citaTexto(p.entrega)}</strong>
+                    ) : p.envio_tipo === 'entrega' ? (
+                      'Entrega en Toluca/Metepec'
+                    ) : (
+                      'Envío por paquetería'
+                    )}
+                  </p>
+                  <ol className="pedido__items">
+                    {p.items.map((it, i) => (
+                      <li key={i}>
+                        <b>{nombreItem(it)}</b>
+                        {p.configurados && it.enlace && (
+                          <>
+                            {' → '}
+                            <code>{it.enlace}</code>{' '}
+                            <button type="button" className="pedido__mini" onClick={() => copiar(`${p.id}-${i}`, it.enlace!)}>
+                              {copiado === `${p.id}-${i}` ? '¡Copiado!' : 'Copiar'}
+                            </button>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                  <p className="pedido__cliente">
+                    {p.cliente_nombre} · {p.cliente_tel} · {p.cliente_email}
+                    {p.notas && (
+                      <>
+                        <br />
+                        Notas: {p.notas}
+                      </>
+                    )}
+                  </p>
+
+                  {p.envio_tipo === 'entrega' ? (
+                    <div className="pedido__btns">
+                      <a
+                        className="btn btn--primary btn--sm"
+                        href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. ${p.entrega ? `Te confirmo la entrega de tu pedido ${p.folio}: ${citaTexto(p.entrega)}. ¡Ahí nos vemos!` : `Tu pedido ${p.folio} está listo. ¿En qué punto de Toluca o Metepec te queda mejor la entrega?`}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {p.entrega ? 'Confirmar cita por WhatsApp' : 'Acordar entrega por WhatsApp'}
+                      </a>
+                      {p.entrega && (
+                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => aplazar(p)}>
+                          Aplazar entrega
+                        </button>
+                      )}
+                      {p.entrega && (
+                        <a
+                          className="btn btn--ghost btn--sm"
+                          href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. Si necesitas cambiar la entrega de tu pedido ${p.folio}, elige otro día y hora aquí: ${SITE.url}/tienda/reagendar?f=${p.folio}&k=${p.reagendar_token}`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Mandar enlace para reagendar
+                        </a>
+                      )}
+                      {avisos[p.id] && (
+                        <p className="pedido__aviso">
+                          {avisos[p.id].texto}{' '}
+                          <a className="btn btn--primary btn--sm" href={avisos[p.id].url} target="_blank" rel="noopener noreferrer">
+                            Avisar al cliente por WhatsApp
+                          </a>
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="pedido__envio">
+                      <pre>{dir || 'Sin dirección'}</pre>
+                      <div className="pedido__btns">
+                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => copiar(`${p.id}-dir`, datosGuia)}>
+                          {copiado === `${p.id}-dir` ? '¡Copiado!' : '1. Copiar datos para la guía'}
+                        </button>
+                        <a className="btn btn--ghost btn--sm" href="https://envia.com" target="_blank" rel="noopener noreferrer">
+                          2. Comprar guía en Envia.com
+                        </a>
+                      </div>
+                      <div className="pedido__guia">
+                        <select defaultValue={p.paqueteria ?? ''} id={`paq-${p.id}`} aria-label="Paquetería">
+                          <option value="">Paquetería…</option>
+                          {PAQUETERIAS.map((x) => (
+                            <option key={x}>{x}</option>
+                          ))}
+                        </select>
+                        <input id={`guia-${p.id}`} defaultValue={p.guia ?? ''} placeholder="Número de guía" />
+                        <button
+                          type="button"
+                          className="btn btn--primary btn--sm"
+                          onClick={() => {
+                            const paqueteria = (document.getElementById(`paq-${p.id}`) as HTMLSelectElement).value;
+                            const guia = (document.getElementById(`guia-${p.id}`) as HTMLInputElement).value;
+                            guardar(p.id, { paqueteria, guia, status: guia ? 'enviado' : p.status });
+                          }}
+                        >
+                          3. Guardar guía
+                        </button>
+                      </div>
+                      {p.guia && (
+                        <a
+                          className="btn btn--primary btn--sm"
+                          href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(msgEnvio)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          4. Mandar guía al cliente por WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+
+  if (embebido) return <div className="pedidos__embebido">{contenido}</div>;
   return (
     <div className="admin">
       <header className="admin__top">
@@ -137,183 +356,92 @@ export function PedidosAdmin() {
           <img src="/brand/logo.webp" alt="Paquito life 3D" width={921} height={402} />
         </a>
         <span className="admin__title">Pedidos de la tienda</span>
-        <div className="admin__user">
-          <label className="pedidos__toggle">
-            <input type="checkbox" checked={todos} onChange={(e) => setTodos(e.target.checked)} /> Ver también sin pagar
-          </label>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={cargar}>
-            Actualizar
-          </button>
-        </div>
       </header>
-      <main className="admin__main">
-        {calendario && (
-          <details className="admin-card pedidos__cal">
-            <summary>📅 Ver las entregas en el calendario de tu iPhone (con aviso 1 hora antes)</summary>
-            <ol>
-              <li>
-                Toca este botón desde tu iPhone:{' '}
-                <a className="btn btn--primary btn--sm" href={calendario}>
-                  Suscribirme al calendario de entregas
-                </a>
-              </li>
-              <li>Toca «Suscribirse» y luego «Añadir». Si te deja elegir, desactiva «Eliminar alertas» para que suenen los avisos.</li>
-              <li>Listo: cada entrega nueva aparece sola en tu Calendario con alarma 1 hora antes.</li>
-            </ol>
-            <p className="admin__muted">
-              ¿No abre? Copia el enlace y agrégalo en Ajustes → Calendario → Cuentas → Añadir cuenta → Otra → Añadir calendario suscrito.{' '}
-              <button type="button" className="pedido__mini" onClick={() => copiar('cal', calendario.replace('webcal://', 'https://'))}>
-                {copiado === 'cal' ? '¡Copiado!' : 'Copiar enlace'}
-              </button>{' '}
-              Es privado: no lo compartas.
-            </p>
-          </details>
-        )}
-        {error && <p className="admin-error">{error}</p>}
-        {pedidos.length === 0 && !error && <p className="admin__muted">Todavía no hay pedidos pagados.</p>}
-        <ul className="pedidos">
-          {pedidos.map((p) => {
-            const dir = direccion(p.direccion);
-            const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`;
-            const linkRastreo = p.guia ? rastreo(p.paqueteria, p.guia) : null;
-            const msgEnvio = p.guia
-              ? `Hola ${p.cliente_nombre.split(' ')[0]}, tu pedido ${p.folio} ya va en camino por ${p.paqueteria ?? 'paquetería'}. Número de guía: ${p.guia}${linkRastreo ? `\nRastréalo aquí: ${linkRastreo}` : ''}`
-              : '';
-            return (
-              <li key={p.id} className={`admin-card pedido pedido--${p.status}`}>
-                <div className="pedido__head">
-                  <strong className="pedido__folio">{p.folio}</strong>
-                  <span>{fecha(p.created_at)}</span>
-                  <select value={p.status} onChange={(e) => guardar(p.id, { status: e.target.value })} aria-label="Estado del pedido">
-                    {Object.entries(ESTADOS).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <p>
-                  <strong>
-                    {p.producto} · {p.paquete}
-                  </strong>{' '}
-                  · {mxn(Number(p.total_mxn))} ·{' '}
-                  {p.producto === 'Llaveros NFC clicker' ? (p.configurados ? 'Configurados · ' : 'Sin configurar · ') : ''}{' '}
-                  {p.entrega ? (
-                    <strong className="pedido__cita">Entrega: {citaTexto(p.entrega)}</strong>
-                  ) : p.envio_tipo === 'entrega' ? (
-                    'Entrega en Toluca/Metepec'
-                  ) : (
-                    'Envío por paquetería'
-                  )}
-                </p>
-                <ol className="pedido__items">
-                  {p.items.map((it, i) => (
-                    <li key={i}>
-                      <b>{nombreItem(it)}</b>
-                      {p.configurados && it.enlace && (
-                        <>
-                          {' → '}
-                          <code>{it.enlace}</code>{' '}
-                          <button type="button" className="pedido__mini" onClick={() => copiar(`${p.id}-${i}`, it.enlace!)}>
-                            {copiado === `${p.id}-${i}` ? '¡Copiado!' : 'Copiar'}
-                          </button>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-                <p className="pedido__cliente">
-                  {p.cliente_nombre} · {p.cliente_tel} · {p.cliente_email}
-                  {p.notas && (
-                    <>
-                      <br />
-                      Notas: {p.notas}
-                    </>
-                  )}
-                </p>
+      <main className="admin__main">{contenido}</main>
+    </div>
+  );
+}
 
-                {p.envio_tipo === 'entrega' ? (
-                  <div className="pedido__btns">
-                    <a
-                      className="btn btn--primary btn--sm"
-                      href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. ${p.entrega ? `Te confirmo la entrega de tu pedido ${p.folio}: ${citaTexto(p.entrega)}. ¡Ahí nos vemos!` : `Tu pedido ${p.folio} está listo. ¿En qué punto de Toluca o Metepec te queda mejor la entrega?`}`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {p.entrega ? 'Confirmar cita por WhatsApp' : 'Acordar entrega por WhatsApp'}
-                    </a>
-                    {p.entrega && (
-                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => aplazar(p)}>
-                        Aplazar entrega
-                      </button>
-                    )}
-                    {p.entrega && (
-                      <a
-                        className="btn btn--ghost btn--sm"
-                        href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. Si necesitas cambiar la entrega de tu pedido ${p.folio}, elige otro día y hora aquí: ${SITE.url}/tienda/reagendar?f=${p.folio}&k=${p.reagendar_token}`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Mandar enlace para reagendar
-                      </a>
-                    )}
-                    {avisos[p.id] && (
-                      <p className="pedido__aviso">
-                        {avisos[p.id].texto}{' '}
-                        <a className="btn btn--primary btn--sm" href={avisos[p.id].url} target="_blank" rel="noopener noreferrer">
-                          Avisar al cliente por WhatsApp
-                        </a>
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="pedido__envio">
-                    <pre>{dir || 'Sin dirección'}</pre>
-                    <div className="pedido__btns">
-                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => copiar(`${p.id}-dir`, datosGuia)}>
-                        {copiado === `${p.id}-dir` ? '¡Copiado!' : '1. Copiar datos para la guía'}
-                      </button>
-                      <a className="btn btn--ghost btn--sm" href="https://envia.com" target="_blank" rel="noopener noreferrer">
-                        2. Comprar guía en Envia.com
-                      </a>
-                    </div>
-                    <div className="pedido__guia">
-                      <select defaultValue={p.paqueteria ?? ''} id={`paq-${p.id}`} aria-label="Paquetería">
-                        <option value="">Paquetería…</option>
-                        {PAQUETERIAS.map((x) => (
-                          <option key={x}>{x}</option>
-                        ))}
-                      </select>
-                      <input id={`guia-${p.id}`} defaultValue={p.guia ?? ''} placeholder="Número de guía" />
-                      <button
-                        type="button"
-                        className="btn btn--primary btn--sm"
-                        onClick={() => {
-                          const paqueteria = (document.getElementById(`paq-${p.id}`) as HTMLSelectElement).value;
-                          const guia = (document.getElementById(`guia-${p.id}`) as HTMLInputElement).value;
-                          guardar(p.id, { paqueteria, guia, status: guia ? 'enviado' : p.status });
-                        }}
-                      >
-                        3. Guardar guía
-                      </button>
-                    </div>
-                    {p.guia && (
-                      <a
-                        className="btn btn--primary btn--sm"
-                        href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(msgEnvio)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        4. Mandar guía al cliente por WhatsApp
-                      </a>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </main>
+const b64 = (s: string) => {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4);
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+};
+
+/** Botón para recibir notificaciones en este celular. En iPhone solo funciona con el panel agregado a la pantalla de inicio. */
+function Notificaciones({ session }: { session: Session | null | undefined }) {
+  const [estado, setEstado] = useState<'cargando' | 'no' | 'instalar' | 'off' | 'on' | 'bloqueado'>('cargando');
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    const soporta = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const instalada = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+    if (!soporta) return setEstado(ios && !instalada ? 'instalar' : 'no');
+    if (Notification.permission === 'denied') return setEstado('bloqueado');
+    navigator.serviceWorker
+      .register('/sw-pedidos.js')
+      .then((r) => r.pushManager.getSubscription())
+      .then((sub) => setEstado(sub ? 'on' : 'off'))
+      .catch(() => setEstado('no'));
+  }, []);
+
+  const activar = async () => {
+    if (!session) return;
+    setMsg('');
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return setEstado(perm === 'denied' ? 'bloqueado' : 'off');
+      const k = await api(session, '/api/admin/push');
+      if (!k.ok || !k.body.publicKey) throw new Error('llave');
+      const reg = await navigator.serviceWorker.ready;
+      const sub =
+        (await reg.pushManager.getSubscription()) ??
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(String(k.body.publicKey)) }));
+      const r = await api(session, '/api/admin/push', {
+        method: 'POST',
+        body: JSON.stringify({ subscription: sub.toJSON(), etiqueta: navigator.userAgent.slice(0, 80) }),
+      });
+      if (!r.ok) throw new Error('guardar');
+      setEstado('on');
+      await api(session, '/api/admin/push', { method: 'POST', body: JSON.stringify({ prueba: true }) });
+      setMsg('Listo. Te mandé una notificación de prueba.');
+    } catch {
+      setMsg('No se pudo activar. Intenta de nuevo.');
+    }
+  };
+
+  const probar = async () => {
+    if (!session) return;
+    const r = await api(session, '/api/admin/push', { method: 'POST', body: JSON.stringify({ prueba: true }) });
+    setMsg(r.ok ? `Prueba enviada a ${r.body.enviadas} celular(es).` : 'No se pudo mandar la prueba.');
+  };
+
+  if (estado === 'cargando') return null;
+  return (
+    <div className="pedidos__notif">
+      {estado === 'on' && (
+        <>
+          <span>🔔 Notificaciones activadas en este celular</span>
+          <button type="button" className="pedido__mini" onClick={probar}>
+            Mandar prueba
+          </button>
+        </>
+      )}
+      {estado === 'off' && (
+        <button type="button" className="btn btn--primary btn--sm" onClick={activar}>
+          🔔 Recibir notificaciones de pedidos en este celular
+        </button>
+      )}
+      {estado === 'instalar' && (
+        <span>
+          🔔 Para recibir notificaciones en el iPhone: abre esta página en Safari, toca <b>Compartir</b> → <b>Agregar a pantalla de inicio</b>, abre
+          el panel desde ese icono y vuelve aquí.
+        </span>
+      )}
+      {estado === 'bloqueado' && <span>🔕 Las notificaciones están bloqueadas. Actívalas en Ajustes → Notificaciones → Pedidos.</span>}
+      {estado === 'no' && <span className="admin__muted">Este navegador no recibe notificaciones.</span>}
+      {msg && <span className="admin__muted">{msg}</span>}
     </div>
   );
 }

@@ -2391,3 +2391,15 @@ grant select, insert, update, delete on public.pedidos to service_role;
 alter table public.pedidos add column if not exists entrega jsonb, add column if not exists entrega_at timestamptz;
 create index if not exists pedidos_entrega_at_idx on public.pedidos (entrega_at) where entrega_at is not null;
 alter table public.pedidos add column if not exists reagendar_token text not null default replace(gen_random_uuid()::text, '-', ''), add column if not exists aplazado_veces int not null default 0;
+
+-- Celulares de administradores que reciben notificaciones push de la tienda. Solo el servidor.
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  keys jsonb not null,
+  user_id uuid not null,
+  etiqueta text,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+revoke all on public.push_subs from anon, authenticated;
+grant select, insert, update, delete on public.push_subs to service_role;

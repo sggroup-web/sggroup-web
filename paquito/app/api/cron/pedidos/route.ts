@@ -5,6 +5,7 @@ import { correosAdmins, resumenDisenos, type Pedido } from '@/lib/pedidos';
 import { hoyMx, punto, sumarDias } from '@/lib/entregas';
 import { calendarioICS } from '@/lib/calendario';
 import { SITE } from '@/lib/site';
+import { notificar } from '@/lib/push';
 
 // Resumen diario de la tienda (Vercel Cron, 7:07 a. m. de Toluca; ver vercel.json):
 // entregas de hoy y mañana, envíos por mandar y pedidos por preparar. Llega al correo de los administradores.
@@ -21,7 +22,6 @@ export async function GET(request: NextRequest) {
   }
   const db = getServiceSupabase();
   if (!db) return NextResponse.json({ error: 'Falta SUPABASE_SECRET_KEY' }, { status: 503 });
-  if (!isEmailConfigured()) return NextResponse.json({ error: 'Falta RESEND_API_KEY' }, { status: 503 });
 
   const { data } = await db.from('pedidos').select('*').in('status', ['pagado', 'preparando']).order('entrega_at', { nullsFirst: false });
   const pedidos = (data ?? []) as Pedido[];
@@ -49,6 +49,19 @@ export async function GET(request: NextRequest) {
       proximas.map((p) => `${dia(p.entrega_at!)} ${cita(p)}`),
     ),
   ].filter(Boolean);
+
+  await notificar({
+    title: `☀️ Hoy: ${deHoy.length} entrega${deHoy.length === 1 ? '' : 's'} · ${pedidos.length} por entregar`,
+    body: [
+      deHoy.length ? `Hoy: ${deHoy.map((p) => `${hora(p.entrega_at!)} ${punto(p.entrega!.punto)?.nombre ?? ''}`).join(', ')}` : '',
+      deManana.length ? `Mañana: ${deManana.length}` : '',
+      envios.length ? `Envíos: ${envios.length}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    tag: 'resumen',
+  }).catch((e) => console.error('push resumen', e));
+  if (!isEmailConfigured()) return NextResponse.json({ ok: true, pedidos: pedidos.length, correos: 0 });
 
   const conCita = pedidos.filter((p) => p.entrega_at);
   let enviados = 0;
