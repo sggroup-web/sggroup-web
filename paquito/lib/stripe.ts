@@ -143,6 +143,50 @@ async function welcomeCoupon(): Promise<string> {
   return c.id;
 }
 
+/** Pago único de un pedido de la tienda. Devuelve la URL de la página de pago de Stripe. */
+export async function createOrderCheckout(input: {
+  pedidoId: string;
+  folio: string;
+  email: string;
+  lineas: { nombre: string; cantidad: number; precioMxn: number }[];
+  pedirDireccion: boolean;
+  successUrl: string;
+  cancelUrl: string;
+}) {
+  const metadata = { pedido: input.pedidoId, folio: input.folio };
+  const session = await stripe<{ id: string; url: string }>('POST', '/v1/checkout/sessions', {
+    mode: 'payment',
+    customer_email: input.email,
+    client_reference_id: input.pedidoId,
+    locale: 'es-419',
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+    line_items: input.lineas
+      .filter((l) => l.precioMxn > 0)
+      .map((l) => ({
+        quantity: l.cantidad,
+        price_data: { currency: 'mxn', unit_amount: Math.round(l.precioMxn * 100), product_data: { name: l.nombre } },
+      })),
+    shipping_address_collection: input.pedirDireccion ? { allowed_countries: ['MX'] } : undefined,
+    metadata,
+    payment_intent_data: { metadata, description: `Pedido ${input.folio}` },
+  });
+  return session;
+}
+
+export type StripeCheckoutSession = {
+  id: string;
+  payment_status: string;
+  status: string;
+  amount_total: number | null;
+  metadata?: { pedido?: string; folio?: string };
+  customer_details?: { name?: string | null; email?: string | null; phone?: string | null } | null;
+  shipping_details?: { name?: string | null; address?: Record<string, string | null> | null } | null;
+  collected_information?: { shipping_details?: { name?: string | null; address?: Record<string, string | null> | null } | null } | null;
+};
+
+export const getCheckoutSession = (id: string) => stripe<StripeCheckoutSession>('GET', `/v1/checkout/sessions/${encodeURIComponent(id)}`);
+
 export const getSubscription = (id: string) => stripe<StripeSubscription>('GET', `/v1/subscriptions/${encodeURIComponent(id)}`);
 
 export const cancelSubscription = (id: string) => stripe<StripeSubscription>('DELETE', `/v1/subscriptions/${encodeURIComponent(id)}`);

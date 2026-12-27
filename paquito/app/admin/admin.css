@@ -1079,3 +1079,97 @@
   text-align: center;
   font-weight: 700;
 }
+
+/* Pedidos de la tienda */
+.pedidos__pad {
+  padding: 40px;
+}
+.pedidos__toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.pedidos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.pedido p {
+  margin: 8px 0;
+}
+.pedido__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.pedido__head select {
+  margin-left: auto;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+.pedido__folio {
+  font-family: var(--display);
+  font-size: 1.4rem;
+}
+.pedido--pagado {
+  box-shadow: 6px 6px 0 var(--yellow);
+}
+.pedido--entregado,
+.pedido--cancelado {
+  opacity: 0.65;
+}
+.pedido__items {
+  margin: 6px 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+.pedido__items code {
+  word-break: break-all;
+  font-size: 0.85rem;
+}
+.pedido__mini {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 8px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+.pedido__cliente {
+  color: var(--muted);
+}
+.pedido__envio {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.pedido__envio pre {
+  margin: 0;
+  background: var(--paper);
+  padding: 10px 12px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  font-family: inherit;
+}
+.pedido__btns,
+.pedido__guia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pedido__guia select,
+.pedido__guia input {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font: inherit;
+}
+.pedido__guia input {
+  flex: 1;
+  min-width: 160px;
+}

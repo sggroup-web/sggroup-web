@@ -44,6 +44,9 @@ export function AdminApp() {
         <span className="admin__title">Panel de enlaces QR y NFC</span>
         {session && (
           <div className="admin__user">
+            <a className="btn btn--primary btn--sm" href="/admin/pedidos">
+              Pedidos tienda
+            </a>
             <a className="btn btn--ghost btn--sm" href="/admin/pantalla" target="_blank" rel="noopener">
               Pantalla para bazar
             </a>

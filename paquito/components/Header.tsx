@@ -6,6 +6,7 @@ import { WA_DEFAULT } from '@/lib/site';
 
 const LINKS = [
   { href: '#trabajos', label: 'Trabajos' },
+  { href: '/tienda', label: 'Tienda' },
   { href: '#servicios', label: 'Servicios' },
   { href: '#proceso', label: 'Proceso' },
   { href: '#nfc', label: 'NFC y QR' },

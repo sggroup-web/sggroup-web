@@ -2356,3 +2356,35 @@ $$;
 revoke all on function public.social_click(uuid, text, text, boolean, text) from public, anon, authenticated;
 grant execute on function public.social_click(uuid, text, text, boolean, text) to service_role;
 revoke truncate, trigger, references on public.social_clicks from authenticated;
+
+-- ───────── Tienda: pedidos de llaveros NFC clicker ─────────
+-- Solo el servidor (clave secreta) lee y escribe: RLS activo y sin políticas públicas.
+create table if not exists public.pedidos (
+  id uuid primary key default gen_random_uuid(),
+  folio text not null unique,
+  created_at timestamptz not null default now(),
+  status text not null default 'pendiente' check (status in ('pendiente','pagado','preparando','enviado','entregado','cancelado')),
+  producto text not null,
+  paquete text not null,
+  cantidad int not null check (cantidad > 0),
+  subtotal_mxn numeric(10,2) not null,
+  envio_tipo text not null check (envio_tipo in ('entrega','envio')),
+  envio_mxn numeric(10,2) not null default 0,
+  total_mxn numeric(10,2) not null,
+  configurados boolean not null default false,
+  items jsonb not null,
+  cliente_nombre text not null,
+  cliente_email text not null,
+  cliente_tel text not null,
+  direccion jsonb,
+  notas text,
+  stripe_session text,
+  paid_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create index if not exists pedidos_created_idx on public.pedidos (created_at desc);
+create index if not exists pedidos_status_idx on public.pedidos (status);
+alter table public.pedidos add column if not exists paqueteria text, add column if not exists guia text;
+alter table public.pedidos enable row level security;
+revoke all on public.pedidos from anon, authenticated;
+grant select, insert, update, delete on public.pedidos to service_role;

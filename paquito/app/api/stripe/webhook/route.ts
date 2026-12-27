@@ -1,5 +1,6 @@
 import { json } from '@/lib/supabase-server';
 import { syncSubscription } from '@/lib/billing';
+import { confirmarPago } from '@/lib/pedidos';
 import { getSubscription, isStripeConfigured, mapStatus, nextPayment, verifyStripeSignature, webhookSecret } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,16 @@ export async function POST(request: Request) {
     return json({ error: 'json' }, 400);
   }
   const obj = event.data?.object ?? {};
+
+  // Pedido de la tienda (pago único): se confirma con Stripe y se marca como pagado.
+  if (event.type === 'checkout.session.completed' && (obj.metadata as { pedido?: string } | undefined)?.pedido) {
+    try {
+      return json(await confirmarPago(String(obj.id)));
+    } catch (e) {
+      console.error('webhook pedido', e);
+      return json({ error: 'retry' }, 500);
+    }
+  }
 
   // Sacamos el id de la suscripción según el tipo de aviso.
   let subId: string | null = null;
