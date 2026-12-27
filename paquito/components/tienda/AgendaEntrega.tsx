@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { DIAS_VISIBLES, HORA_LISTO, PUNTOS, citaISO, fechaLarga, horasDelDia, primerDia, sumarDias, type PuntoId } from '@/lib/entregas';
+import { DIAS_VISIBLES, HORA_LISTO, PUNTOS, chocaCon, citaISO, fechaLarga, horasDelDia, primerDia, sumarDias, type PuntoId } from '@/lib/entregas';
 
 export type CitaParcial = { punto: PuntoId | null; fecha: string | null; hora: string | null };
 
@@ -18,7 +18,7 @@ export function AgendaEntrega(props: {
   ignorar?: string;
 }) {
   const { valor: v, onChange } = props;
-  const [ocupados, setOcupados] = useState<Map<number, Set<string>>>(new Map());
+  const [ocupados, setOcupados] = useState<{ at: number; punto: string }[]>([]);
   const [min, setMin] = useState<string | null>(null);
 
   // La fecha de hoy se calcula en el navegador (evita diferencias con la página ya generada).
@@ -27,13 +27,8 @@ export function AgendaEntrega(props: {
     fetch('/api/tienda/horarios')
       .then((r) => r.json())
       .then((d: { ocupados?: { at: string; punto: string }[] }) => {
-        const m = new Map<number, Set<string>>();
-        for (const o of d.ocupados ?? []) {
-          const t = new Date(o.at).getTime();
-          if (props.ignorar && t === new Date(props.ignorar).getTime()) continue;
-          m.set(t, (m.get(t) ?? new Set()).add(o.punto));
-        }
-        setOcupados(m);
+        const ign = props.ignorar ? new Date(props.ignorar).getTime() : null;
+        setOcupados((d.ocupados ?? []).map((o) => ({ at: new Date(o.at).getTime(), punto: o.punto })).filter((o) => o.at !== ign));
       })
       .catch(() => {});
   }, [props.prepDias, props.ignorar]);
@@ -48,10 +43,11 @@ export function AgendaEntrega(props: {
     return out;
   }, [min]);
 
-  // Una hora está libre si nadie la apartó o si la apartaron en el mismo punto (ahí ya vamos a estar).
+  // Una hora está libre si no hay otra entrega en OTRO lugar a menos de 1 hora (30 min de entrega + 30 de traslado).
+  // Sin lugar elegido, se toma como libre solo si no hay ninguna entrega cerca.
   const libre = (fecha: string, hora: string, p = v.punto) => {
-    const puntos = ocupados.get(new Date(citaISO({ fecha, hora })).getTime());
-    return !puntos || (p !== null && puntos.size === 1 && puntos.has(p));
+    const at = new Date(citaISO({ fecha, hora })).getTime();
+    return !ocupados.some((o) => chocaCon(at, p ?? '', o));
   };
 
   return (
@@ -125,7 +121,7 @@ export function AgendaEntrega(props: {
                   disabled={!ok}
                   onClick={() => onChange({ ...v, hora: h })}
                   aria-pressed={v.hora === h}
-                  title={ok ? undefined : 'A esa hora ya hay una entrega en otro lugar'}
+                  title={ok ? undefined : 'Muy cerca de otra entrega en otro lugar'}
                 >
                   {h}
                 </button>

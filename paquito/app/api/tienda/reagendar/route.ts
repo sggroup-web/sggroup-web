@@ -21,7 +21,10 @@ export async function POST(request: Request) {
   const r = validarCita(b.cita, null);
   if ('error' in r) return json({ error: r.error }, 400);
   if (await horarioChoca(r.cita, p.id))
-    return json({ error: 'A esa hora ya tenemos una entrega en otro lugar. Elige otra hora o ese mismo punto.' }, 409);
+    return json(
+      { error: 'A esa hora estamos entregando en otro lugar (necesitamos 30 min para trasladarnos). Elige otra hora o ese mismo punto.' },
+      409,
+    );
 
   const antes = p.entrega as Cita | null;
   const { data, error } = await db

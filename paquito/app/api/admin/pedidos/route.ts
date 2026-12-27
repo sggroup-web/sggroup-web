@@ -35,7 +35,7 @@ export async function PATCH(request: Request) {
     const motivo = !nueva
       ? 'Mañana no se entrega a esa hora (sábado antes de las 14:00).'
       : (await horarioChoca(nueva, p.id))
-        ? 'Mañana a esa hora ya hay una entrega en otro lugar.'
+        ? 'Mañana a esa hora (o con menos de 30 min de traslado) ya hay una entrega en otro lugar.'
         : null;
     if (motivo || !nueva) return json({ pedido: p, movido: false, motivo, reagendar: enlaceReagendar(p) });
     const { data, error } = await db

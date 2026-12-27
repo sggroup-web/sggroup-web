@@ -74,7 +74,7 @@ export const ENVIOS: { id: EnvioId; nombre: string; detalle: string; precio: num
   {
     id: 'entrega',
     nombre: 'Entrega personal en Toluca o Metepec',
-    detalle: 'Gratis. Tú eliges el punto (plazas y prepas de Toluca y Metepec), el día y la hora, de 9 a 17 h.',
+    detalle: 'Gratis. Tú eliges el punto (plazas y prepas de Toluca y Metepec), el día y la hora, de 9 a 17 h, cada media hora.',
     precio: 0,
   },
   {

@@ -3,7 +3,7 @@ import { getCheckoutSession } from './stripe';
 import { emailLayout, escHtml, isEmailConfigured, sendEmail } from './email';
 import { ENVIOS, mxn, nombreItem, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
-import { citaISO, citaTexto, type Cita } from './entregas';
+import { SEPARACION_MS, chocaCon, citaISO, citaTexto, type Cita } from './entregas';
 import { calendarioICS } from './calendario';
 
 // Pedidos de la tienda. SOLO SERVIDOR.
@@ -164,19 +164,22 @@ async function avisarPedido(p: Pedido) {
   });
 }
 
-/** ¿A esa hora ya hay otra entrega en OTRO lugar? (en el mismo lugar sí se pueden juntar). */
+/** ¿Hay otra entrega en OTRO lugar a menos de 1 hora (30 min de entrega + 30 de traslado)? En el mismo lugar no choca. */
 export async function horarioChoca(cita: Cita, excluirId?: string) {
   const db = getServiceSupabase();
   if (!db) return false;
+  const at = new Date(citaISO(cita)).getTime();
   let q = db
     .from('pedidos')
-    .select('id', { count: 'exact', head: true })
+    .select('entrega_at, entrega')
     .in('status', ['pagado', 'preparando'])
-    .eq('entrega_at', citaISO(cita))
-    .neq('entrega->>punto', cita.punto);
+    .gt('entrega_at', new Date(at - SEPARACION_MS).toISOString())
+    .lt('entrega_at', new Date(at + SEPARACION_MS).toISOString());
   if (excluirId) q = q.neq('id', excluirId);
-  const { count } = await q;
-  return Boolean(count);
+  const { data } = await q;
+  return (data ?? []).some((o) =>
+    chocaCon(at, cita.punto, { at: new Date(o.entrega_at as string).getTime(), punto: (o.entrega as { punto?: string } | null)?.punto ?? '' }),
+  );
 }
 
 export const enlaceReagendar = (p: { folio: string; reagendar_token: string }) =>

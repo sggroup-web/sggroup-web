@@ -1,6 +1,6 @@
 import { getServiceSupabase, json } from '@/lib/supabase-server';
 import { createOrderCheckout, isStripeConfigured } from '@/lib/stripe';
-import { nuevoFolio } from '@/lib/pedidos';
+import { horarioChoca, nuevoFolio } from '@/lib/pedidos';
 import {
   DISENOS,
   ENVIOS,
@@ -92,13 +92,11 @@ export async function POST(request: Request) {
     const r = validarCita(body.cita, PREPARACION[esSpotify ? 'spotify' : 'llaveros-nfc'] ?? 1);
     if ('error' in r) return json({ error: r.error }, 400);
     cita = r.cita;
-    const { count } = await db
-      .from('pedidos')
-      .select('id', { count: 'exact', head: true })
-      .in('status', ['pagado', 'preparando'])
-      .eq('entrega_at', citaISO(cita))
-      .neq('entrega->>punto', cita.punto); // misma hora solo si es en el mismo lugar
-    if (count) return json({ error: 'A esa hora ya tenemos una entrega en otro lugar. Elige otra hora o ese mismo punto, por favor.' }, 409);
+    if (await horarioChoca(cita))
+      return json(
+        { error: 'A esa hora estamos entregando en otro lugar (necesitamos 30 min para trasladarnos). Elige otra hora o ese mismo punto.' },
+        409,
+      );
   }
 
   const envioMxn = costoEnvio(p, envio);

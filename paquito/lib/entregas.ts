@@ -16,8 +16,17 @@ export const PUNTOS = [
 export type PuntoId = (typeof PUNTOS)[number]['id'];
 export const punto = (id: string) => PUNTOS.find((p) => p.id === id);
 
-/** De 9:00 a 17:00, cada hora. */
-export const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+/** De 9:00 a 17:00, cada media hora. */
+export const HORAS = Array.from({ length: 17 }, (_, i) => `${String(9 + Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+/** Cada entrega dura 30 min y hay 30 min de traslado: entre citas en lugares distintos debe haber 1 hora. */
+export const DURACION_MIN = 30;
+export const TRASLADO_MIN = 30;
+export const SEPARACION_MS = (DURACION_MIN + TRASLADO_MIN) * 60 * 1000;
+
+/** ¿Choca una cita (momento + punto) con otra ya apartada? En el mismo punto nunca choca. */
+export function chocaCon(at: number, puntoId: string, otra: { at: number; punto: string }) {
+  return otra.punto !== puntoId && Math.abs(otra.at - at) < SEPARACION_MS;
+}
 /** Cuántos días se pueden apartar hacia adelante. */
 export const DIAS_VISIBLES = 21;
 
