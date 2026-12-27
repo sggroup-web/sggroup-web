@@ -8,7 +8,15 @@ export const EMAIL_FROM = `${SITE.name} <no-reply@${SITE.domain}>`;
 
 export const isEmailConfigured = () => Boolean(process.env.RESEND_API_KEY);
 
-export async function sendEmail(input: { to: string; subject: string; html: string; text: string; unsubscribeUrl?: string }) {
+export async function sendEmail(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  unsubscribeUrl?: string;
+  /** Archivos adjuntos (por ejemplo, la cita en .ics). */
+  attachments?: { filename: string; content: string; contentType?: string }[];
+}) {
   const key = process.env.RESEND_API_KEY;
   if (!key) throw new Error('Falta RESEND_API_KEY');
   const headers: Record<string, string> = {};
@@ -19,7 +27,19 @@ export async function sendEmail(input: { to: string; subject: string; html: stri
   const res = await fetch(`${API}/emails`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: EMAIL_FROM, to: [input.to], subject: input.subject, html: input.html, text: input.text, headers }),
+    body: JSON.stringify({
+      from: EMAIL_FROM,
+      to: [input.to],
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+      headers,
+      attachments: input.attachments?.map((a) => ({
+        filename: a.filename,
+        content: Buffer.from(a.content).toString('base64'),
+        content_type: a.contentType,
+      })),
+    }),
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }

@@ -1,12 +1,24 @@
 import { getServiceSupabase, json } from '@/lib/supabase-server';
 import { createOrderCheckout, isStripeConfigured } from '@/lib/stripe';
 import { nuevoFolio } from '@/lib/pedidos';
-import { DISENOS, ENVIOS, costoEnvio, normalizarDato, paquete, type DisenoId, type EnvioId, type ItemPedido } from '@/lib/tienda';
+import {
+  DISENOS,
+  ENVIOS,
+  PREPARACION,
+  color,
+  costoEnvio,
+  normalizarCancion,
+  normalizarDato,
+  paquete,
+  paqueteSpotify,
+  type DisenoId,
+  type EnvioId,
+  type ItemPedido,
+} from '@/lib/tienda';
 import { SITE } from '@/lib/site';
+import { citaISO, validarCita, type Cita } from '@/lib/entregas';
 
 export const dynamic = 'force-dynamic';
-
-const PRODUCTO = 'Llaveros NFC clicker';
 
 // Crea el pedido (pendiente de pago) y devuelve la página de pago de Stripe.
 // El precio SIEMPRE se calcula aquí con lib/tienda.ts; lo que mande el navegador solo dice qué eligió.
@@ -23,17 +35,29 @@ export async function POST(request: Request) {
   }
   if (body.web) return json({ error: 'Datos inválidos.' }, 400); // campo trampa para bots
 
-  const p = paquete(String(body.paquete ?? ''));
+  const esSpotify = body.producto === 'spotify';
+  const PRODUCTO = esSpotify ? 'Llaveros Spotify' : 'Llaveros NFC clicker';
+  const p = (esSpotify ? paqueteSpotify : paquete)(String(body.paquete ?? ''));
   if (!p) return json({ error: 'Elige un paquete.' }, 400);
   const envio = String(body.envio ?? '') as EnvioId;
   if (!ENVIOS.some((e) => e.id === envio)) return json({ error: 'Elige cómo te lo entregamos.' }, 400);
-  const configurados = body.configurados === true;
+  const configurados = esSpotify || body.configurados === true;
 
   const rawItems = Array.isArray(body.items) ? body.items : [];
   if (rawItems.length !== p.piezas) return json({ error: `Tu paquete lleva ${p.piezas} llaveros.` }, 400);
   const items: ItemPedido[] = [];
   for (const [i, r] of rawItems.entries()) {
-    const it = (r ?? {}) as { diseno?: string; dato?: string };
+    const it = (r ?? {}) as { diseno?: string; dato?: string; base?: string; ondas?: string };
+    if (esSpotify) {
+      const dato = String(it.dato ?? '').slice(0, 300);
+      const enlace = normalizarCancion(dato);
+      if (!enlace) return json({ error: `Llavero ${i + 1}: pega el enlace de la canción de Spotify.`, item: i }, 400);
+      const base = color(String(it.base ?? ''));
+      const ondas = color(String(it.ondas ?? ''));
+      if (!base || !ondas || base.id === ondas.id) return json({ error: `Llavero ${i + 1}: elige dos colores distintos.`, item: i }, 400);
+      items.push({ dato, enlace, base: base.id, ondas: ondas.id });
+      continue;
+    }
     if (!DISENOS.some((d) => d.id === it.diseno)) return json({ error: `Llavero ${i + 1}: diseño no válido.` }, 400);
     const d = it.diseno as DisenoId;
     if (configurados) {
@@ -62,6 +86,21 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'Revisa tu correo.' }, 400);
   if (tel.length !== 10) return json({ error: 'Escribe tu WhatsApp a 10 dígitos.' }, 400);
 
+  // Entrega personal: punto, día (después de los días de preparación) y hora libre.
+  let cita: Cita | null = null;
+  if (envio === 'entrega') {
+    const r = validarCita(body.cita, PREPARACION[esSpotify ? 'spotify' : 'llaveros-nfc'] ?? 1);
+    if ('error' in r) return json({ error: r.error }, 400);
+    cita = r.cita;
+    const { count } = await db
+      .from('pedidos')
+      .select('id', { count: 'exact', head: true })
+      .in('status', ['pagado', 'preparando'])
+      .eq('entrega_at', citaISO(cita))
+      .neq('entrega->>punto', cita.punto); // misma hora solo si es en el mismo lugar
+    if (count) return json({ error: 'A esa hora ya tenemos una entrega en otro lugar. Elige otra hora o ese mismo punto, por favor.' }, 409);
+  }
+
   const envioMxn = costoEnvio(p, envio);
   const total = p.precio + envioMxn;
   const folio = nuevoFolio();
@@ -83,6 +122,8 @@ export async function POST(request: Request) {
       cliente_email: email,
       cliente_tel: tel,
       notas,
+      entrega: cita,
+      entrega_at: cita ? citaISO(cita) : null,
     })
     .select('id')
     .single();
@@ -98,12 +139,16 @@ export async function POST(request: Request) {
       folio,
       email,
       lineas: [
-        { nombre: `${PRODUCTO} · ${p.nombre} (${p.piezas} piezas${configurados ? ', configurados' : ''})`, cantidad: 1, precioMxn: p.precio },
+        {
+          nombre: `${PRODUCTO} · ${p.nombre} (${p.piezas} piezas${configurados && !esSpotify ? ', configurados' : ''})`,
+          cantidad: 1,
+          precioMxn: p.precio,
+        },
         { nombre: 'Envío a todo México', cantidad: 1, precioMxn: envioMxn },
       ],
       pedirDireccion: envio === 'envio',
       successUrl: `${origin}/tienda/gracias?folio=${folio}`,
-      cancelUrl: `${origin}/tienda/llaveros-nfc?cancelado=1`,
+      cancelUrl: `${origin}/tienda/${esSpotify ? 'llaveros-spotify' : 'llaveros-nfc'}?cancelado=1`,
     });
     await db.from('pedidos').update({ stripe_session: session.id }).eq('id', pedido.id);
     return json({ url: session.url, folio });

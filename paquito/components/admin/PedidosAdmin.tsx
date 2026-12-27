@@ -4,13 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { api } from '@/components/account/api';
-import { DISENOS, mxn, type ItemPedido } from '@/lib/tienda';
+import { mxn, nombreItem, type ItemPedido } from '@/lib/tienda';
+import { citaTexto, type Cita } from '@/lib/entregas';
 
 type Pedido = {
   id: string;
   folio: string;
   created_at: string;
   status: string;
+  producto: string;
   paquete: string;
   cantidad: number;
   envio_tipo: 'entrega' | 'envio';
@@ -24,6 +26,7 @@ type Pedido = {
   notas: string | null;
   paqueteria: string | null;
   guia: string | null;
+  entrega: Cita | null;
 };
 
 const ESTADOS: Record<string, string> = {
@@ -42,7 +45,6 @@ const rastreo = (p: string | null, g: string) =>
       ? `https://www.fedex.com/fedextrack/?trknbr=${encodeURIComponent(g)}`
       : null;
 
-const nombre = (id: string) => DISENOS.find((d) => d.id === id)?.nombre ?? id;
 const fecha = (d: string) => new Date(d).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** Peso aproximado para cotizar la guía: ~15 g por llavero + caja y relleno. */
 const pesoKg = (n: number) => Math.max(0.5, Math.ceil(((n * 15 + 200) / 1000) * 10) / 10);
@@ -58,6 +60,7 @@ export function PedidosAdmin() {
   const [todos, setTodos] = useState(false);
   const [error, setError] = useState('');
   const [copiado, setCopiado] = useState('');
+  const [calendario, setCalendario] = useState<string | null>(null);
 
   useEffect(() => {
     getBrowserSupabase()
@@ -71,6 +74,7 @@ export function PedidosAdmin() {
     if (!r.ok) return setError(r.status === 403 ? 'Tu usuario no es administrador.' : 'No se pudieron cargar los pedidos.');
     setError('');
     setPedidos(r.body.pedidos as Pedido[]);
+    setCalendario((r.body.calendario as string | null) ?? null);
   }, [session, todos]);
 
   useEffect(() => {
@@ -117,6 +121,28 @@ export function PedidosAdmin() {
         </div>
       </header>
       <main className="admin__main">
+        {calendario && (
+          <details className="admin-card pedidos__cal">
+            <summary>📅 Ver las entregas en el calendario de tu iPhone (con aviso 1 hora antes)</summary>
+            <ol>
+              <li>
+                Toca este botón desde tu iPhone:{' '}
+                <a className="btn btn--primary btn--sm" href={calendario}>
+                  Suscribirme al calendario de entregas
+                </a>
+              </li>
+              <li>Toca «Suscribirse» y luego «Añadir». Si te deja elegir, desactiva «Eliminar alertas» para que suenen los avisos.</li>
+              <li>Listo: cada entrega nueva aparece sola en tu Calendario con alarma 1 hora antes.</li>
+            </ol>
+            <p className="admin__muted">
+              ¿No abre? Copia el enlace y agrégalo en Ajustes → Calendario → Cuentas → Añadir cuenta → Otra → Añadir calendario suscrito.{' '}
+              <button type="button" className="pedido__mini" onClick={() => copiar('cal', calendario.replace('webcal://', 'https://'))}>
+                {copiado === 'cal' ? '¡Copiado!' : 'Copiar enlace'}
+              </button>{' '}
+              Es privado: no lo compartas.
+            </p>
+          </details>
+        )}
         {error && <p className="admin-error">{error}</p>}
         {pedidos.length === 0 && !error && <p className="admin__muted">Todavía no hay pedidos pagados.</p>}
         <ul className="pedidos">
@@ -141,13 +167,23 @@ export function PedidosAdmin() {
                   </select>
                 </div>
                 <p>
-                  <strong>{p.paquete}</strong> · {mxn(Number(p.total_mxn))} · {p.configurados ? 'Configurados' : 'Sin configurar'} ·{' '}
-                  {p.envio_tipo === 'entrega' ? 'Entrega en Toluca/Metepec' : 'Envío por paquetería'}
+                  <strong>
+                    {p.producto} · {p.paquete}
+                  </strong>{' '}
+                  · {mxn(Number(p.total_mxn))} ·{' '}
+                  {p.producto === 'Llaveros NFC clicker' ? (p.configurados ? 'Configurados · ' : 'Sin configurar · ') : ''}{' '}
+                  {p.entrega ? (
+                    <strong className="pedido__cita">Entrega: {citaTexto(p.entrega)}</strong>
+                  ) : p.envio_tipo === 'entrega' ? (
+                    'Entrega en Toluca/Metepec'
+                  ) : (
+                    'Envío por paquetería'
+                  )}
                 </p>
                 <ol className="pedido__items">
                   {p.items.map((it, i) => (
                     <li key={i}>
-                      <b>{nombre(it.diseno)}</b>
+                      <b>{nombreItem(it)}</b>
                       {p.configurados && it.enlace && (
                         <>
                           {' → '}
@@ -173,11 +209,11 @@ export function PedidosAdmin() {
                 {p.envio_tipo === 'entrega' ? (
                   <a
                     className="btn btn--primary btn--sm"
-                    href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. Tu pedido ${p.folio} está listo. ¿En qué punto de Toluca o Metepec te queda mejor la entrega?`)}`}
+                    href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. ${p.entrega ? `Te confirmo la entrega de tu pedido ${p.folio}: ${citaTexto(p.entrega)}. ¡Ahí nos vemos!` : `Tu pedido ${p.folio} está listo. ¿En qué punto de Toluca o Metepec te queda mejor la entrega?`}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Acordar entrega por WhatsApp
+                    {p.entrega ? 'Confirmar cita por WhatsApp' : 'Acordar entrega por WhatsApp'}
                   </a>
                 ) : (
                   <div className="pedido__envio">

@@ -60,7 +60,7 @@ export const DISENOS: Diseno[] = [
 
 export const PRECIO_SUELTO = 70; // precio normal por pieza (referencia para mostrar el ahorro)
 
-export type PaqueteId = 'p5' | 'p10' | 'p20';
+export type PaqueteId = string;
 export type Paquete = { id: PaqueteId; nombre: string; piezas: number; precio: number; envioGratis?: boolean; destacado?: boolean };
 
 export const PAQUETES: Paquete[] = [
@@ -74,7 +74,7 @@ export const ENVIOS: { id: EnvioId; nombre: string; detalle: string; precio: num
   {
     id: 'entrega',
     nombre: 'Entrega personal en Toluca o Metepec',
-    detalle: 'Gratis. Acordamos por WhatsApp el punto y la hora de entrega.',
+    detalle: 'Gratis. Tú eliges el punto (plazas y prepas de Toluca y Metepec), el día y la hora, de 9 a 17 h.',
     precio: 0,
   },
   {
@@ -86,9 +86,10 @@ export const ENVIOS: { id: EnvioId; nombre: string; detalle: string; precio: num
 ];
 
 export const paquete = (id: string) => PAQUETES.find((p) => p.id === id);
+export const paqueteSpotify = (id: string) => PAQUETES_SPOTIFY.find((p) => p.id === id);
 export const diseno = (id: string) => DISENOS.find((d) => d.id === id);
-export const porPieza = (p: Paquete) => Math.round((p.precio / p.piezas) * 100) / 100;
-export const ahorro = (p: Paquete) => PRECIO_SUELTO * p.piezas - p.precio;
+export const porPieza = (p: Paquete) => Math.round(p.precio / p.piezas);
+export const ahorro = (p: Paquete, suelto = PRECIO_SUELTO) => suelto * p.piezas - p.precio;
 
 export function costoEnvio(p: Paquete, envio: EnvioId) {
   const e = ENVIOS.find((x) => x.id === envio)!;
@@ -132,4 +133,53 @@ export function normalizarDato(id: DisenoId, raw: string): string | null {
   return url.toString();
 }
 
-export type ItemPedido = { diseno: DisenoId; dato?: string; enlace?: string };
+/** Un llavero del pedido. NFC: diseno (+ dato/enlace si va configurado). Spotify: enlace de la canción y colores. */
+export type ItemPedido = { diseno?: DisenoId; dato?: string; enlace?: string; base?: ColorId; ondas?: ColorId };
+
+// ───────── Llaveros Spotify (código escaneable de canción, sin NFC) ─────────
+export const PRECIO_SUELTO_SPOTIFY = 100;
+export const PAQUETES_SPOTIFY: Paquete[] = [
+  { id: 's3', nombre: 'Paquete 3', piezas: 3, precio: 200 },
+  { id: 's5', nombre: 'Paquete 5', piezas: 5, precio: 300, destacado: true },
+  { id: 's10', nombre: 'Paquete 10', piezas: 10, precio: 500 },
+];
+
+export type ColorId = 'negro' | 'blanco' | 'gris' | 'verde' | 'azul' | 'morado' | 'rosa' | 'rojo' | 'naranja' | 'amarillo';
+export const COLORES: { id: ColorId; nombre: string; hex: string }[] = [
+  { id: 'negro', nombre: 'Negro', hex: '#1c1c1c' },
+  { id: 'blanco', nombre: 'Blanco', hex: '#f4f4f0' },
+  { id: 'gris', nombre: 'Gris', hex: '#8a8f98' },
+  { id: 'verde', nombre: 'Verde', hex: '#3ddc2f' },
+  { id: 'azul', nombre: 'Azul', hex: '#1d4ed8' },
+  { id: 'morado', nombre: 'Morado', hex: '#7c3aed' },
+  { id: 'rosa', nombre: 'Rosa', hex: '#f4a6c8' },
+  { id: 'rojo', nombre: 'Rojo', hex: '#e1251b' },
+  { id: 'naranja', nombre: 'Naranja', hex: '#f97316' },
+  { id: 'amarillo', nombre: 'Amarillo', hex: '#f6c700' },
+];
+export const color = (id: string) => COLORES.find((c) => c.id === id);
+
+/** Enlace de Spotify de una canción, álbum o playlist (lo que se convierte en el código escaneable). */
+export function normalizarCancion(raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return null;
+  let url: URL;
+  try {
+    url = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+  } catch {
+    return null;
+  }
+  if (/^spotify\.link$/i.test(url.hostname) && url.pathname.length > 1) return `https://spotify.link${url.pathname}`;
+  if (!/^open\.spotify\.com$/i.test(url.hostname)) return null;
+  const m = url.pathname.match(/^(?:\/intl-[a-z-]+)?\/(track|album|playlist|episode)\/([A-Za-z0-9]{22})/);
+  return m ? `https://open.spotify.com/${m[1]}/${m[2]}` : null;
+}
+
+/** Cómo se ve un llavero del pedido en correos y en el panel. */
+export function nombreItem(it: ItemPedido) {
+  if (it.diseno) return DISENOS.find((d) => d.id === it.diseno)?.nombre ?? it.diseno;
+  return `Spotify · base ${color(it.base ?? '')?.nombre ?? '?'}, ondas ${color(it.ondas ?? '')?.nombre ?? '?'}`;
+}
+
+/** Días que tarda en prepararse cada producto (para el calendario de entregas). */
+export const PREPARACION: Record<string, number> = { 'llaveros-nfc': 1, spotify: 1 };

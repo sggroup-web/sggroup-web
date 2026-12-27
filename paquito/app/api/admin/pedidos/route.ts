@@ -1,4 +1,6 @@
 import { getRequestAdmin, getServiceSupabase, json } from '@/lib/supabase-server';
+import { calendarioToken } from '@/lib/calendario-token';
+import { SITE } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +15,8 @@ export async function GET(request: Request) {
   if (!todos) q = q.neq('status', 'pendiente').neq('status', 'cancelado');
   const { data, error } = await q;
   if (error) return json({ error: error.message }, 500);
-  return json({ pedidos: data });
+  const token = await calendarioToken(true);
+  return json({ pedidos: data, calendario: token ? `${SITE.url.replace('https://', 'webcal://')}/api/tienda/calendario/${token}.ics` : null });
 }
 
 /** Cambia el estado o guarda la paquetería y el número de guía. */

@@ -1,4 +1,4 @@
-import { PAQUETES } from './tienda';
+import { PAQUETES, PAQUETES_SPOTIFY } from './tienda';
 
 // Catálogo de la tienda. Para agregar un producto: súmalo aquí con sus fotos reales en /public/tienda
 // y crea su página en app/tienda/<slug>/page.tsx.
@@ -23,5 +23,14 @@ export const PRODUCTOS: Producto[] = [
     foto: 'clicker-coleccion',
     alt: 'Cinco llaveros NFC clicker de colores sobre la cama de la impresora',
     etiqueta: 'Diseño propio',
+  },
+  {
+    slug: 'llaveros-spotify',
+    nombre: 'Llaveros Spotify con tu canción',
+    resumen: 'El código de tu canción favorita en relieve: lo escaneas con Spotify y suena. Tú eliges los colores.',
+    precio: `Paquetes desde $${Math.min(...PAQUETES_SPOTIFY.map((p) => p.precio))}`,
+    foto: 'spotify-llaveros',
+    alt: 'Llaveros con código de Spotify en verde y negro',
+    etiqueta: 'Ideal para regalo',
   },
 ];

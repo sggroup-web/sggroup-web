@@ -1,8 +1,10 @@
 import { getServiceSupabase } from './supabase-server';
 import { getCheckoutSession } from './stripe';
 import { emailLayout, escHtml, isEmailConfigured, sendEmail } from './email';
-import { DISENOS, ENVIOS, mxn, type ItemPedido } from './tienda';
+import { ENVIOS, mxn, nombreItem, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
+import { citaTexto, type Cita } from './entregas';
+import { calendarioICS } from './calendario';
 
 // Pedidos de la tienda. SOLO SERVIDOR.
 
@@ -27,6 +29,8 @@ export type Pedido = {
   notas: string | null;
   stripe_session: string | null;
   paid_at: string | null;
+  entrega: Cita | null;
+  entrega_at: string | null;
 };
 
 /** Folio corto y fácil de dictar por teléfono: PL-7K3Q9 (sin 0/O ni 1/I). */
@@ -36,13 +40,11 @@ export function nuevoFolio() {
   return `PL-${Array.from(bytes, (b) => abc[b % abc.length]).join('')}`;
 }
 
-const nombreDiseno = (id: string) => DISENOS.find((d) => d.id === id)?.nombre ?? id;
-
 /** Cuántos de cada diseño: "2 WhatsApp, 1 Instagram…" */
 export function resumenDisenos(items: ItemPedido[]) {
   const n = new Map<string, number>();
-  for (const it of items) n.set(it.diseno, (n.get(it.diseno) ?? 0) + 1);
-  return [...n].map(([d, c]) => `${c} ${nombreDiseno(d)}`).join(', ');
+  for (const it of items) n.set(nombreItem(it), (n.get(nombreItem(it)) ?? 0) + 1);
+  return [...n].map(([d, c]) => `${c} ${d}`).join(', ');
 }
 
 export function direccionTexto(d: Pedido['direccion']) {
@@ -81,7 +83,7 @@ export async function confirmarPago(sessionId: string) {
   return { ok: true };
 }
 
-async function correosAdmins(): Promise<string[]> {
+export async function correosAdmins(): Promise<string[]> {
   const db = getServiceSupabase();
   if (!db) return [];
   const { data } = await db.from('admins').select('user_id');
@@ -97,13 +99,19 @@ async function avisarPedido(p: Pedido) {
   if (!isEmailConfigured()) return;
   const envio = ENVIOS.find((e) => e.id === p.envio_tipo)!;
   const lista = p.items
-    .map((it, i) => `${i + 1}. <strong>${escHtml(nombreDiseno(it.diseno))}</strong>${p.configurados && it.enlace ? ` → ${escHtml(it.enlace)}` : ''}`)
+    .map((it, i) => `${i + 1}. <strong>${escHtml(nombreItem(it))}</strong>${p.configurados && it.enlace ? ` → ${escHtml(it.enlace)}` : ''}`)
     .join('<br>');
   const datos = [
     `<strong>${escHtml(p.paquete)}</strong> (${p.cantidad} llaveros) · Total pagado: <strong>${mxn(Number(p.total_mxn))}</strong>`,
     `Diseños: ${escHtml(resumenDisenos(p.items))}`,
-    p.configurados ? `Van <strong>configurados</strong>:<br>${lista}` : 'Van <strong>sin configurar</strong> (el cliente los configura).',
-    `Entrega: ${escHtml(envio.nombre)}${p.direccion ? `<br>${escHtml(direccionTexto(p.direccion))}` : ''}`,
+    p.producto !== 'Llaveros NFC clicker'
+      ? `Llaveros:<br>${lista}`
+      : p.configurados
+        ? `Van <strong>configurados</strong>:<br>${lista}`
+        : 'Van <strong>sin configurar</strong> (el cliente los configura).',
+    p.entrega
+      ? `Entrega: <strong>${escHtml(citaTexto(p.entrega))}</strong> (en tu calendario: abre el archivo adjunto)`
+      : `Entrega: ${escHtml(envio.nombre)}${p.direccion ? `<br>${escHtml(direccionTexto(p.direccion))}` : ''}`,
     `Cliente: ${escHtml(p.cliente_nombre)} · ${escHtml(p.cliente_tel)} · ${escHtml(p.cliente_email)}`,
     p.notas ? `Notas: ${escHtml(p.notas)}` : '',
   ].filter(Boolean);
@@ -119,6 +127,15 @@ async function avisarPedido(p: Pedido) {
         why: 'Te llega porque eres administrador de la tienda.',
       }),
       text: `Nuevo pedido ${p.folio}: ${p.paquete}, ${mxn(Number(p.total_mxn))}. ${SITE.url}/admin/pedidos`,
+      attachments: p.entrega
+        ? [
+            {
+              filename: `entrega-${p.folio}.ics`,
+              content: calendarioICS([p], { nombre: 'Entregas Paquito', metodo: 'PUBLISH' }),
+              contentType: 'text/calendar',
+            },
+          ]
+        : undefined,
     });
   }
 
@@ -130,11 +147,13 @@ async function avisarPedido(p: Pedido) {
       body: [
         `Folio: <strong>${escHtml(p.folio)}</strong>`,
         `${escHtml(p.paquete)}: ${escHtml(resumenDisenos(p.items))}. Total: <strong>${mxn(Number(p.total_mxn))}</strong>.`,
-        p.configurados
-          ? 'Los grabamos con los enlaces que nos diste, listos para usar.'
-          : 'Te llegan listos para que tú los configures con tu celular.',
-        p.envio_tipo === 'entrega'
-          ? 'Te escribimos por WhatsApp para acordar el punto de entrega en Toluca o Metepec.'
+        p.producto !== 'Llaveros NFC clicker'
+          ? 'Los preparamos con tus canciones y colores.'
+          : p.configurados
+            ? 'Los grabamos con los enlaces que nos diste, listos para usar.'
+            : 'Te llegan listos para que tú los configures con tu celular.',
+        p.entrega
+          ? `Te lo entregamos en <strong>${escHtml(citaTexto(p.entrega))}</strong>. Si necesitas cambiar la cita, escríbenos por WhatsApp.`
           : 'Te mandamos la guía de rastreo por WhatsApp cuando salga tu paquete.',
       ],
       cta: { label: 'Escríbenos por WhatsApp', url: waLink(`Hola, tengo el pedido ${p.folio}`) },

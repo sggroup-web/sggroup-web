@@ -2388,3 +2388,5 @@ alter table public.pedidos add column if not exists paqueteria text, add column 
 alter table public.pedidos enable row level security;
 revoke all on public.pedidos from anon, authenticated;
 grant select, insert, update, delete on public.pedidos to service_role;
+alter table public.pedidos add column if not exists entrega jsonb, add column if not exists entrega_at timestamptz;
+create index if not exists pedidos_entrega_at_idx on public.pedidos (entrega_at) where entrega_at is not null;
