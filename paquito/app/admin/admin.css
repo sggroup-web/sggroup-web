@@ -1176,3 +1176,4 @@
 .pedido__cita { color: var(--blue-deep); }
 .pedidos__cal summary { font-weight: 800; cursor: pointer; }
 .pedidos__cal ol { display: grid; gap: 10px; line-height: 1.5; }
+.pedido__aviso { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--yellow-soft); padding: 10px 12px; border-radius: 12px; margin: 4px 0 0; font-weight: 700; }

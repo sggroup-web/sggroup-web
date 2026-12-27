@@ -870,3 +870,14 @@
 .cal__dia.is-on small {
   color: #fffc;
 }
+.reagendar {
+  max-width: 760px;
+}
+.reagendar__box {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.reagendar__box .btn {
+  justify-self: start;
+}

@@ -34,8 +34,26 @@ export function sumarDias(fecha: string, dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Primer día que se puede entregar: hoy + días de preparación. */
-export const primerDia = (prepDias: number, now = new Date()) => sumarDias(hoyMx(now), prepDias);
+/**
+ * Reglas de preparación. Sin importar la hora del pedido, el trabajo empieza al día siguiente a las 8:00
+ * y cada día de preparación termina a las 8:00 del día que sigue; la entrega es ese día desde las 15:00.
+ * Ej.: pedido el 27 (cualquier hora) con 1 día → trabajo del 28 8:00 al 29 8:00 → entrega desde el 29 a las 15:00.
+ * Al reagendar (prepDias = null) el pedido ya está listo: desde mañana, horario normal.
+ */
+export const HORA_LISTO = '15:00';
+/** Los sábados solo se entrega desde las 14:00. */
+export const HORA_SABADO = '14:00';
+
+export const primerDia = (prepDias: number | null, now = new Date()) => sumarDias(hoyMx(now), prepDias === null ? 1 : prepDias + 1);
+export const esSabado = (fecha: string) => new Date(`${fecha}T12:00:00Z`).getUTCDay() === 6;
+
+/** Horas que se pueden elegir ese día. */
+export function horasDelDia(fecha: string, prepDias: number | null, now = new Date()) {
+  let min = HORAS[0];
+  if (prepDias !== null && fecha === primerDia(prepDias, now)) min = HORA_LISTO;
+  if (esSabado(fecha) && HORA_SABADO > min) min = HORA_SABADO;
+  return HORAS.filter((h) => h >= min);
+}
 
 /** Momento exacto de la cita (con zona horaria de México). */
 export const citaISO = (c: Pick<Cita, 'fecha' | 'hora'>) => new Date(`${c.fecha}T${c.hora}:00${OFFSET}`).toISOString();
@@ -47,15 +65,21 @@ export function fechaLarga(fecha: string) {
 export const citaTexto = (c: Cita) => `${punto(c.punto)?.nombre ?? c.punto}, ${fechaLarga(c.fecha)} a las ${c.hora}`;
 
 /** Revisa una cita que mandó el navegador. Devuelve el texto del error o null si está bien. */
-export function validarCita(raw: unknown, prepDias: number, now = new Date()): { cita: Cita } | { error: string } {
+export function validarCita(raw: unknown, prepDias: number | null, now = new Date()): { cita: Cita } | { error: string } {
   const c = (raw ?? {}) as Partial<Cita>;
   if (!punto(String(c.punto ?? ''))) return { error: 'Elige el punto de entrega.' };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.fecha ?? ''))) return { error: 'Elige el día de entrega.' };
   if (!HORAS.includes(String(c.hora ?? ''))) return { error: 'Elige la hora de entrega.' };
   const min = primerDia(prepDias, now);
   const max = sumarDias(min, DIAS_VISIBLES - 1);
-  if (c.fecha! < min)
-    return { error: `Necesitamos ${prepDias} día${prepDias === 1 ? '' : 's'} para prepararlo: elige del ${fechaLarga(min)} en adelante.` };
+  if (c.fecha! < min) return { error: `Lo más pronto que podemos entregar es el ${fechaLarga(min)}.` };
   if (c.fecha! > max) return { error: 'Elige un día más cercano.' };
+  if (!horasDelDia(c.fecha!, prepDias, now).includes(c.hora!)) return { error: 'Ese día no entregamos a esa hora. Elige otra, por favor.' };
   return { cita: { punto: c.punto as PuntoId, fecha: c.fecha!, hora: c.hora! } };
+}
+
+/** El mismo lugar y hora, al día siguiente (para aplazar). Null si esa hora no se puede ese día (sábado antes de las 14:00). */
+export function diaSiguiente(c: Cita): Cita | null {
+  const fecha = sumarDias(c.fecha, 1);
+  return horasDelDia(fecha, null, new Date(0)).includes(c.hora) ? { ...c, fecha } : null;
 }

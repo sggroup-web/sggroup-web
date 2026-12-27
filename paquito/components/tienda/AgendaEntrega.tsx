@@ -1,14 +1,22 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { DIAS_VISIBLES, HORAS, PUNTOS, citaISO, fechaLarga, primerDia, sumarDias, type PuntoId } from '@/lib/entregas';
+import { DIAS_VISIBLES, HORA_LISTO, PUNTOS, citaISO, fechaLarga, horasDelDia, primerDia, sumarDias, type PuntoId } from '@/lib/entregas';
 
 export type CitaParcial = { punto: PuntoId | null; fecha: string | null; hora: string | null };
 
 const DIAS_SEMANA = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
 /** Punto de entrega + calendario (desde hoy + días de preparación) + hora (9 a 17). */
-export function AgendaEntrega(props: { prepDias: number; valor: CitaParcial; onChange: (c: CitaParcial) => void; marcar: boolean }) {
+export function AgendaEntrega(props: {
+  /** Días de preparación del producto; null al reagendar (ya está listo). */
+  prepDias: number | null;
+  valor: CitaParcial;
+  onChange: (c: CitaParcial) => void;
+  marcar: boolean;
+  /** Al reagendar: la cita actual de este mismo pedido no cuenta como ocupada. */
+  ignorar?: string;
+}) {
   const { valor: v, onChange } = props;
   const [ocupados, setOcupados] = useState<Map<number, Set<string>>>(new Map());
   const [min, setMin] = useState<string | null>(null);
@@ -22,12 +30,13 @@ export function AgendaEntrega(props: { prepDias: number; valor: CitaParcial; onC
         const m = new Map<number, Set<string>>();
         for (const o of d.ocupados ?? []) {
           const t = new Date(o.at).getTime();
+          if (props.ignorar && t === new Date(props.ignorar).getTime()) continue;
           m.set(t, (m.get(t) ?? new Set()).add(o.punto));
         }
         setOcupados(m);
       })
       .catch(() => {});
-  }, [props.prepDias]);
+  }, [props.prepDias, props.ignorar]);
 
   // Cuadrícula de semanas (lunes a domingo) que cubre los días disponibles.
   const celdas = useMemo(() => {
@@ -67,8 +76,10 @@ export function AgendaEntrega(props: { prepDias: number; valor: CitaParcial; onC
       <div className={`agenda__bloque${props.marcar && !v.fecha ? ' is-bad' : ''}`}>
         <span className="agenda__tit">¿Qué día?</span>
         <p className="agenda__nota">
-          Necesitamos {props.prepDias} día{props.prepDias === 1 ? '' : 's'} para prepararlo
-          {min ? `: el primer día disponible es el ${fechaLarga(min)}` : ''}.
+          {props.prepDias === null
+            ? 'Elige el nuevo día.'
+            : `Necesitamos ${props.prepDias} día${props.prepDias === 1 ? '' : 's'} de trabajo para prepararlo.`}
+          {min && props.prepDias !== null ? ` Lo más pronto: ${fechaLarga(min)} desde las ${HORA_LISTO}.` : ''} Sábados desde las 14:00.
         </p>
         <div className="cal" role="grid" aria-label="Elige el día de entrega">
           {DIAS_SEMANA.map((d) => (
@@ -82,7 +93,9 @@ export function AgendaEntrega(props: { prepDias: number; valor: CitaParcial; onC
                 key={f}
                 type="button"
                 className={`cal__dia${v.fecha === f ? ' is-on' : ''}`}
-                onClick={() => onChange({ ...v, fecha: f, hora: v.hora && libre(f, v.hora) ? v.hora : null })}
+                onClick={() =>
+                  onChange({ ...v, fecha: f, hora: v.hora && libre(f, v.hora) && horasDelDia(f, props.prepDias).includes(v.hora) ? v.hora : null })
+                }
                 aria-pressed={v.fecha === f}
                 aria-label={fechaLarga(f)}
               >
@@ -102,7 +115,7 @@ export function AgendaEntrega(props: { prepDias: number; valor: CitaParcial; onC
         <div className={`agenda__bloque${props.marcar && !v.hora ? ' is-bad' : ''}`}>
           <span className="agenda__tit">¿A qué hora? ({fechaLarga(v.fecha)})</span>
           <div className="agenda__horas">
-            {HORAS.map((h) => {
+            {horasDelDia(v.fecha, props.prepDias).map((h) => {
               const ok = libre(v.fecha!, h);
               return (
                 <button

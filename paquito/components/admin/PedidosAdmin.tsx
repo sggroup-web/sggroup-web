@@ -6,6 +6,7 @@ import { getBrowserSupabase } from '@/lib/supabase';
 import { api } from '@/components/account/api';
 import { mxn, nombreItem, type ItemPedido } from '@/lib/tienda';
 import { citaTexto, type Cita } from '@/lib/entregas';
+import { SITE } from '@/lib/site';
 
 type Pedido = {
   id: string;
@@ -27,6 +28,7 @@ type Pedido = {
   paqueteria: string | null;
   guia: string | null;
   entrega: Cita | null;
+  reagendar_token: string;
 };
 
 const ESTADOS: Record<string, string> = {
@@ -80,6 +82,30 @@ export function PedidosAdmin() {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  // Aviso de WhatsApp listo para mandar después de aplazar (se abre con un toque: el iPhone bloquea ventanas automáticas).
+  const [avisos, setAvisos] = useState<Record<string, { texto: string; url: string }>>({});
+
+  const aplazar = async (p: Pedido) => {
+    if (!session || !p.entrega) return;
+    if (!confirm(`¿Aplazar la entrega de ${p.folio} (${citaTexto(p.entrega)}) al día siguiente?`)) return;
+    const r = await api(session, '/api/admin/pedidos', { method: 'PATCH', body: JSON.stringify({ id: p.id, accion: 'aplazar' }) });
+    if (!r.ok) return setError(String(r.body.error ?? 'No se pudo aplazar.'));
+    const nuevo = r.body.pedido as Pedido;
+    setPedidos((ps) => ps.map((x) => (x.id === p.id ? nuevo : x)));
+    const nombre = p.cliente_nombre.split(' ')[0];
+    const link = String(r.body.reagendar);
+    const texto = r.body.movido
+      ? `Hola ${nombre}, soy de Paquito life 3D. Por una situación de último momento tenemos que aplazar tu entrega del pedido ${p.folio}. ¿Nos vemos mañana a la misma hora y en el mismo lugar? Quedaría: ${citaTexto(nuevo.entrega!)}.\n\nSi no te queda, elige otro día y hora aquí: ${link}\n\nUna disculpa por el cambio 🙏`
+      : `Hola ${nombre}, soy de Paquito life 3D. Por una situación de último momento tenemos que aplazar tu entrega del pedido ${p.folio}. Por favor elige el día y la hora que mejor te queden aquí: ${link}\n\nUna disculpa por el cambio 🙏`;
+    setAvisos((a) => ({
+      ...a,
+      [p.id]: {
+        texto: r.body.movido ? 'Se movió al día siguiente.' : String(r.body.motivo ?? ''),
+        url: `https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(texto)}`,
+      },
+    }));
+  };
 
   const guardar = async (id: string, cambios: Partial<Pedido>) => {
     if (!session) return;
@@ -207,14 +233,39 @@ export function PedidosAdmin() {
                 </p>
 
                 {p.envio_tipo === 'entrega' ? (
-                  <a
-                    className="btn btn--primary btn--sm"
-                    href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. ${p.entrega ? `Te confirmo la entrega de tu pedido ${p.folio}: ${citaTexto(p.entrega)}. ¡Ahí nos vemos!` : `Tu pedido ${p.folio} está listo. ¿En qué punto de Toluca o Metepec te queda mejor la entrega?`}`)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {p.entrega ? 'Confirmar cita por WhatsApp' : 'Acordar entrega por WhatsApp'}
-                  </a>
+                  <div className="pedido__btns">
+                    <a
+                      className="btn btn--primary btn--sm"
+                      href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. ${p.entrega ? `Te confirmo la entrega de tu pedido ${p.folio}: ${citaTexto(p.entrega)}. ¡Ahí nos vemos!` : `Tu pedido ${p.folio} está listo. ¿En qué punto de Toluca o Metepec te queda mejor la entrega?`}`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {p.entrega ? 'Confirmar cita por WhatsApp' : 'Acordar entrega por WhatsApp'}
+                    </a>
+                    {p.entrega && (
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => aplazar(p)}>
+                        Aplazar entrega
+                      </button>
+                    )}
+                    {p.entrega && (
+                      <a
+                        className="btn btn--ghost btn--sm"
+                        href={`https://wa.me/52${p.cliente_tel}?text=${encodeURIComponent(`Hola ${p.cliente_nombre.split(' ')[0]}, soy de Paquito life 3D. Si necesitas cambiar la entrega de tu pedido ${p.folio}, elige otro día y hora aquí: ${SITE.url}/tienda/reagendar?f=${p.folio}&k=${p.reagendar_token}`)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Mandar enlace para reagendar
+                      </a>
+                    )}
+                    {avisos[p.id] && (
+                      <p className="pedido__aviso">
+                        {avisos[p.id].texto}{' '}
+                        <a className="btn btn--primary btn--sm" href={avisos[p.id].url} target="_blank" rel="noopener noreferrer">
+                          Avisar al cliente por WhatsApp
+                        </a>
+                      </p>
+                    )}
+                  </div>
                 ) : (
                   <div className="pedido__envio">
                     <pre>{dir || 'Sin dirección'}</pre>

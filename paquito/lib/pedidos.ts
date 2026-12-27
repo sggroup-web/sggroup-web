@@ -3,7 +3,7 @@ import { getCheckoutSession } from './stripe';
 import { emailLayout, escHtml, isEmailConfigured, sendEmail } from './email';
 import { ENVIOS, mxn, nombreItem, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
-import { citaTexto, type Cita } from './entregas';
+import { citaISO, citaTexto, type Cita } from './entregas';
 import { calendarioICS } from './calendario';
 
 // Pedidos de la tienda. SOLO SERVIDOR.
@@ -31,6 +31,7 @@ export type Pedido = {
   paid_at: string | null;
   entrega: Cita | null;
   entrega_at: string | null;
+  reagendar_token: string;
 };
 
 /** Folio corto y fácil de dictar por teléfono: PL-7K3Q9 (sin 0/O ni 1/I). */
@@ -161,4 +162,47 @@ async function avisarPedido(p: Pedido) {
     }),
     text: `Recibimos tu pedido ${p.folio}. Total ${mxn(Number(p.total_mxn))}.`,
   });
+}
+
+/** ¿A esa hora ya hay otra entrega en OTRO lugar? (en el mismo lugar sí se pueden juntar). */
+export async function horarioChoca(cita: Cita, excluirId?: string) {
+  const db = getServiceSupabase();
+  if (!db) return false;
+  let q = db
+    .from('pedidos')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['pagado', 'preparando'])
+    .eq('entrega_at', citaISO(cita))
+    .neq('entrega->>punto', cita.punto);
+  if (excluirId) q = q.neq('id', excluirId);
+  const { count } = await q;
+  return Boolean(count);
+}
+
+export const enlaceReagendar = (p: { folio: string; reagendar_token: string }) =>
+  `${SITE.url}/tienda/reagendar?f=${encodeURIComponent(p.folio)}&k=${encodeURIComponent(p.reagendar_token)}`;
+
+/** Te avisa por correo (con el .ics actualizado) cuando un cliente cambia su cita. */
+export async function avisarCambioCita(p: Pedido, antes: Cita | null) {
+  if (!isEmailConfigured() || !p.entrega) return;
+  for (const to of await correosAdmins()) {
+    await sendEmail({
+      to,
+      subject: `Cita cambiada ${p.folio}: ${citaTexto(p.entrega)}`,
+      html: emailLayout({
+        title: `${escHtml(p.cliente_nombre)} cambió su entrega`,
+        body: [
+          `Pedido <strong>${escHtml(p.folio)}</strong> · ${escHtml(resumenDisenos(p.items))}`,
+          antes ? `Antes: ${escHtml(citaTexto(antes))}` : '',
+          `Ahora: <strong>${escHtml(citaTexto(p.entrega))}</strong>`,
+        ].filter(Boolean),
+        cta: { label: 'Ver pedidos', url: `${SITE.url}/admin/pedidos` },
+        why: 'Te llega porque eres administrador de la tienda.',
+      }),
+      text: `${p.folio}: nueva entrega ${citaTexto(p.entrega)}`,
+      attachments: [
+        { filename: `entrega-${p.folio}.ics`, content: calendarioICS([p], { nombre: 'Entregas Paquito' }), contentType: 'text/calendar' },
+      ],
+    });
+  }
 }
