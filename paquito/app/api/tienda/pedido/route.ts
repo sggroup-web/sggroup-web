@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       ],
       pedirDireccion: envio === 'envio',
       successUrl: `${origin}/tienda/gracias?folio=${folio}`,
-      cancelUrl: `${origin}/tienda?cancelado=1`,
+      cancelUrl: `${origin}/tienda/llaveros-nfc?cancelado=1`,
     });
     await db.from('pedidos').update({ stripe_session: session.id }).eq('id', pedido.id);
     return json({ url: session.url, folio });

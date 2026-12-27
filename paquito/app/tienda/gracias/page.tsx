@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Icon } from '@/components/Icon';
 import { waLink } from '@/lib/site';
-import '../tienda.css';
 
 export const metadata: Metadata = { title: 'Gracias por tu pedido | Paquito life 3D', robots: { index: false, follow: false } };
 
@@ -9,7 +8,7 @@ export default async function Gracias({ searchParams }: { searchParams: Promise<
   const { folio: raw } = await searchParams;
   const folio = /^PL-[A-Z0-9]{5}$/.test(raw ?? '') ? raw! : null;
   return (
-    <div className="tienda">
+    <>
       <main className="tienda__thanks">
         <img src="/brand/paquito.webp" alt="" width={311} height={420} />
         <h1 className="section__title">
@@ -32,8 +31,8 @@ export default async function Gracias({ searchParams }: { searchParams: Promise<
         >
           <Icon name="whatsapp" /> Escríbenos por WhatsApp
         </a>
-        <a href="/">Volver al inicio</a>
+        <a href="/tienda">Seguir viendo la tienda</a>
       </main>
-    </div>
+    </>
   );
 }
