@@ -881,3 +881,21 @@
 .reagendar__box .btn {
   justify-self: start;
 }
+.tienda__cita {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  background: var(--white);
+  border: 2px solid var(--blue-ui);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+}
+.tienda__cita p {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.tienda__cita > a:last-child {
+  color: var(--blue-ui);
+  font-weight: 700;
+  font-size: 0.92rem;
+}

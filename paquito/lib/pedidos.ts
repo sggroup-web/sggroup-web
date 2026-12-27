@@ -154,13 +154,16 @@ async function avisarPedido(p: Pedido) {
             ? 'Los grabamos con los enlaces que nos diste, listos para usar.'
             : 'Te llegan listos para que tú los configures con tu celular.',
         p.entrega
-          ? `Te lo entregamos en <strong>${escHtml(citaTexto(p.entrega))}</strong>. Si necesitas cambiar la cita, escríbenos por WhatsApp.`
+          ? `Te lo entregamos en <strong>${escHtml(citaTexto(p.entrega))}</strong>. Abre el archivo adjunto para guardarla en tu calendario. Si necesitas cambiarla, <a href="${escHtml(enlaceReagendar(p))}">elige otro día y hora aquí</a>.`
           : 'Te mandamos la guía de rastreo por WhatsApp cuando salga tu paquete.',
       ],
       cta: { label: 'Escríbenos por WhatsApp', url: waLink(`Hola, tengo el pedido ${p.folio}`) },
       why: `Te llega porque hiciste un pedido en ${SITE.domain}.`,
     }),
     text: `Recibimos tu pedido ${p.folio}. Total ${mxn(Number(p.total_mxn))}.`,
+    attachments: p.entrega
+      ? [{ filename: `mi-entrega-${p.folio}.ics`, content: calendarioICS([p], { nombre: SITE.name, cliente: true }), contentType: 'text/calendar' }]
+      : undefined,
   });
 }
 

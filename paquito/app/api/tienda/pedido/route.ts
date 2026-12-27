@@ -145,7 +145,7 @@ export async function POST(request: Request) {
         { nombre: 'Envío a todo México', cantidad: 1, precioMxn: envioMxn },
       ],
       pedirDireccion: envio === 'envio',
-      successUrl: `${origin}/tienda/gracias?folio=${folio}`,
+      successUrl: `${origin}/tienda/gracias?folio=${folio}&s={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${origin}/tienda/${esSpotify ? 'llaveros-spotify' : 'llaveros-nfc'}?cancelado=1`,
     });
     await db.from('pedidos').update({ stripe_session: session.id }).eq('id', pedido.id);
