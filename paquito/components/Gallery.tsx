@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
-import { CATEGORY_LABELS, WORK, workSrc, workSrcSet, type WorkCategory } from '@/lib/work';
+import { CATEGORY_LABELS, WORK, workSrc, workSrcSet, workVideo, type WorkCategory } from '@/lib/work';
 
 type Filter = 'todos' | WorkCategory;
-const FILTERS: Filter[] = ['todos', 'negocios', 'personalizados', 'llaveros', 'trofeos'];
+const FILTERS: Filter[] = ['todos', 'negocios', 'personalizados', 'llaveros', 'trofeos', 'mayoreo'];
 
 export function Gallery() {
   const [filter, setFilter] = useState<Filter>('todos');
@@ -113,7 +113,7 @@ export function Gallery() {
         <ul className="carousel__track" ref={trackRef} key={filter} onScroll={onTrackScroll} aria-label="Trabajos">
           {items.map((w, i) => (
             <li key={w.slug} className="carousel__item">
-              <button type="button" className="work-card" onClick={() => open(i)} aria-label={`Ampliar: ${w.title}`}>
+              <button type="button" className="work-card" onClick={() => open(i)} aria-label={`${w.video ? 'Ver video' : 'Ampliar'}: ${w.title}`}>
                 <img
                   src={workSrc(w.slug, 480)}
                   srcSet={workSrcSet(w.slug)}
@@ -122,6 +122,11 @@ export function Gallery() {
                   loading={i < 4 ? 'eager' : 'lazy'}
                   decoding="async"
                 />
+                {w.video && (
+                  <span className="work-card__play" aria-hidden="true">
+                    <Icon name="play" />
+                  </span>
+                )}
                 <span className="work-card__info">
                   <span className="tag">{CATEGORY_LABELS[w.category]}</span>
                   <strong>{w.title}</strong>
@@ -152,7 +157,24 @@ export function Gallery() {
       >
         {current && (
           <figure className="lightbox__figure" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            <img src={workSrc(current.slug, 960)} alt={`${current.title}: ${current.detail}`} />
+            {current.video ? (
+              <video
+                key={current.slug}
+                className="lightbox__video"
+                poster={workSrc(current.slug, 960)}
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                aria-label={`${current.title}: ${current.detail}`}
+              >
+                <source src={workVideo(current.slug).webm} type="video/webm" />
+                <source src={workVideo(current.slug).mp4} type="video/mp4" />
+              </video>
+            ) : (
+              <img src={workSrc(current.slug, 960)} alt={`${current.title}: ${current.detail}`} />
+            )}
             <figcaption>
               <span className="tag">{CATEGORY_LABELS[current.category]}</span>
               <strong>{current.title}</strong>

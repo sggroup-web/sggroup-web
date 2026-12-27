@@ -1,16 +1,6 @@
 import type { SVGProps } from 'react';
 
-type Name =
-  | 'instagram'
-  | 'tiktok'
-  | 'facebook'
-  | 'whatsapp'
-  | 'arrow'
-  | 'menu'
-  | 'close'
-  | 'chevron-left'
-  | 'chevron-right'
-  | 'nfc';
+type Name = 'instagram' | 'tiktok' | 'facebook' | 'whatsapp' | 'arrow' | 'menu' | 'close' | 'chevron-left' | 'chevron-right' | 'nfc' | 'play';
 
 const PATHS: Record<Name, React.ReactNode> = {
   instagram: (
@@ -34,13 +24,7 @@ const PATHS: Record<Name, React.ReactNode> = {
   ),
   whatsapp: (
     <>
-      <path
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-        d="M4.2 19.8l1.1-3.9A8.4 8.4 0 1 1 8.4 19l-4.2.8Z"
-      />
+      <path fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" d="M4.2 19.8l1.1-3.9A8.4 8.4 0 1 1 8.4 19l-4.2.8Z" />
       <path
         fill="currentColor"
         d="M9.3 7.9c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.6 1 1.4 1.8 2.5 2.3.2.1.4.1.5-.1l.6-.7c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.4 0 .5-.2 1.1-.6 1.4-.5.4-1.2.6-1.9.5-1.5-.3-2.9-1.1-4-2.2-1-1-1.8-2.2-2-3.6-.1-.8.2-1.5.7-2.1Z"
@@ -51,6 +35,7 @@ const PATHS: Record<Name, React.ReactNode> = {
   menu: <path fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" d="M4 7h16M4 12h16M4 17h10" />,
   close: <path fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />,
   'chevron-left': <path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="m15 5-7 7 7 7" />,
+  play: <path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />,
   'chevron-right': <path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="m9 5 7 7-7 7" />,
   nfc: (
     <path
