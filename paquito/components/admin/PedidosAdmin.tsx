@@ -30,6 +30,11 @@ type Pedido = {
   entrega: Cita | null;
   entrega_at: string | null;
   reagendar_token: string;
+  envio_carrier: string | null;
+  envio_servicio_nombre: string | null;
+  envio_costo: number | null;
+  etiqueta_url: string | null;
+  rastreo_url: string | null;
 };
 
 const ESTADOS: Record<string, string> = {
@@ -132,6 +137,25 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
     }));
   };
 
+  const [comprando, setComprando] = useState('');
+  const comprarGuia = async (p: Pedido) => {
+    if (!session) return;
+    if (
+      !confirm(
+        `¿Comprar la guía de ${p.folio} con ${p.envio_servicio_nombre}? Se descuenta de tu saldo de Envia (aprox. ${mxn(Number(p.envio_costo ?? 0))}).`,
+      )
+    )
+      return;
+    setComprando(p.id);
+    setError('');
+    const r = await api(session, '/api/admin/envia', { method: 'POST', body: JSON.stringify({ id: p.id }) });
+    setComprando('');
+    if (!r.ok) return setError(String(r.body.error ?? 'No se pudo comprar la guía.'));
+    setPedidos((ps) => ps.map((x) => (x.id === p.id ? (r.body.pedido as Pedido) : x)));
+    if (r.body.saldo != null)
+      setAvisos((a) => ({ ...a, [`saldo-${p.id}`]: { texto: `Te quedan ${mxn(Number(r.body.saldo))} de saldo en Envia.`, url: '' } }));
+  };
+
   const guardar = async (id: string, cambios: Partial<Pedido>) => {
     if (!session) return;
     const r = await api(session, '/api/admin/pedidos', { method: 'PATCH', body: JSON.stringify({ id, ...cambios }) });
@@ -171,6 +195,7 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
   const contenido = (
     <>
       {barra}
+      <OrigenEnvio session={session} />
       {calendario && (
         <details className="admin-card pedidos__cal">
           <summary>📅 Ver las entregas en el calendario de tu iPhone (con aviso 1 hora antes)</summary>
@@ -204,7 +229,7 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
               const u = ACTIVOS.includes(p.status) ? urgencia(p) : null;
               const dir = direccion(p.direccion);
               const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`;
-              const linkRastreo = p.guia ? rastreo(p.paqueteria, p.guia) : null;
+              const linkRastreo = p.guia ? (p.rastreo_url ?? rastreo(p.paqueteria, p.guia)) : null;
               const msgEnvio = p.guia
                 ? `Hola ${p.cliente_nombre.split(' ')[0]}, tu pedido ${p.folio} ya va en camino por ${p.paqueteria ?? 'paquetería'}. Número de guía: ${p.guia}${linkRastreo ? `\nRastréalo aquí: ${linkRastreo}` : ''}`
                 : '';
@@ -299,14 +324,34 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
                   ) : (
                     <div className="pedido__envio">
                       <pre>{dir || 'Sin dirección'}</pre>
-                      <div className="pedido__btns">
-                        <button type="button" className="btn btn--ghost btn--sm" onClick={() => copiar(`${p.id}-dir`, datosGuia)}>
-                          {copiado === `${p.id}-dir` ? '¡Copiado!' : '1. Copiar datos para la guía'}
+                      {p.envio_servicio_nombre && (
+                        <p>
+                          Eligió: <strong>{p.envio_servicio_nombre}</strong>
+                          {p.envio_costo != null && ` · costo Envia ${mxn(Number(p.envio_costo))}`}
+                        </p>
+                      )}
+                      {p.envio_carrier && !p.guia && (
+                        <button type="button" className="btn btn--primary btn--sm" disabled={comprando === p.id} onClick={() => comprarGuia(p)}>
+                          {comprando === p.id ? 'Comprando guía…' : '🏷️ Comprar guía con Envia'}
                         </button>
-                        <a className="btn btn--ghost btn--sm" href="https://envia.com" target="_blank" rel="noopener noreferrer">
-                          2. Comprar guía en Envia.com
+                      )}
+                      {p.etiqueta_url && (
+                        <a className="btn btn--primary btn--sm" href={p.etiqueta_url} target="_blank" rel="noopener noreferrer">
+                          🖨️ Descargar etiqueta (PDF)
                         </a>
-                      </div>
+                      )}
+                      {avisos[`saldo-${p.id}`] && <p className="admin__muted">{avisos[`saldo-${p.id}`].texto}</p>}
+                      {!p.guia && p.envio_carrier && <p className="admin__muted">¿Prefieres hacerlo a mano? También puedes:</p>}
+                      {!p.etiqueta_url && (
+                        <div className="pedido__btns">
+                          <button type="button" className="btn btn--ghost btn--sm" onClick={() => copiar(`${p.id}-dir`, datosGuia)}>
+                            {copiado === `${p.id}-dir` ? '¡Copiado!' : '1. Copiar datos para la guía'}
+                          </button>
+                          <a className="btn btn--ghost btn--sm" href="https://envia.com" target="_blank" rel="noopener noreferrer">
+                            2. Comprar guía en Envia.com
+                          </a>
+                        </div>
+                      )}
                       <div className="pedido__guia">
                         <select defaultValue={p.paqueteria ?? ''} id={`paq-${p.id}`} aria-label="Paquetería">
                           <option value="">Paquetería…</option>
@@ -443,5 +488,70 @@ function Notificaciones({ session }: { session: Session | null | undefined }) {
       {estado === 'no' && <span className="admin__muted">Este navegador no recibe notificaciones.</span>}
       {msg && <span className="admin__muted">{msg}</span>}
     </div>
+  );
+}
+
+type Origen = { nombre: string; tel: string; email: string; calle: string; numero: string; colonia: string; cp: string; referencia?: string };
+
+/** Dirección de donde mandas los paquetes (para cotizar y comprar guías). Se guarda privada en la base de datos. */
+function OrigenEnvio({ session }: { session: Session | null | undefined }) {
+  const [info, setInfo] = useState<{ configurado: boolean; origen: (Origen & { ciudad?: string }) | null } | null>(null);
+  const [f, setF] = useState<Origen>({ nombre: '', tel: '', email: '', calle: '', numero: '', colonia: '', cp: '', referencia: '' });
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    if (!session) return;
+    api(session, '/api/admin/envia').then((r) => {
+      if (!r.ok) return;
+      setInfo(r.body as never);
+      const o = r.body.origen as Origen | null;
+      if (o) setF({ ...o, referencia: o.referencia ?? '' });
+    });
+  }, [session]);
+
+  if (!info) return null;
+  const guardar = async () => {
+    if (!session) return;
+    setMsg('Guardando…');
+    const r = await api(session, '/api/admin/envia', { method: 'PUT', body: JSON.stringify(f) });
+    if (!r.ok) return setMsg(String(r.body.error ?? 'No se pudo guardar.'));
+    setInfo({ ...info, origen: r.body.origen as never });
+    setMsg('Listo: ya se cotiza el envío en tu tienda.');
+  };
+  const campo = (k: keyof Origen, label: string, extra: Record<string, string> = {}) => (
+    <div className="field">
+      <label htmlFor={`o-${k}`}>{label}</label>
+      <input id={`o-${k}`} value={f[k] ?? ''} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} />
+    </div>
+  );
+  const listo = info.configurado && info.origen;
+  return (
+    <details className="admin-card pedidos__cal" open={!listo}>
+      <summary>
+        🚚 Envíos con Envia:{' '}
+        {!info.configurado
+          ? 'falta la clave ENVIA_API_KEY en Vercel'
+          : info.origen
+            ? `conectado · mandas desde CP ${info.origen.cp}`
+            : 'falta tu dirección de envío'}
+      </summary>
+      <p className="admin__muted">
+        Es la dirección de donde salen los paquetes. Sirve para cotizar el envío en tu tienda y aparece como remitente en la guía. Solo la ves tú.
+      </p>
+      <div className="shop__grid">
+        {campo('nombre', 'Nombre de quien manda')}
+        {campo('tel', 'WhatsApp (10 dígitos)', { inputMode: 'tel' })}
+        {campo('email', 'Correo', { type: 'email' })}
+        {campo('cp', 'Código postal', { inputMode: 'numeric', maxLength: '5' })}
+        {campo('colonia', 'Colonia')}
+        {campo('calle', 'Calle')}
+        {campo('numero', 'Número (e interior)')}
+        {campo('referencia', 'Referencias (opcional)')}
+      </div>
+      <button type="button" className="btn btn--primary btn--sm" onClick={guardar}>
+        Guardar dirección
+      </button>{' '}
+      {msg && <span className="admin__muted">{msg}</span>}
+    </details>
   );
 }

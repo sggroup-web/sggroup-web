@@ -80,7 +80,7 @@ export const ENVIOS: { id: EnvioId; nombre: string; detalle: string; precio: num
   {
     id: 'envio',
     nombre: 'Envío a todo México',
-    detalle: 'Por DHL, Estafeta o FedEx, de 2 a 5 días hábiles. Te mandamos la guía de rastreo por WhatsApp.',
+    detalle: 'Por DHL, Estafeta o FedEx. Escribe tu código postal y te mostramos el precio exacto. Te mandamos la guía de rastreo por WhatsApp.',
     precio: 150,
   },
 ];

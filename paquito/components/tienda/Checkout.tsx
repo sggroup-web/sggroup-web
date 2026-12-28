@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../Icon';
 import { ENVIOS, PREPARACION, ahorro, costoEnvio, mxn, porPieza, type EnvioId, type Paquete } from '@/lib/tienda';
 import { AgendaEntrega, type CitaParcial } from './AgendaEntrega';
+import { ENVIO_VACIO, EnvioPaqueteria, envioCompleto, type EnvioValor } from './EnvioPaqueteria';
 
 /**
  * Pasos finales que comparten todos los productos: entrega, datos del cliente, resumen y pago con Stripe.
@@ -20,6 +21,8 @@ export function Checkout(props: {
   const p = props.paquete;
   const [envio, setEnvio] = useState<EnvioId | null>(null);
   const [cita, setCita] = useState<CitaParcial>({ punto: null, fecha: null, hora: null });
+  const [paq, setPaq] = useState<EnvioValor>(ENVIO_VACIO);
+  const [recotizar, setRecotizar] = useState(0);
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [tel, setTel] = useState('');
@@ -35,9 +38,9 @@ export function Checkout(props: {
       setError('No se hizo ningún cargo. Tu pedido sigue aquí por si quieres terminarlo.');
   }, []);
 
-  const envioMxn = envio ? costoEnvio(p, envio) : 0;
+  const envioMxn = envio === 'envio' ? (paq.opcion?.precio ?? 0) : envio ? costoEnvio(p, envio) : 0;
   const errores = {
-    envio: envio === null || (envio === 'entrega' && (!cita.punto || !cita.fecha || !cita.hora)),
+    envio: envio === null || (envio === 'entrega' && (!cita.punto || !cita.fecha || !cita.hora)) || (envio === 'envio' && !envioCompleto(paq)),
     nombre: nombre.trim().length < 2,
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()),
     tel: tel.replace(/\D/g, '').length !== 10,
@@ -63,6 +66,8 @@ export function Checkout(props: {
           paquete: p.id,
           envio,
           cita: envio === 'entrega' ? cita : undefined,
+          direccion: envio === 'envio' ? paq.direccion : undefined,
+          opcionEnvio: envio === 'envio' ? paq.opcion?.id : undefined,
           nombre,
           email,
           tel,
@@ -72,6 +77,10 @@ export function Checkout(props: {
         }),
       });
       const out = await res.json().catch(() => ({}));
+      if (out.recotizar) {
+        setPaq((x) => ({ ...x, opcion: null }));
+        setRecotizar((n) => n + 1);
+      }
       if (!res.ok || !out.url) throw new Error(out.error || 'No se pudo abrir el pago. Intenta de nuevo.');
       window.location.href = out.url;
     } catch (err) {
@@ -89,18 +98,21 @@ export function Checkout(props: {
         <div className="choice">
           {ENVIOS.map((e) => {
             const precio = costoEnvio(p, e.id);
+            const etiqueta = e.id === 'envio' ? (p.envioGratis ? 'Gratis' : 'según tu código postal') : precio === 0 ? 'Gratis' : mxn(precio);
             return (
               <label key={e.id} className={`choice__opt${envio === e.id ? ' is-on' : ''}`}>
                 <input type="radio" name="envio" checked={envio === e.id} onChange={() => setEnvio(e.id)} />
                 <strong>
-                  {e.nombre} · {precio === 0 ? 'Gratis' : mxn(precio)}
+                  {e.nombre} · {etiqueta}
                 </strong>
                 <span>{e.detalle}</span>
               </label>
             );
           })}
         </div>
-        {envio === 'envio' && <p className="shop__hint">La dirección te la pide la página de pago.</p>}
+        {envio === 'envio' && (
+          <EnvioPaqueteria producto={props.producto} paquete={p.id} valor={paq} onChange={setPaq} marcar={intentado} recotizar={recotizar} />
+        )}
         {envio === 'entrega' && <AgendaEntrega prepDias={PREPARACION[props.producto] ?? 1} valor={cita} onChange={setCita} marcar={intentado} />}
       </fieldset>
 
@@ -136,7 +148,7 @@ export function Checkout(props: {
         </div>
         <div>
           <span>Entrega</span>
-          <strong>{envio ? (envioMxn === 0 ? 'Gratis' : mxn(envioMxn)) : '—'}</strong>
+          <strong>{envio === 'envio' && !paq.opcion ? '—' : envio ? (envioMxn === 0 ? 'Gratis' : mxn(envioMxn)) : '—'}</strong>
         </div>
         <div className="shop__sum">
           <span>Total</span>

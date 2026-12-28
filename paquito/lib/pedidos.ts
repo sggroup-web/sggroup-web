@@ -72,7 +72,7 @@ export async function confirmarPago(sessionId: string) {
       status: 'pagado',
       paid_at: new Date().toISOString(),
       stripe_session: s.id,
-      direccion: ship?.address ? { nombre: ship.name ?? null, ...ship.address } : null,
+      ...(ship?.address ? { direccion: { nombre: ship.name ?? null, ...ship.address } } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq('id', pedidoId)

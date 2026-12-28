@@ -17,6 +17,7 @@ import {
 } from '@/lib/tienda';
 import { SITE } from '@/lib/site';
 import { citaISO, validarCita, type Cita } from '@/lib/entregas';
+import { buscarCP, cotizar, type DireccionEnvio, type OpcionEnvio } from '@/lib/envia';
 
 export const dynamic = 'force-dynamic';
 
@@ -99,7 +100,53 @@ export async function POST(request: Request) {
       );
   }
 
-  const envioMxn = costoEnvio(p, envio);
+  // Envío por paquetería: dirección completa y la opción que eligió, cotizada OTRA VEZ aquí (el precio no lo pone el navegador).
+  let direccion: DireccionEnvio | null = null;
+  let opcion: OpcionEnvio | null = null;
+  let envioMxn = costoEnvio(p, envio);
+  if (envio === 'envio') {
+    const d = (body.direccion ?? {}) as Record<string, unknown>;
+    const t = (k: string, n = 120) =>
+      String(d[k] ?? '')
+        .trim()
+        .slice(0, n);
+    const cp = t('cp', 5);
+    const geo = /^\d{5}$/.test(cp) ? await buscarCP(cp).catch(() => null) : null;
+    if (!geo) return json({ error: 'Revisa tu código postal.' }, 400);
+    const calle = t('calle');
+    const numero = t('numero', 20);
+    const colonia = t('colonia');
+    if (calle.length < 2 || !numero || colonia.length < 2) return json({ error: 'Completa tu dirección: calle, número y colonia.' }, 400);
+    const interior = t('interior', 20) || null;
+    const referencia = t('referencia', 200) || null;
+    direccion = {
+      nombre,
+      calle,
+      numero,
+      interior,
+      colonia,
+      ciudad: geo.ciudad,
+      estado: geo.estado,
+      estado_code: geo.estadoCode,
+      cp,
+      referencia,
+      line1: `${calle} ${numero}${interior ? ` int. ${interior}` : ''}`,
+      line2: [colonia, referencia].filter(Boolean).join(' · ') || null,
+      city: geo.ciudad,
+      state: geo.estado,
+      postal_code: cp,
+    };
+    const elegida = String(body.opcionEnvio ?? '');
+    const ops = await cotizar(cp, p.piezas, p.precio).catch(() => null);
+    if (ops) {
+      opcion = p.envioGratis ? ops[0] : (ops.find((o) => o.id === elegida) ?? null);
+      if (!opcion) return json({ error: 'Los precios de envío se actualizaron. Elige de nuevo la paquetería, por favor.', recotizar: true }, 409);
+      envioMxn = p.envioGratis ? 0 : opcion.precio;
+    } else if (elegida !== 'estandar') {
+      return json({ error: 'Los precios de envío se actualizaron. Elige de nuevo la paquetería, por favor.', recotizar: true }, 409);
+    }
+  }
+
   const total = p.precio + envioMxn;
   const folio = nuevoFolio();
 
@@ -122,6 +169,12 @@ export async function POST(request: Request) {
       notas,
       entrega: cita,
       entrega_at: cita ? citaISO(cita) : null,
+      direccion,
+      envio_carrier: opcion?.carrier ?? null,
+      envio_servicio: opcion?.servicio ?? null,
+      envio_servicio_nombre: opcion ? `${opcion.paqueteria} · ${opcion.servicioNombre}` : null,
+      envio_costo: opcion?.costo ?? null,
+      paqueteria: opcion?.paqueteria ?? null,
     })
     .select('id')
     .single();
@@ -142,9 +195,9 @@ export async function POST(request: Request) {
           cantidad: 1,
           precioMxn: p.precio,
         },
-        { nombre: 'Envío a todo México', cantidad: 1, precioMxn: envioMxn },
+        { nombre: opcion ? `Envío ${opcion.paqueteria} (${opcion.dias})` : 'Envío a todo México', cantidad: 1, precioMxn: envioMxn },
       ],
-      pedirDireccion: envio === 'envio',
+      pedirDireccion: false,
       successUrl: `${origin}/tienda/gracias?folio=${folio}&s={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${origin}/tienda/${esSpotify ? 'llaveros-spotify' : 'llaveros-nfc'}?cancelado=1`,
     });
