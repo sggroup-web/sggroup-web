@@ -177,8 +177,20 @@ function dirDestino(
   };
 }
 
-/** Lo que paga el cliente: lo que cobra Envia, redondeado hacia arriba a la decena. */
-export const precioCliente = (costo: number) => Math.ceil(costo / 10) * 10;
+/** Margen por envío: caja, cinta y por si la paquetería cobra sobrepeso. */
+export const MARGEN_ENVIO = 20;
+/** Lo que paga el cliente: lo que cobra Envia + el margen, redondeado hacia arriba a la decena. */
+export const precioCliente = (costo: number) => Math.ceil((costo + MARGEN_ENVIO) / 10) * 10;
+
+/** "Estafeta Terrestre Ocurre - Domicilio" → "Terrestre" (el cliente no necesita el resto). */
+function limpiarServicio(desc: string, paqueteria: string) {
+  const t = desc
+    .replace(new RegExp(`^${paqueteria}\\s+`, 'i'), '')
+    .replace(/\b(ocurre|domicilio)\s*-\s*(ocurre|domicilio)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return t || 'Estándar';
+}
 
 type Rate = {
   carrier: string;
@@ -221,13 +233,14 @@ export async function cotizar(cp: string, cantidad: number, valor: number, soloC
   );
   const ops = res
     .flat()
-    .filter((r) => r.currency === 'MXN' && r.totalPrice > 0 && PAQUETERIAS_ENVIA[r.carrier])
+    // Solo entrega a domicilio del cliente ("… - Ocurre" = el cliente recoge en sucursal).
+    .filter((r) => r.currency === 'MXN' && r.totalPrice > 0 && PAQUETERIAS_ENVIA[r.carrier] && !/-\s*ocurre\s*$/i.test(r.serviceDescription))
     .map<OpcionEnvio>((r) => ({
       id: `${r.carrier}|${r.service}`,
       carrier: r.carrier,
       paqueteria: PAQUETERIAS_ENVIA[r.carrier],
       servicio: r.service,
-      servicioNombre: r.serviceDescription,
+      servicioNombre: limpiarServicio(r.serviceDescription, PAQUETERIAS_ENVIA[r.carrier]),
       dias: r.deliveryEstimate,
       costo: r.totalPrice,
       precio: precioCliente(r.totalPrice),
@@ -241,7 +254,9 @@ export async function cotizar(cp: string, cantidad: number, valor: number, soloC
     const o = ops.find((x) => x.carrier === c);
     if (o) out.push(o);
   }
-  for (const o of ops) if (out.length < 4 && !out.includes(o)) out.push(o);
+  // Sin repetir el mismo servicio (p. ej. dos «Estafeta Terrestre»): se queda el más barato.
+  for (const o of ops)
+    if (out.length < 4 && !out.some((x) => x === o || (x.carrier === o.carrier && x.servicioNombre === o.servicioNombre))) out.push(o);
   return out.sort((a, b) => a.precio - b.precio).slice(0, 4);
 }
 
