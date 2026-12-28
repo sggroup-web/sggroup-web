@@ -1,9 +1,9 @@
 import { getServiceSupabase } from './supabase-server';
 import { getCheckoutSession } from './stripe';
 import { emailLayout, escHtml, isEmailConfigured, sendEmail } from './email';
-import { ENVIOS, mxn, nombreItem, type ItemPedido } from './tienda';
+import { ENVIOS, PREPARACION, mxn, nombreItem, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
-import { SEPARACION_MS, chocaCon, citaISO, citaTexto, type Cita } from './entregas';
+import { SEPARACION_MS, chocaCon, citaISO, citaTexto, fechaEnvio, fechaLarga, type Cita } from './entregas';
 import { calendarioICS } from './calendario';
 import { notificar } from './push';
 
@@ -103,8 +103,16 @@ export async function correosAdmins(): Promise<string[]> {
   return out;
 }
 
+/** Día en que hay que mandar un pedido por paquetería (al terminar la preparación). */
+export function diaDeEnvio(p: Pick<Pedido, 'producto'> & { paid_at?: string | null; created_at?: string }) {
+  const prep = PREPARACION[p.producto === 'Llaveros Spotify' ? 'spotify' : 'llaveros-nfc'] ?? 1;
+  return fechaEnvio(prep, new Date(p.paid_at ?? p.created_at ?? Date.now()));
+}
+
 async function avisarPedido(p: Pedido) {
   if (!isEmailConfigured()) return;
+  const sale = fechaLarga(diaDeEnvio(p));
+  const servicio = (p as Pedido & { envio_servicio_nombre?: string | null }).envio_servicio_nombre;
   const envio = ENVIOS.find((e) => e.id === p.envio_tipo)!;
   const lista = p.items
     .map((it, i) => `${i + 1}. <strong>${escHtml(nombreItem(it))}</strong>${p.configurados && it.enlace ? ` → ${escHtml(it.enlace)}` : ''}`)
@@ -119,7 +127,7 @@ async function avisarPedido(p: Pedido) {
         : 'Van <strong>sin configurar</strong> (el cliente los configura).',
     p.entrega
       ? `Entrega: <strong>${escHtml(citaTexto(p.entrega))}</strong> (en tu calendario: abre el archivo adjunto)`
-      : `Entrega: ${escHtml(envio.nombre)}${p.direccion ? `<br>${escHtml(direccionTexto(p.direccion))}` : ''}`,
+      : `Entrega: ${escHtml(servicio ?? envio.nombre)} · <strong>mándalo el ${escHtml(sale)}</strong>${p.direccion ? `<br>${escHtml(direccionTexto(p.direccion))}` : ''}`,
     `Cliente: ${escHtml(p.cliente_nombre)} · ${escHtml(p.cliente_tel)} · ${escHtml(p.cliente_email)}`,
     p.notas ? `Notas: ${escHtml(p.notas)}` : '',
   ].filter(Boolean);
@@ -162,7 +170,7 @@ async function avisarPedido(p: Pedido) {
             : 'Te llegan listos para que tú los configures con tu celular.',
         p.entrega
           ? `Te lo entregamos en <strong>${escHtml(citaTexto(p.entrega))}</strong>. Abre el archivo adjunto para guardarla en tu calendario. Si necesitas cambiarla, <a href="${escHtml(enlaceReagendar(p))}">elige otro día y hora aquí</a>.`
-          : 'Te mandamos la guía de rastreo por WhatsApp cuando salga tu paquete.',
+          : `Lo preparamos y lo mandamos el <strong>${escHtml(sale)}</strong>${servicio ? ` por ${escHtml(servicio)}` : ''}. Ese día te mandamos la guía de rastreo por WhatsApp.`,
       ],
       cta: { label: 'Escríbenos por WhatsApp', url: waLink(`Hola, tengo el pedido ${p.folio}`) },
       why: `Te llega porque hiciste un pedido en ${SITE.domain}.`,

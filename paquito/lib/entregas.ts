@@ -92,3 +92,12 @@ export function diaSiguiente(c: Cita): Cita | null {
   const fecha = sumarDias(c.fecha, 1);
   return horasDelDia(fecha, null, new Date(0)).includes(c.hora) ? { ...c, fecha } : null;
 }
+
+/**
+ * Envíos por paquetería: el día en que lo mandamos (cuando termina la preparación).
+ * Las paqueterías no reciben en domingo, así que si cae en domingo sale el lunes.
+ */
+export function fechaEnvio(prepDias: number, now = new Date()) {
+  const f = primerDia(prepDias, now);
+  return new Date(`${f}T12:00:00Z`).getUTCDay() === 0 ? sumarDias(f, 1) : f;
+}

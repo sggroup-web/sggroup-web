@@ -111,7 +111,15 @@ export function Checkout(props: {
           })}
         </div>
         {envio === 'envio' && (
-          <EnvioPaqueteria producto={props.producto} paquete={p.id} valor={paq} onChange={setPaq} marcar={intentado} recotizar={recotizar} />
+          <EnvioPaqueteria
+            producto={props.producto}
+            paquete={p.id}
+            valor={paq}
+            onChange={setPaq}
+            marcar={intentado}
+            recotizar={recotizar}
+            prepDias={PREPARACION[props.producto] ?? 1}
+          />
         )}
         {envio === 'entrega' && <AgendaEntrega prepDias={PREPARACION[props.producto] ?? 1} valor={cita} onChange={setCita} marcar={intentado} />}
       </fieldset>

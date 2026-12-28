@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { api } from '@/components/account/api';
-import { mxn, nombreItem, type ItemPedido } from '@/lib/tienda';
-import { citaTexto, type Cita } from '@/lib/entregas';
+import { PREPARACION, mxn, nombreItem, type ItemPedido } from '@/lib/tienda';
+import { citaTexto, fechaEnvio, type Cita } from '@/lib/entregas';
 import { SITE } from '@/lib/site';
 
 type Pedido = {
@@ -59,8 +59,13 @@ const pesoKg = (n: number) => Math.max(0.5, Math.ceil(((n * 15 + 200) / 1000) * 
 
 const ACTIVOS = ['pagado', 'preparando'];
 const DIA = 24 * 60 * 60 * 1000;
-/** Fecha límite: la cita si es entrega personal; si es envío, 1 día de trabajo después del pedido (mandarlo cuanto antes). */
-const limite = (p: Pedido) => (p.entrega_at ? new Date(p.entrega_at).getTime() : new Date(p.created_at).getTime() + 2 * DIA);
+/** Fecha límite: la cita si es entrega personal; si es envío, el día en que termina la preparación (a más tardar 18:00). */
+const limite = (p: Pedido) =>
+  p.entrega_at
+    ? new Date(p.entrega_at).getTime()
+    : new Date(
+        `${fechaEnvio(PREPARACION[p.producto === 'Llaveros Spotify' ? 'spotify' : 'llaveros-nfc'] ?? 1, new Date(p.created_at))}T18:00:00-06:00`,
+      ).getTime();
 /** Primero lo que hay que armar (lo más próximo arriba); luego lo terminado, lo más reciente arriba. */
 function ordenar(ps: Pedido[]) {
   const act = ps.filter((p) => ACTIVOS.includes(p.status)).sort((a, b) => limite(a) - limite(b));

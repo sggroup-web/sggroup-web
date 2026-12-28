@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { mxn } from '@/lib/tienda';
+import { fechaEnvio, fechaLarga } from '@/lib/entregas';
 
 export type Opcion = { id: string; paqueteria: string; servicioNombre: string; dias: string; precio: number };
 export type EnvioValor = {
@@ -25,6 +26,7 @@ export function EnvioPaqueteria(props: {
   onChange: Dispatch<SetStateAction<EnvioValor>>;
   marcar: boolean;
   recotizar: number;
+  prepDias: number;
 }) {
   const v = props.valor;
   const d = v.direccion;
@@ -150,6 +152,12 @@ export function EnvioPaqueteria(props: {
         </>
       )}
 
+      {opciones && opciones.length > 0 && (
+        <p className="shop__hint envio__prep">
+          📦 Lo preparamos en {props.prepDias} día{props.prepDias === 1 ? '' : 's'} de trabajo y lo mandamos el{' '}
+          <strong>{fechaLarga(fechaEnvio(props.prepDias))}</strong>. Los días de cada paquetería cuentan desde ese día.
+        </p>
+      )}
       {opciones && opciones.length > 0 && (
         <div className={`choice envio__ops${bad(!v.opcion)}`} role="radiogroup" aria-label="Paquetería">
           {opciones.map((o) => (
