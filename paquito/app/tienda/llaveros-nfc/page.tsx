@@ -65,7 +65,7 @@ export default function TiendaPage() {
               frente.
             </p>
             <ul className="tienda__bullets">
-              <li>Paquetes desde {mxn(desde)}</li>
+              <li>Desde {mxn(desde)} por 5 llaveros · lleva los que quieras</li>
               <li>Configurados con tus enlaces, sin costo extra</li>
               <li>Entrega gratis en Toluca y Metepec · Envío a todo México</li>
             </ul>

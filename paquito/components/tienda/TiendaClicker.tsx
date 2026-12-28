@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { DISENOS, PAQUETES, PRECIO_SUELTO, normalizarDato, type DisenoId } from '@/lib/tienda';
+import { DISENOS, PAQUETES, PRECIOS_NFC, paquete, PRECIO_SUELTO, normalizarDato, type DisenoId } from '@/lib/tienda';
 import { Checkout, ElegirPaquete } from './Checkout';
 
 type Counts = Record<DisenoId, number>;
@@ -15,7 +15,7 @@ function repartir(piezas: number): Counts {
 
 export function TiendaClicker() {
   const [paqueteId, setPaqueteId] = useState('p10');
-  const p = PAQUETES.find((x) => x.id === paqueteId)!;
+  const p = paquete(paqueteId)!;
   const [counts, setCounts] = useState<Counts>(() => repartir(10));
   const [configurados, setConfigurados] = useState<boolean | null>(null);
   const [datos, setDatos] = useState<Record<string, string>>({});
@@ -23,7 +23,7 @@ export function TiendaClicker() {
 
   const elegirPaquete = (id: string) => {
     setPaqueteId(id);
-    setCounts(repartir(PAQUETES.find((x) => x.id === id)!.piezas));
+    setCounts(repartir(paquete(id)!.piezas));
   };
 
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -55,7 +55,7 @@ export function TiendaClicker() {
 
   return (
     <form className="shop" onSubmit={(e) => e.preventDefault()} noValidate>
-      <ElegirPaquete paquetes={PAQUETES} valor={paqueteId} suelto={PRECIO_SUELTO} onChange={elegirPaquete} />
+      <ElegirPaquete paquetes={PAQUETES} precios={PRECIOS_NFC} valor={paqueteId} suelto={PRECIO_SUELTO} onChange={elegirPaquete} />
       {/* 2. Diseños */}
       <fieldset className={`shop__step${mark(errores.piezas)}`}>
         <legend>

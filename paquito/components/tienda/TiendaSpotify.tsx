@@ -1,7 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { COLORES, PAQUETES_SPOTIFY, PRECIO_SUELTO_SPOTIFY, color, normalizarCancion, type ColorId } from '@/lib/tienda';
+import {
+  COLORES,
+  PAQUETES_SPOTIFY,
+  PRECIOS_SPOTIFY,
+  paqueteSpotify,
+  PRECIO_SUELTO_SPOTIFY,
+  color,
+  normalizarCancion,
+  type ColorId,
+} from '@/lib/tienda';
 import { Checkout, ElegirPaquete } from './Checkout';
 
 type Llavero = { dato: string; base: ColorId; ondas: ColorId };
@@ -52,13 +61,13 @@ function Colores(props: { titulo: string; valor: ColorId; otro: ColorId; onChang
 
 export function TiendaSpotify() {
   const [paqueteId, setPaqueteId] = useState('s5');
-  const p = PAQUETES_SPOTIFY.find((x) => x.id === paqueteId)!;
+  const p = paqueteSpotify(paqueteId)!;
   const [llaveros, setLlaveros] = useState<Llavero[]>(() => Array.from({ length: 5 }, (_, i) => nuevo(i)));
   const [intentado, setIntentado] = useState(false);
 
   const elegirPaquete = (id: string) => {
     setPaqueteId(id);
-    const n = PAQUETES_SPOTIFY.find((x) => x.id === id)!.piezas;
+    const n = paqueteSpotify(id)!.piezas;
     setLlaveros((ls) => Array.from({ length: n }, (_, i) => ls[i] ?? nuevo(i)));
   };
   const cambiar = (i: number, c: Partial<Llavero>) => setLlaveros((ls) => ls.map((l, k) => (k === i ? { ...l, ...c } : l)));
@@ -69,7 +78,13 @@ export function TiendaSpotify() {
 
   return (
     <form className="shop" onSubmit={(e) => e.preventDefault()} noValidate>
-      <ElegirPaquete paquetes={PAQUETES_SPOTIFY} valor={paqueteId} suelto={PRECIO_SUELTO_SPOTIFY} onChange={elegirPaquete} />
+      <ElegirPaquete
+        paquetes={PAQUETES_SPOTIFY}
+        precios={PRECIOS_SPOTIFY}
+        valor={paqueteId}
+        suelto={PRECIO_SUELTO_SPOTIFY}
+        onChange={elegirPaquete}
+      />
 
       <fieldset className={`shop__step${intentado && malos.some(Boolean) ? ' is-bad' : ''}`}>
         <legend>

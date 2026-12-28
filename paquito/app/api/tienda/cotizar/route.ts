@@ -1,5 +1,5 @@
 import { json } from '@/lib/supabase-server';
-import { cotizar } from '@/lib/envia';
+import { aplicarEnvioGratis, cotizar } from '@/lib/envia';
 import { ENVIOS, paquete, paqueteSpotify } from '@/lib/tienda';
 
 export const dynamic = 'force-dynamic';
@@ -28,15 +28,15 @@ export async function POST(request: Request) {
       fijo: true,
     });
   }
-  // Paquete con envío gratis: lo mandamos por la opción más barata.
-  const lista = p.envioGratis ? ops.slice(0, 1) : ops;
+  // Paquete con envío gratis: la más barata gratis y las más rápidas pagan solo la diferencia.
+  const lista = p.envioGratis ? aplicarEnvioGratis(ops) : ops;
   return json({
     opciones: lista.map((o) => ({
       id: o.id,
       paqueteria: o.paqueteria,
       servicioNombre: o.servicioNombre,
       dias: o.dias,
-      precio: p.envioGratis ? 0 : o.precio,
+      precio: o.precio,
     })),
     gratis: Boolean(p.envioGratis),
   });

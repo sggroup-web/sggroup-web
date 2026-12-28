@@ -2,7 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { Icon } from '../Icon';
-import { ENVIOS, PREPARACION, ahorro, costoEnvio, mxn, porPieza, type EnvioId, type Paquete } from '@/lib/tienda';
+import {
+  ENVIOS,
+  MAX_PIEZAS,
+  PREPARACION,
+  ahorro,
+  armarPaquete,
+  costoEnvio,
+  mxn,
+  porPieza,
+  tablaPrecios,
+  type EnvioId,
+  type Paquete,
+  type Precios,
+} from '@/lib/tienda';
 import { AgendaEntrega, type CitaParcial } from './AgendaEntrega';
 import { ENVIO_VACIO, EnvioPaqueteria, envioCompleto, type EnvioValor } from './EnvioPaqueteria';
 
@@ -177,17 +190,45 @@ export function Checkout(props: {
   );
 }
 
-/** Paso 1 de todos los productos: elegir paquete. */
-export function ElegirPaquete(props: { paquetes: Paquete[]; valor: string; suelto: number; onChange: (id: string) => void }) {
+/** Paso 1 de todos los productos: elegir cuántos. Accesos rápidos (5, 10, 20) u otra cantidad libre. */
+export function ElegirPaquete(props: { paquetes: Paquete[]; precios: Precios; valor: string; suelto: number; onChange: (id: string) => void }) {
+  const pr = props.precios;
+  const rapido = props.paquetes.some((x) => x.id === props.valor);
+  const actual = armarPaquete(Number(props.valor.replace(/\D/g, '')), pr);
+  const [otra, setOtra] = useState(() => String(actual && !rapido ? actual.piezas : ''));
+  const n = Number(otra);
+  const libre = otra !== '' ? armarPaquete(n, pr) : null;
+  // ¿Le sale más barato llevar un poco más? (ej. 19 cuestan más que 20)
+  const siguiente = libre ? pr.escalones.find((e) => e.desde > n) : undefined;
+  const mejor = siguiente ? armarPaquete(siguiente.desde, pr) : null;
+  const elegirOtra = (v: string) => {
+    const t = v.replace(/\D/g, '').slice(0, 3);
+    setOtra(t);
+    const q = armarPaquete(Number(t), pr);
+    if (q) props.onChange(q.id);
+  };
   return (
     <fieldset className="shop__step">
       <legend>
-        <span className="shop__num">1</span> Elige tu paquete
+        <span className="shop__num">1</span> ¿Cuántos quieres?
       </legend>
+      <p className="shop__hint">
+        Mínimo {pr.min}. Entre más lleves, más barato: {tablaPrecios(pr)}
+        {pr.envioGratisDesde ? ` · envío gratis desde ${pr.envioGratisDesde}` : ''}.
+      </p>
       <div className="packs">
         {props.paquetes.map((x) => (
           <label key={x.id} className={`pack${x.id === props.valor ? ' is-on' : ''}`}>
-            <input type="radio" name="paquete" value={x.id} checked={x.id === props.valor} onChange={() => props.onChange(x.id)} />
+            <input
+              type="radio"
+              name="paquete"
+              value={x.id}
+              checked={x.id === props.valor}
+              onChange={() => {
+                setOtra('');
+                props.onChange(x.id);
+              }}
+            />
             {x.destacado && <span className="pack__badge">El más pedido</span>}
             <span className="pack__name">{x.nombre}</span>
             <span className="pack__price">{mxn(x.precio)}</span>
@@ -198,6 +239,51 @@ export function ElegirPaquete(props: { paquetes: Paquete[]; valor: string; suelt
             {x.envioGratis && <span className="pack__extra">Envío gratis a todo México</span>}
           </label>
         ))}
+        <div className={`pack pack--otra${!rapido && actual ? ' is-on' : ''}`}>
+          <label className="pack__name" htmlFor="otra-cantidad">
+            Otra cantidad
+          </label>
+          <div className="pack__qty">
+            <button
+              type="button"
+              aria-label="Uno menos"
+              onClick={() => elegirOtra(String(Math.max(pr.min, (libre?.piezas ?? actual?.piezas ?? pr.min) - 1)))}
+            >
+              −
+            </button>
+            <input
+              id="otra-cantidad"
+              inputMode="numeric"
+              value={otra}
+              placeholder={String(actual?.piezas ?? pr.min)}
+              onChange={(e) => elegirOtra(e.target.value)}
+              aria-describedby="otra-ayuda"
+            />
+            <button
+              type="button"
+              aria-label="Uno más"
+              onClick={() => elegirOtra(String(Math.min(MAX_PIEZAS, (libre?.piezas ?? actual?.piezas ?? pr.min) + 1)))}
+            >
+              +
+            </button>
+          </div>
+          {libre ? (
+            <>
+              <span className="pack__price">{mxn(libre.precio)}</span>
+              <span className="pack__unit">{mxn(porPieza(libre))} c/u</span>
+              {libre.envioGratis && <span className="pack__extra">Envío gratis a todo México</span>}
+            </>
+          ) : (
+            <span id="otra-ayuda" className="pack__unit">
+              {otra === '' ? 'Escribe cuántos' : n < pr.min ? `El mínimo es ${pr.min}` : `Máximo ${MAX_PIEZAS} en línea; para más escríbenos`}
+            </span>
+          )}
+          {libre && mejor && mejor.precio <= libre.precio && (
+            <button type="button" className="pack__tip" onClick={() => elegirOtra(String(mejor.piezas))}>
+              Con {mejor.piezas} pagas {mxn(mejor.precio)}: ¡te conviene!
+            </button>
+          )}
+        </div>
       </div>
     </fieldset>
   );

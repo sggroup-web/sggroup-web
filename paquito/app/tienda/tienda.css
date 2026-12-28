@@ -899,6 +899,73 @@
   font-weight: 700;
   font-size: 0.92rem;
 }
-.envio { display: grid; gap: 12px; margin-top: 14px; }
-.envio__ops { margin-top: 4px; }
-.envio select { width: 100%; }
+.envio {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.envio__ops {
+  margin-top: 4px;
+}
+.envio select {
+  width: 100%;
+}
+.pack--otra {
+  cursor: default;
+}
+.pack__qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pack__qty input {
+  width: 64px;
+  text-align: center;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.2rem;
+  padding: 8px 4px;
+  border: 2px solid var(--line, #d9d9d2);
+  border-radius: 10px;
+  background: #fff;
+}
+.pack__qty button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--ink, #1a1a1a);
+  background: #fff;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pack__tip {
+  border: 0;
+  background: #fff3c4;
+  color: #3d2e00;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pack--otra:hover {
+  transform: none;
+}
+.pack .pack__qty {
+  justify-content: center;
+}
+.pack .pack__qty input {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
+}
+.pack--otra:has(input:focus-visible) {
+  outline: none;
+}
+.pack__qty input:focus-visible {
+  outline: 3px solid var(--blue-ui);
+  outline-offset: 1px;
+}

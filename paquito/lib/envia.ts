@@ -113,7 +113,12 @@ export async function guardarOrigen(o: Origen) {
 /** Caja según cuántos llaveros: ~15 g por llavero + caja y relleno. */
 export function cajaEnvio(cantidad: number) {
   const kg = Math.max(0.5, Math.ceil(((cantidad * 15 + 200) / 1000) * 10) / 10);
-  const dims = cantidad > 10 ? { length: 25, width: 20, height: 10 } : { length: 20, width: 15, height: 8 };
+  const dims =
+    cantidad > 40
+      ? { length: 30, width: 25, height: 15 }
+      : cantidad > 10
+        ? { length: 25, width: 20, height: 10 }
+        : { length: 20, width: 15, height: 8 };
   return { kg, dims };
 }
 
@@ -258,6 +263,20 @@ export async function cotizar(cp: string, cantidad: number, valor: number, soloC
   for (const o of ops)
     if (out.length < 4 && !out.some((x) => x === o || (x.carrier === o.carrier && x.servicioNombre === o.servicioNombre))) out.push(o);
   return out.sort((a, b) => a.precio - b.precio).slice(0, 4);
+}
+
+/** Paquetes con envío gratis: cubrimos hasta este costo de guía. */
+export const TOPE_ENVIO_GRATIS = 250;
+
+/**
+ * Envío gratis: la opción más barata no cuesta (si la guía no pasa del tope; si pasa, el cliente paga lo de arriba)
+ * y las más rápidas solo cobran la diferencia.
+ */
+export function aplicarEnvioGratis(ops: OpcionEnvio[]): OpcionEnvio[] {
+  if (!ops.length) return ops;
+  const barata = Math.min(...ops.map((o) => o.costo));
+  const credito = Math.min(precioCliente(barata), precioCliente(TOPE_ENVIO_GRATIS));
+  return ops.map((o) => ({ ...o, precio: Math.max(0, o.precio - credito) })).sort((a, b) => a.precio - b.precio);
 }
 
 /** Compra la guía en Envia. CUESTA DINERO (se descuenta del saldo de Envia). */

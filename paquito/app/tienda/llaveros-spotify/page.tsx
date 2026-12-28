@@ -41,7 +41,7 @@ export default function SpotifyPage() {
             Tu canción favorita en un llavero: escanéalo con la app de Spotify y empieza a sonar. Tú eliges la canción y los colores de cada uno.
           </p>
           <ul className="tienda__bullets">
-            <li>Paquetes desde {mxn(desde)} (3 llaveros)</li>
+            <li>Desde {mxn(desde)} por 3 llaveros · lleva los que quieras</li>
             <li>{COLORES.length} colores para la base y las ondas</li>
             <li>Entrega gratis en Toluca y Metepec · Envío a todo México</li>
           </ul>

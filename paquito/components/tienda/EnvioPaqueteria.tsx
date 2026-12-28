@@ -32,6 +32,7 @@ export function EnvioPaqueteria(props: {
   const d = v.direccion;
   const [geo, setGeo] = useState<{ ciudad: string; estado: string; colonias: string[] } | null>(null);
   const [opciones, setOpciones] = useState<Opcion[] | null>(null);
+  const [gratis, setGratis] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [otraColonia, setOtraColonia] = useState(false);
@@ -62,8 +63,9 @@ export function EnvioPaqueteria(props: {
         setGeo(g);
         const ops = (c.opciones ?? []) as Opcion[];
         setOpciones(ops);
+        setGratis(Boolean(c.gratis));
         // Si solo hay una opción (envío gratis o precio fijo) la elegimos; si cambió el precio, se vuelve a elegir.
-        props.onChange((x) => ({ ...x, opcion: ops.find((o) => o.id === x.opcion?.id) ?? (ops.length === 1 ? ops[0] : null) }));
+        props.onChange((x) => ({ ...x, opcion: ops.find((o) => o.id === x.opcion?.id) ?? (c.gratis || ops.length === 1 ? ops[0] : null) }));
       })
       .catch((e: Error) => {
         if (!vivo) return;
@@ -156,6 +158,7 @@ export function EnvioPaqueteria(props: {
         <p className="shop__hint envio__prep">
           📦 Lo preparamos en {props.prepDias} día{props.prepDias === 1 ? '' : 's'} de trabajo y lo mandamos el{' '}
           <strong>{fechaLarga(fechaEnvio(props.prepDias))}</strong>. Los días de cada paquetería cuentan desde ese día.
+          {gratis && ' Tu paquete incluye envío gratis por la opción más económica; si lo quieres más rápido, pagas solo la diferencia.'}
         </p>
       )}
       {opciones && opciones.length > 0 && (
@@ -164,7 +167,7 @@ export function EnvioPaqueteria(props: {
             <label key={o.id} className={`choice__opt${v.opcion?.id === o.id ? ' is-on' : ''}`}>
               <input type="radio" name="opcion-envio" checked={v.opcion?.id === o.id} onChange={() => props.onChange((x) => ({ ...x, opcion: o }))} />
               <strong>
-                {o.paqueteria} · {o.precio === 0 ? 'Gratis' : mxn(o.precio)}
+                {o.paqueteria} · {o.precio === 0 ? 'Gratis' : gratis ? `+${mxn(o.precio)}` : mxn(o.precio)}
               </strong>
               <span>
                 {o.servicioNombre} · {o.dias}

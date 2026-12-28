@@ -63,11 +63,44 @@ export const PRECIO_SUELTO = 70; // precio normal por pieza (referencia para mos
 export type PaqueteId = string;
 export type Paquete = { id: PaqueteId; nombre: string; piezas: number; precio: number; envioGratis?: boolean; destacado?: boolean };
 
-export const PAQUETES: Paquete[] = [
-  { id: 'p5', nombre: 'Paquete 5', piezas: 5, precio: 300 },
-  { id: 'p10', nombre: 'Paquete 10', piezas: 10, precio: 550, destacado: true },
-  { id: 'p20', nombre: 'Paquete 20', piezas: 20, precio: 1000, envioGratis: true },
-];
+/** El cliente puede llevar cualquier cantidad; el precio por pieza baja según cuántas lleve. */
+export const MAX_PIEZAS = 100;
+export type Escalon = { desde: number; unit: number };
+export type Precios = { escalones: Escalon[]; envioGratisDesde?: number; prefijo: string; min: number; rapidos: number[] };
+
+export const PRECIOS_NFC: Precios = {
+  escalones: [
+    { desde: 5, unit: 60 },
+    { desde: 10, unit: 55 },
+    { desde: 20, unit: 50 },
+  ],
+  envioGratisDesde: 20,
+  prefijo: 'p',
+  min: 5,
+  rapidos: [5, 10, 20],
+};
+
+/** Arma el "paquete" para cualquier cantidad. Los de 5, 10 y 20 se muestran como accesos rápidos. */
+export function armarPaquete(n: number, precios: Precios): Paquete | null {
+  if (!Number.isInteger(n) || n < precios.min || n > MAX_PIEZAS) return null;
+  const unit = [...precios.escalones].reverse().find((e) => n >= e.desde)!.unit;
+  const rapido = precios.rapidos.includes(n);
+  return {
+    id: `${precios.prefijo}${n}`,
+    nombre: rapido ? `Paquete ${n}` : `${n} llaveros`,
+    piezas: n,
+    // Precio por pieza con centavos (3 por $200) se redondea a la decena.
+    precio: Number.isInteger(unit) ? n * unit : Math.round((n * unit) / 10) * 10,
+    envioGratis: precios.envioGratisDesde ? n >= precios.envioGratisDesde : false,
+    destacado: n === precios.rapidos[1],
+  };
+}
+const leerCantidad = (id: string, prefijo: string) => {
+  const m = new RegExp(`^[${prefijo}n](\\d{1,3})$`).exec(id);
+  return m ? Number(m[1]) : NaN;
+};
+
+export const PAQUETES: Paquete[] = PRECIOS_NFC.rapidos.map((n) => armarPaquete(n, PRECIOS_NFC)!);
 
 export type EnvioId = 'entrega' | 'envio';
 export const ENVIOS: { id: EnvioId; nombre: string; detalle: string; precio: number }[] = [
@@ -85,8 +118,19 @@ export const ENVIOS: { id: EnvioId; nombre: string; detalle: string; precio: num
   },
 ];
 
-export const paquete = (id: string) => PAQUETES.find((p) => p.id === id);
-export const paqueteSpotify = (id: string) => PAQUETES_SPOTIFY.find((p) => p.id === id);
+export const paquete = (id: string) => armarPaquete(leerCantidad(id, PRECIOS_NFC.prefijo), PRECIOS_NFC) ?? undefined;
+export const paqueteSpotify = (id: string) => armarPaquete(leerCantidad(id, PRECIOS_SPOTIFY.prefijo), PRECIOS_SPOTIFY) ?? undefined;
+/** Texto con los precios por cantidad: "5 a 9: $60 c/u · 10 a 19: $55 c/u · 20 o más: $50 c/u". */
+export function tablaPrecios(pr: Precios) {
+  return pr.escalones
+    .map((e, i) => {
+      // Escalón de "3 por $200": se dice así, sin rango.
+      if (!Number.isInteger(e.unit)) return `${e.desde} por ${mxn(Math.round((e.desde * e.unit) / 10) * 10)}`;
+      const hasta = pr.escalones[i + 1]?.desde;
+      return `${hasta ? `${e.desde} a ${hasta - 1}` : `${e.desde} o más`}: ${mxn(e.unit)} c/u`;
+    })
+    .join(' · ');
+}
 export const diseno = (id: string) => DISENOS.find((d) => d.id === id);
 export const porPieza = (p: Paquete) => Math.round(p.precio / p.piezas);
 export const ahorro = (p: Paquete, suelto = PRECIO_SUELTO) => suelto * p.piezas - p.precio;
@@ -138,11 +182,17 @@ export type ItemPedido = { diseno?: DisenoId; dato?: string; enlace?: string; ba
 
 // ───────── Llaveros Spotify (código escaneable de canción, sin NFC) ─────────
 export const PRECIO_SUELTO_SPOTIFY = 100;
-export const PAQUETES_SPOTIFY: Paquete[] = [
-  { id: 's3', nombre: 'Paquete 3', piezas: 3, precio: 200 },
-  { id: 's5', nombre: 'Paquete 5', piezas: 5, precio: 300, destacado: true },
-  { id: 's10', nombre: 'Paquete 10', piezas: 10, precio: 500 },
-];
+export const PRECIOS_SPOTIFY: Precios = {
+  escalones: [
+    { desde: 3, unit: 200 / 3 },
+    { desde: 5, unit: 60 },
+    { desde: 10, unit: 50 },
+  ],
+  prefijo: 's',
+  min: 3,
+  rapidos: [3, 5, 10],
+};
+export const PAQUETES_SPOTIFY: Paquete[] = PRECIOS_SPOTIFY.rapidos.map((n) => armarPaquete(n, PRECIOS_SPOTIFY)!);
 
 export type ColorId = 'negro' | 'blanco' | 'gris' | 'verde' | 'azul' | 'morado' | 'rosa' | 'rojo' | 'naranja' | 'amarillo';
 export const COLORES: { id: ColorId; nombre: string; hex: string }[] = [

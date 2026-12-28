@@ -17,7 +17,7 @@ import {
 } from '@/lib/tienda';
 import { SITE } from '@/lib/site';
 import { citaISO, validarCita, type Cita } from '@/lib/entregas';
-import { buscarCP, cotizar, type DireccionEnvio, type OpcionEnvio } from '@/lib/envia';
+import { aplicarEnvioGratis, buscarCP, cotizar, type DireccionEnvio, type OpcionEnvio } from '@/lib/envia';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,9 +139,9 @@ export async function POST(request: Request) {
     const elegida = String(body.opcionEnvio ?? '');
     const ops = await cotizar(cp, p.piezas, p.precio).catch(() => null);
     if (ops) {
-      opcion = p.envioGratis ? ops[0] : (ops.find((o) => o.id === elegida) ?? null);
+      opcion = (p.envioGratis ? aplicarEnvioGratis(ops) : ops).find((o) => o.id === elegida) ?? null;
       if (!opcion) return json({ error: 'Los precios de envío se actualizaron. Elige de nuevo la paquetería, por favor.', recotizar: true }, 409);
-      envioMxn = p.envioGratis ? 0 : opcion.precio;
+      envioMxn = opcion.precio;
     } else if (elegida !== 'estandar') {
       return json({ error: 'Los precios de envío se actualizaron. Elige de nuevo la paquetería, por favor.', recotizar: true }, 409);
     }
