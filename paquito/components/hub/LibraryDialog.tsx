@@ -44,7 +44,7 @@ export function LibraryDialog() {
 
   const close = useCallback(() => {
     setView(null);
-    if (viewFromHash()) window.history.replaceState(null, '', '/#stl');
+    if (viewFromHash()) window.history.replaceState(null, '', `${window.location.pathname}#stl`);
   }, []);
 
   return (

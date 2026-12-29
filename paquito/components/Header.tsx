@@ -1,21 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Icon } from './Icon';
 import { WA_DEFAULT } from '@/lib/site';
 
 const LINKS = [
   { href: '/#tienda', label: 'Tienda', destacado: true },
-  { href: '/#trabajos', label: 'Trabajos' },
-  { href: '/#servicios', label: 'A tu medida' },
-  { href: '/#nfc', label: 'NFC y QR' },
-  { href: '/#planes', label: 'Planes QR' },
-  { href: '/#biblioteca', label: 'Archivos STL' },
+  { href: '/a-tu-medida', label: 'A tu medida' },
+  { href: '/nfc-qr', label: 'NFC y QR' },
+  { href: '/material', label: 'Material de apoyo' },
   { href: '/#contacto', label: 'Contacto' },
 ];
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -34,8 +34,8 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className={`site-header${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
-      <a className="site-header__brand" href="#inicio" aria-label="Paquito life 3D, ir al inicio" onClick={() => setOpen(false)}>
+    <header className={`site-header${scrolled || path !== '/' ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
+      <a className="site-header__brand" href="/" aria-label="Paquito life 3D, ir al inicio" onClick={() => setOpen(false)}>
         <img src="/brand/logo.webp" alt="" width={921} height={402} />
       </a>
 
@@ -43,7 +43,12 @@ export function Header() {
         <ul>
           {LINKS.map((l) => (
             <li key={l.href}>
-              <a href={l.href} className={l.destacado ? 'site-nav__tienda' : undefined} onClick={() => setOpen(false)}>
+              <a
+                href={l.href}
+                className={l.destacado ? 'site-nav__tienda' : undefined}
+                aria-current={l.href === path ? 'page' : undefined}
+                onClick={() => setOpen(false)}
+              >
                 {l.label}
               </a>
             </li>

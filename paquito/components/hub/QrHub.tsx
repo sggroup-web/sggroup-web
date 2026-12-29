@@ -79,7 +79,7 @@ export function QrHub() {
     // antes de limpiar la dirección (si no, se perdería).
     const supabase = getBrowserSupabase();
     const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-    window.history.replaceState(null, '', `/${HASH}`);
+    window.history.replaceState(null, '', `${window.location.pathname}${HASH}`);
     setTab(o.tab ?? (session ? 'cuenta' : 'llavero'));
     setKeyCreds(null);
     setOpening(o);
@@ -88,7 +88,7 @@ export function QrHub() {
 
   const close = useCallback(() => {
     setOpening(null);
-    if (window.location.hash.startsWith(HASH)) window.history.replaceState(null, '', '/');
+    if (window.location.hash.startsWith(HASH)) window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
   // Al cargar la página y cuando cambian el #: botones "Mi QR", "Elegir plan", botón Atrás.
@@ -173,7 +173,7 @@ export function LinkNotice() {
     const q = new URLSearchParams(window.location.search);
     if (q.get('aviso') !== 'enlace') return;
     setShow(true);
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', window.location.pathname);
   }, []);
   if (!show) return null;
   return (

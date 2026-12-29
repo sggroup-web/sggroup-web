@@ -526,7 +526,7 @@ export function MakerCalc() {
 
   const close = useCallback(() => {
     setOpen(false);
-    if (window.location.hash === HASH) window.history.replaceState(null, '', '/#makers');
+    if (window.location.hash === HASH) window.history.replaceState(null, '', `${window.location.pathname}#makers`);
   }, []);
 
   return (

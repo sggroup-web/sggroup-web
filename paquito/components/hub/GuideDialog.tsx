@@ -35,7 +35,7 @@ export function GuideDialog() {
   const close = useCallback(() => {
     setGuide(null);
     setCopied(false);
-    if (GUIDES.some((g) => window.location.hash === `#${g.id}`)) window.history.replaceState(null, '', '/#material');
+    if (GUIDES.some((g) => window.location.hash === `#${g.id}`)) window.history.replaceState(null, '', `${window.location.pathname}#material`);
   }, []);
 
   const link = guide ? `${SITE.url}/#${guide.id}` : '';

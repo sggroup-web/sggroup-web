@@ -50,7 +50,7 @@ export function LegalDialog() {
 
   const close = useCallback(() => {
     setDoc(null);
-    if (readDoc()) window.history.replaceState(null, '', `/${back.current}`);
+    if (readDoc()) window.history.replaceState(null, '', `${window.location.pathname}${back.current}`);
     back.current = '';
   }, []);
 

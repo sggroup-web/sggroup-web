@@ -2422,3 +2422,81 @@ p {
   margin: 28px 0 0;
   text-align: center;
 }
+.site-nav ul a[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+/* — Subpáginas (A tu medida, NFC y QR, Material de apoyo) — */
+.subpagina {
+  padding-top: var(--header-h);
+}
+.subpagina > .section:first-child {
+  padding-top: clamp(40px, 6vw, 80px);
+}
+
+/* — Inicio: acceso a las demás secciones — */
+.mas__grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: clamp(18px, 2.4vw, 28px);
+}
+.mas__grid > li {
+  display: flex;
+}
+.mas__card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--white);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 var(--ex) 0 var(--ink);
+  transition: transform 0.15s var(--ease);
+}
+.mas__card:hover {
+  transform: translateY(-3px);
+}
+.mas__card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-bottom: 2px solid var(--ink);
+}
+.mas__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px 22px;
+  flex: 1;
+}
+.mas__eyebrow {
+  font-weight: 800;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--blue-ui);
+}
+.mas__body h3 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+.mas__text {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.mas__cta {
+  margin-top: auto;
+  padding-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  color: var(--blue-ui);
+}

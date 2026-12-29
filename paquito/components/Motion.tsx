@@ -28,9 +28,9 @@ export function Motion() {
     els.forEach((el) => io.observe(el));
 
     const hero = document.getElementById('inicio');
-    const heroIo = hero
-      ? new IntersectionObserver(([e]) => setShowFab(!e.isIntersecting), { threshold: 0.1 })
-      : null;
+    // En las subpáginas no hay portada: el botón de WhatsApp se ve desde el inicio.
+    if (!hero) setShowFab(true);
+    const heroIo = hero ? new IntersectionObserver(([e]) => setShowFab(!e.isIntersecting), { threshold: 0.1 }) : null;
     if (hero) heroIo?.observe(hero);
 
     return () => {
