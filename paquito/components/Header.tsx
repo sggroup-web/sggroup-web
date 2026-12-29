@@ -5,15 +5,13 @@ import { Icon } from './Icon';
 import { WA_DEFAULT } from '@/lib/site';
 
 const LINKS = [
-  { href: '#trabajos', label: 'Trabajos' },
-  { href: '/tienda', label: 'Tienda' },
-  { href: '#servicios', label: 'Servicios' },
-  { href: '#proceso', label: 'Proceso' },
-  { href: '#nfc', label: 'NFC y QR' },
-  { href: '#mi-qr', label: 'Mi QR' },
-  { href: '#planes', label: 'Planes QR' },
-  { href: '#biblioteca', label: 'Archivos STL' },
-  { href: '#contacto', label: 'Contacto' },
+  { href: '/#tienda', label: 'Tienda', destacado: true },
+  { href: '/#trabajos', label: 'Trabajos' },
+  { href: '/#servicios', label: 'A tu medida' },
+  { href: '/#nfc', label: 'NFC y QR' },
+  { href: '/#planes', label: 'Planes QR' },
+  { href: '/#biblioteca', label: 'Archivos STL' },
+  { href: '/#contacto', label: 'Contacto' },
 ];
 
 export function Header() {
@@ -45,7 +43,7 @@ export function Header() {
         <ul>
           {LINKS.map((l) => (
             <li key={l.href}>
-              <a href={l.href} onClick={() => setOpen(false)}>
+              <a href={l.href} className={l.destacado ? 'site-nav__tienda' : undefined} onClick={() => setOpen(false)}>
                 {l.label}
               </a>
             </li>

@@ -2405,3 +2405,20 @@ p {
   margin-top: 8px;
 }
 
+
+/* — Tienda en la página principal — */
+.site-nav ul a.site-nav__tienda {
+  font-weight: 700;
+  color: var(--blue-ui);
+}
+.tienda-inicio .section__lead {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 14px;
+  max-width: 60ch;
+}
+.tienda-inicio__more {
+  margin: 28px 0 0;
+  text-align: center;
+}

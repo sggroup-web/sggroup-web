@@ -14,30 +14,30 @@ export function Hero() {
           <span className="print-logo__nozzle" aria-hidden="true" />
         </div>
 
-        <p className="eyebrow">Impresión 3D · Personalizados · NFC y QR</p>
+        <p className="eyebrow">Tienda de impresión 3D</p>
         <h1 id="hero-title" className="hero__title">
           Ideas que se imprimen <span className="hl">capa por capa.</span>
         </h1>
         <p className="hero__lead">
-          Diseñamos e imprimimos en 3D regalos con nombre, exhibidores con NFC y QR para tu negocio, logos en relieve, trofeos y llaveros. Multicolor,
-          a tu medida.
+          Compra en línea nuestros productos impresos en 3D, o pídenos uno a tu medida: regalos con nombre, exhibidores con NFC y QR, logos en relieve
+          y trofeos. Multicolor y hechos por nosotros.
         </p>
 
         <div className="hero__actions">
-          <a className="btn btn--primary btn--lg" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
+          <a className="btn btn--primary btn--lg" href="#tienda">
+            Ir a la tienda
+            <Icon name="arrow" size={20} />
+          </a>
+          <a className="btn btn--ghost btn--lg" href={WA_DEFAULT} target="_blank" rel="noopener noreferrer">
             <Icon name="whatsapp" />
             Cotiza tu pieza
-          </a>
-          <a className="btn btn--ghost btn--lg" href="#trabajos">
-            Ver trabajos
-            <Icon name="arrow" size={20} />
           </a>
         </div>
 
         <ul className="hero__chips" aria-label="Lo que hacemos">
-          <li>Multicolor</li>
-          <li>Con tu nombre o logo</li>
-          <li>Tecnología NFC</li>
+          <li>Pago con tarjeta</li>
+          <li>Entrega en Toluca y Metepec</li>
+          <li>Envío a todo México</li>
         </ul>
       </div>
 

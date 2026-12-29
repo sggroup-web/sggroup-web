@@ -26,6 +26,9 @@ export function Footer() {
         <span>
           © {new Date().getFullYear()} {SITE.name}
         </span>
+        <a href="/tienda" className="site-footer__link">
+          Tienda en línea
+        </a>
         <a href="#mi-qr" className="site-footer__link">
           Mi QR: configura tu llavero o entra a tu cuenta
         </a>

@@ -1,5 +1,6 @@
 import { Header } from '@/components/Header';
 import { Hero } from '@/components/Hero';
+import { TiendaInicio } from '@/components/TiendaInicio';
 import { Services } from '@/components/Services';
 import { Gallery } from '@/components/Gallery';
 import { NfcDemo } from '@/components/NfcDemo';
@@ -24,8 +25,9 @@ export default function Home() {
       <Header />
       <main id="contenido">
         <Hero />
-        <Services />
+        <TiendaInicio />
         <Gallery />
+        <Services />
         <NfcDemo />
         <Llavero />
         <Planes />
