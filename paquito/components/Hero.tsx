@@ -24,7 +24,7 @@ export function Hero() {
         </p>
 
         <div className="hero__actions">
-          <a className="btn btn--primary btn--lg" href="#tienda">
+          <a className="btn btn--primary btn--lg" href="/tienda">
             Ir a la tienda
             <Icon name="arrow" size={20} />
           </a>

@@ -10,6 +10,7 @@ export default function TiendaLayout({ children }: { children: React.ReactNode }
           <img src="/brand/logo.webp" alt="Paquito life 3D" width={921} height={402} />
         </a>
         <nav className="tienda__nav" aria-label="Tienda">
+          <a href="/">Inicio</a>
           <a href="/tienda">Tienda</a>
           <a className="btn btn--ghost btn--sm" href={waLink('Hola, tengo una duda sobre la tienda')} target="_blank" rel="noopener noreferrer">
             <Icon name="whatsapp" /> Dudas

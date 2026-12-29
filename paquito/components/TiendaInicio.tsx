@@ -16,7 +16,7 @@ export function TiendaInicio() {
       <Catalogo titulo="h3" />
       <p className="tienda-inicio__more">
         <a className="btn btn--ghost" href="/tienda">
-          Ver toda la tienda <Icon name="arrow" size={20} />
+          Entrar a la tienda <Icon name="arrow" size={20} />
         </a>
       </p>
     </section>

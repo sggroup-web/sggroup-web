@@ -7,8 +7,8 @@ const SECCIONES = [
     href: '/a-tu-medida',
     eyebrow: 'A tu medida',
     titulo: 'Lo diseñamos para ti',
-    texto: 'Regalos con nombre, exhibidores para tu negocio, logos en relieve y trofeos. Mira nuestros trabajos reales y cotiza.',
-    cta: 'Ver trabajos y cotizar',
+    texto: 'Regalos con nombre, exhibidores para tu negocio, logos en relieve y trofeos. Te decimos cómo trabajamos y cotizas sin compromiso.',
+    cta: 'Ver servicios y cotizar',
     img: { src: workSrc('esferas-gato', 480), srcSet: workSrcSet('esferas-gato') },
   },
   {
@@ -22,9 +22,9 @@ const SECCIONES = [
   {
     href: '/material',
     eyebrow: 'Material de apoyo',
-    titulo: '¿Tienes impresora 3D?',
-    texto: 'Guías gratis para imprimir mejor, archivos STL para descargar y una calculadora para saber cuánto cobrar.',
-    cta: 'Ver material gratis',
+    titulo: 'Guías para imprimir mejor',
+    texto: 'Guías gratis con temperaturas, retracción y trucos para que tus impresiones salgan bien a la primera.',
+    cta: 'Ver las guías',
     img: { src: GUIDES[0].thumb.src, srcSet: undefined },
   },
 ];

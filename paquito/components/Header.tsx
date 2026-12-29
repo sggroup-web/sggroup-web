@@ -6,7 +6,9 @@ import { Icon } from './Icon';
 import { WA_DEFAULT } from '@/lib/site';
 
 const LINKS = [
-  { href: '/#tienda', label: 'Tienda', destacado: true },
+  { href: '/', label: 'Inicio' },
+  { href: '/tienda', label: 'Tienda', destacado: true },
+  { href: '/#trabajos', label: 'Trabajos' },
   { href: '/a-tu-medida', label: 'A tu medida' },
   { href: '/nfc-qr', label: 'NFC y QR' },
   { href: '/material', label: 'Material de apoyo' },

@@ -567,7 +567,7 @@
   align-items: center;
   gap: 18px;
 }
-.tienda__nav > a:first-child {
+.tienda__nav > a:not(.btn) {
   font-weight: 800;
   color: var(--ink);
   text-decoration: none;
@@ -584,8 +584,8 @@
   font-weight: 700;
 }
 @media (max-width: 480px) {
-  .tienda__nav > a:first-child {
-    display: none;
+  .tienda__nav {
+    gap: 12px;
   }
 }
 /* Llaveros Spotify */
