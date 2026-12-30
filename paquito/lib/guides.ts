@@ -34,6 +34,36 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    id: 'soportes',
+    title: 'Soportes que salen de un jalón',
+    summary:
+      'Usa PETG solo en la capa de interfaz y tus soportes de PLA se despegan con la mano, sin marcas. Los 4 ajustes exactos para tu laminador.',
+    pages: [{ src: '/guias/soportes/guia-soportes.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/soportes/mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/soportes/guia-soportes.png', filename: 'paquito-soportes.png', label: 'Descargar imagen' },
+    related: { href: '#biblioteca', label: 'Descargar archivos gratis para practicar' },
+    sections: [
+      {
+        title: 'Pieza de PLA: solo la capa de contacto en PETG',
+        items: [
+          'Interfaz de soporte: PETG (el resto del soporte y la pieza van en PLA).',
+          'Distancia Z superior: 0 mm.',
+          'Espaciado de interfaz: 0 mm.',
+          'Capas de interfaz: 2.',
+        ],
+      },
+      {
+        title: 'Tips',
+        items: [
+          'Seca tu PETG y sube un poco la purga para que no se mezcle con el PLA.',
+          '¿Tu pieza es de PETG? Al revés: usa PLA en la interfaz.',
+          '¿Imprimes con un solo material? Deja una distancia Z de 0.20 a 0.25 mm.',
+        ],
+      },
+    ],
+    note: 'Necesitas una impresora multicolor o con cambio de filamento (por ejemplo, con AMS). Valores de referencia; prueba primero con una pieza chica.',
+  },
+  {
     id: 'hilitos',
     title: 'Adiós hilitos: temperatura y retracción',
     summary:
