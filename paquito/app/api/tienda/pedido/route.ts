@@ -9,7 +9,9 @@ import {
   costoEnvio,
   normalizarCancion,
   normalizarDato,
+  figura,
   paquete,
+  paqueteFigura,
   paqueteSpotify,
   type DisenoId,
   type EnvioId,
@@ -37,16 +39,21 @@ export async function POST(request: Request) {
   if (body.web) return json({ error: 'Datos inválidos.' }, 400); // campo trampa para bots
 
   const esSpotify = body.producto === 'spotify';
-  const PRODUCTO = esSpotify ? 'Llaveros Spotify' : 'Llaveros NFC clicker';
-  const p = (esSpotify ? paqueteSpotify : paquete)(String(body.paquete ?? ''));
-  if (!p) return json({ error: 'Elige un paquete.' }, 400);
+  const esFigura = body.producto === 'paquitoy';
+  const p = (esFigura ? paqueteFigura : esSpotify ? paqueteSpotify : paquete)(String(body.paquete ?? ''));
+  if (!p) return json({ error: esFigura ? 'Elige cuántas figuras quieres.' : 'Elige un paquete.' }, 400);
+  const fig = esFigura ? figura(p.id.replace(/-\d+$/, '')) : undefined;
+  const PRODUCTO = fig ? fig.nombre : esSpotify ? 'Llaveros Spotify' : 'Llaveros NFC clicker';
+  const prepKey = esFigura ? 'paquitoy' : esSpotify ? 'spotify' : 'llaveros-nfc';
+  const pagina = fig ? `paquitoy-${fig.id}` : esSpotify ? 'llaveros-spotify' : 'llaveros-nfc';
   const envio = String(body.envio ?? '') as EnvioId;
   if (!ENVIOS.some((e) => e.id === envio)) return json({ error: 'Elige cómo te lo entregamos.' }, 400);
-  const configurados = esSpotify || body.configurados === true;
+  const configurados = !esFigura && (esSpotify || body.configurados === true);
 
-  const rawItems = Array.isArray(body.items) ? body.items : [];
-  if (rawItems.length !== p.piezas) return json({ error: `Tu paquete lleva ${p.piezas} llaveros.` }, 400);
-  const items: ItemPedido[] = [];
+  const rawItems = esFigura ? [] : Array.isArray(body.items) ? body.items : [];
+  if (!esFigura && rawItems.length !== p.piezas) return json({ error: `Tu paquete lleva ${p.piezas} llaveros.` }, 400);
+  if (esFigura && typeof body.armado !== 'boolean') return json({ error: 'Elige si la quieres armada o para armar.' }, 400);
+  const items: ItemPedido[] = fig ? Array.from({ length: p.piezas }, () => ({ figura: fig.id, armado: body.armado === true })) : [];
   for (const [i, r] of rawItems.entries()) {
     const it = (r ?? {}) as { diseno?: string; dato?: string; base?: string; ondas?: string };
     if (esSpotify) {
@@ -90,7 +97,7 @@ export async function POST(request: Request) {
   // Entrega personal: punto, día (después de los días de preparación) y hora libre.
   let cita: Cita | null = null;
   if (envio === 'entrega') {
-    const r = validarCita(body.cita, PREPARACION[esSpotify ? 'spotify' : 'llaveros-nfc'] ?? 1);
+    const r = validarCita(body.cita, PREPARACION[prepKey] ?? 1);
     if ('error' in r) return json({ error: r.error }, 400);
     cita = r.cita;
     if (await horarioChoca(cita))
@@ -137,7 +144,7 @@ export async function POST(request: Request) {
       postal_code: cp,
     };
     const elegida = String(body.opcionEnvio ?? '');
-    const ops = await cotizar(cp, p.piezas, p.precio).catch(() => null);
+    const ops = await cotizar(cp, p.piezas, p.precio, undefined, esFigura ? 'figura' : 'llaveros').catch(() => null);
     if (ops) {
       opcion = (p.envioGratis ? aplicarEnvioGratis(ops) : ops).find((o) => o.id === elegida) ?? null;
       if (!opcion) return json({ error: 'Los precios de envío se actualizaron. Elige de nuevo la paquetería, por favor.', recotizar: true }, 409);
@@ -191,7 +198,9 @@ export async function POST(request: Request) {
       email,
       lineas: [
         {
-          nombre: `${PRODUCTO} · ${p.nombre} (${p.piezas} piezas${configurados && !esSpotify ? ', configurados' : ''})`,
+          nombre: fig
+            ? `${p.nombre} (${body.armado ? 'armada' : 'para armar'})`
+            : `${PRODUCTO} · ${p.nombre} (${p.piezas} piezas${configurados && !esSpotify ? ', configurados' : ''})`,
           cantidad: 1,
           precioMxn: p.precio,
         },
@@ -199,7 +208,7 @@ export async function POST(request: Request) {
       ],
       pedirDireccion: false,
       successUrl: `${origin}/tienda/gracias?folio=${folio}&s={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${origin}/tienda/${esSpotify ? 'llaveros-spotify' : 'llaveros-nfc'}?cancelado=1`,
+      cancelUrl: `${origin}/tienda/${pagina}?cancelado=1`,
     });
     await db.from('pedidos').update({ stripe_session: session.id }).eq('id', pedido.id);
     return json({ url: session.url, folio });

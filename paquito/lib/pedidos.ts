@@ -1,7 +1,7 @@
 import { getServiceSupabase } from './supabase-server';
 import { getCheckoutSession } from './stripe';
 import { emailLayout, escHtml, isEmailConfigured, sendEmail } from './email';
-import { ENVIOS, PREPARACION, mxn, nombreItem, type ItemPedido } from './tienda';
+import { ENVIOS, mxn, nombreItem, prepDe, unidades, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
 import { SEPARACION_MS, chocaCon, citaISO, citaTexto, fechaEnvio, fechaLarga, type Cita } from './entregas';
 import { calendarioICS } from './calendario';
@@ -105,7 +105,7 @@ export async function correosAdmins(): Promise<string[]> {
 
 /** Día en que hay que mandar un pedido por paquetería (al terminar la preparación). */
 export function diaDeEnvio(p: Pick<Pedido, 'producto'> & { paid_at?: string | null; created_at?: string }) {
-  const prep = PREPARACION[p.producto === 'Llaveros Spotify' ? 'spotify' : 'llaveros-nfc'] ?? 1;
+  const prep = prepDe(p.producto);
   return fechaEnvio(prep, new Date(p.paid_at ?? p.created_at ?? Date.now()));
 }
 
@@ -118,13 +118,17 @@ async function avisarPedido(p: Pedido) {
     .map((it, i) => `${i + 1}. <strong>${escHtml(nombreItem(it))}</strong>${p.configurados && it.enlace ? ` → ${escHtml(it.enlace)}` : ''}`)
     .join('<br>');
   const datos = [
-    `<strong>${escHtml(p.paquete)}</strong> (${p.cantidad} llaveros) · Total pagado: <strong>${mxn(Number(p.total_mxn))}</strong>`,
+    `<strong>${escHtml(p.paquete)}</strong> (${p.cantidad} ${unidades(p.producto, p.cantidad)}) · Total pagado: <strong>${mxn(Number(p.total_mxn))}</strong>`,
     `Diseños: ${escHtml(resumenDisenos(p.items))}`,
-    p.producto !== 'Llaveros NFC clicker'
-      ? `Llaveros:<br>${lista}`
-      : p.configurados
-        ? `Van <strong>configurados</strong>:<br>${lista}`
-        : 'Van <strong>sin configurar</strong> (el cliente los configura).',
+    p.producto.startsWith('Paqui-Toy')
+      ? p.items[0]?.armado
+        ? 'Va <strong>armada</strong>.'
+        : 'Va <strong>para armar</strong>: piezas sueltas y el enlace a la guía de armado.'
+      : p.producto !== 'Llaveros NFC clicker'
+        ? `Llaveros:<br>${lista}`
+        : p.configurados
+          ? `Van <strong>configurados</strong>:<br>${lista}`
+          : 'Van <strong>sin configurar</strong> (el cliente los configura).',
     p.entrega
       ? `Entrega: <strong>${escHtml(citaTexto(p.entrega))}</strong> (en tu calendario: abre el archivo adjunto)`
       : `Entrega: ${escHtml(servicio ?? envio.nombre)} · <strong>mándalo el ${escHtml(sale)}</strong>${p.direccion ? `<br>${escHtml(direccionTexto(p.direccion))}` : ''}`,
@@ -163,11 +167,15 @@ async function avisarPedido(p: Pedido) {
       body: [
         `Folio: <strong>${escHtml(p.folio)}</strong>`,
         `${escHtml(p.paquete)}: ${escHtml(resumenDisenos(p.items))}. Total: <strong>${mxn(Number(p.total_mxn))}</strong>.`,
-        p.producto !== 'Llaveros NFC clicker'
-          ? 'Los preparamos con tus canciones y colores.'
-          : p.configurados
-            ? 'Los grabamos con los enlaces que nos diste, listos para usar.'
-            : 'Te llegan listos para que tú los configures con tu celular.',
+        p.producto.startsWith('Paqui-Toy')
+          ? p.items[0]?.armado
+            ? 'La imprimimos y te la entregamos ya armada.'
+            : `La imprimimos y te mandamos las piezas para que tú la armes. Guía de armado: <a href="${SITE.url}/biblioteca/paquitoy-gamer/guia-armado-paquitoy-gamer.pdf">descárgala aquí</a>.`
+          : p.producto !== 'Llaveros NFC clicker'
+            ? 'Los preparamos con tus canciones y colores.'
+            : p.configurados
+              ? 'Los grabamos con los enlaces que nos diste, listos para usar.'
+              : 'Te llegan listos para que tú los configures con tu celular.',
         p.entrega
           ? `Te lo entregamos en <strong>${escHtml(citaTexto(p.entrega))}</strong>. Abre el archivo adjunto para guardarla en tu calendario. Si necesitas cambiarla, <a href="${escHtml(enlaceReagendar(p))}">elige otro día y hora aquí</a>.`
           : `Lo preparamos y lo mandamos el <strong>${escHtml(sale)}</strong>${servicio ? ` por ${escHtml(servicio)}` : ''}. Ese día te mandamos la guía de rastreo por WhatsApp.`,

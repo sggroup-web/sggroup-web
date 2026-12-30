@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { api } from '@/components/account/api';
-import { PREPARACION, mxn, nombreItem, type ItemPedido } from '@/lib/tienda';
+import { prepDe, mxn, nombreItem, type ItemPedido } from '@/lib/tienda';
 import { citaTexto, fechaEnvio, type Cita } from '@/lib/entregas';
 import { SITE } from '@/lib/site';
 
@@ -61,11 +61,7 @@ const ACTIVOS = ['pagado', 'preparando'];
 const DIA = 24 * 60 * 60 * 1000;
 /** Fecha límite: la cita si es entrega personal; si es envío, el día en que termina la preparación (a más tardar 18:00). */
 const limite = (p: Pedido) =>
-  p.entrega_at
-    ? new Date(p.entrega_at).getTime()
-    : new Date(
-        `${fechaEnvio(PREPARACION[p.producto === 'Llaveros Spotify' ? 'spotify' : 'llaveros-nfc'] ?? 1, new Date(p.created_at))}T18:00:00-06:00`,
-      ).getTime();
+  p.entrega_at ? new Date(p.entrega_at).getTime() : new Date(`${fechaEnvio(prepDe(p.producto), new Date(p.created_at))}T18:00:00-06:00`).getTime();
 /** Primero lo que hay que armar (lo más próximo arriba); luego lo terminado, lo más reciente arriba. */
 function ordenar(ps: Pedido[]) {
   const act = ps.filter((p) => ACTIVOS.includes(p.status)).sort((a, b) => limite(a) - limite(b));
@@ -233,7 +229,7 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
             {lista.map((p) => {
               const u = ACTIVOS.includes(p.status) ? urgencia(p) : null;
               const dir = direccion(p.direccion);
-              const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`;
+              const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: ${p.producto.startsWith('Paqui-Toy') ? 'caja de 25 × 20 × 20 cm con relleno, 1 kg aprox. por figura' : `caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`}`;
               const linkRastreo = p.guia ? (p.rastreo_url ?? rastreo(p.paqueteria, p.guia)) : null;
               const msgEnvio = p.guia
                 ? `Hola ${p.cliente_nombre.split(' ')[0]}, tu pedido ${p.folio} ya va en camino por ${p.paqueteria ?? 'paquetería'}. Número de guía: ${p.guia}${linkRastreo ? `\nRastréalo aquí: ${linkRastreo}` : ''}`

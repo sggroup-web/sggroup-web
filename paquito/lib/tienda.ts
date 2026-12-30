@@ -178,7 +178,7 @@ export function normalizarDato(id: DisenoId, raw: string): string | null {
 }
 
 /** Un llavero del pedido. NFC: diseno (+ dato/enlace si va configurado). Spotify: enlace de la canción y colores. */
-export type ItemPedido = { diseno?: DisenoId; dato?: string; enlace?: string; base?: ColorId; ondas?: ColorId };
+export type ItemPedido = { diseno?: DisenoId; dato?: string; enlace?: string; base?: ColorId; ondas?: ColorId; figura?: string; armado?: boolean };
 
 // ───────── Llaveros Spotify (código escaneable de canción, sin NFC) ─────────
 export const PRECIO_SUELTO_SPOTIFY = 100;
@@ -227,9 +227,34 @@ export function normalizarCancion(raw: string): string | null {
 
 /** Cómo se ve un llavero del pedido en correos y en el panel. */
 export function nombreItem(it: ItemPedido) {
+  if (it.figura) return `${figura(it.figura)?.nombre ?? it.figura} · ${it.armado ? 'armado' : 'para armar'}`;
   if (it.diseno) return DISENOS.find((d) => d.id === it.diseno)?.nombre ?? it.diseno;
   return `Spotify · base ${color(it.base ?? '')?.nombre ?? '?'}, ondas ${color(it.ondas ?? '')?.nombre ?? '?'}`;
 }
 
 /** Días que tarda en prepararse cada producto (para el calendario de entregas). */
-export const PREPARACION: Record<string, number> = { 'llaveros-nfc': 1, spotify: 1 };
+export const PREPARACION: Record<string, number> = { 'llaveros-nfc': 1, spotify: 1, paquitoy: 3 };
+
+/** Días de preparación según el nombre del producto guardado en el pedido. */
+export function prepDe(producto: string) {
+  const k = producto === 'Llaveros Spotify' ? 'spotify' : producto.startsWith('Paqui-Toy') ? 'paquitoy' : 'llaveros-nfc';
+  return PREPARACION[k] ?? 1;
+}
+
+/** Cómo se llaman las piezas de un pedido: "llaveros" o "figuras". */
+export const unidades = (producto: string, n: number) => (producto.startsWith('Paqui-Toy') ? (n === 1 ? 'figura' : 'figuras') : 'llaveros');
+
+// ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
+export type Figura = { id: string; nombre: string; precio: number };
+export const FIGURAS: Figura[] = [{ id: 'gamer', nombre: 'Paqui-Toy Gamer', precio: 600 }];
+export const MAX_FIGURAS = 10;
+export const figura = (id: string) => FIGURAS.find((f) => f.id === id);
+
+/** Paquete de figuras: id "gamer-2" = 2 figuras Gamer. */
+export function paqueteFigura(id: string): Paquete | null {
+  const m = /^([a-z-]+?)-(\d{1,2})$/.exec(id);
+  const f = m ? figura(m[1]) : undefined;
+  const n = m ? Number(m[2]) : 0;
+  if (!f || n < 1 || n > MAX_FIGURAS) return null;
+  return { id: `${f.id}-${n}`, nombre: n === 1 ? f.nombre : `${n} × ${f.nombre}`, piezas: n, precio: n * f.precio };
+}

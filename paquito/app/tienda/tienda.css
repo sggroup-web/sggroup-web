@@ -869,3 +869,20 @@
   outline: 3px solid var(--blue-ui);
   outline-offset: 1px;
 }
+.figura__qty {
+  max-width: 320px;
+}
+.tienda__render {
+  position: relative;
+}
+.tienda__render > span {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}

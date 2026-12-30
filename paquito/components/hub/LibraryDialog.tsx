@@ -229,7 +229,11 @@ function Detail({ model }: { model: LibraryModel }) {
         <div className="lib__hero">
           <span className="lib__price">{model.price}</span>
           <img src={model.image} alt={`Modelo 3D: ${model.title}`} width={model.imageWidth} height={model.imageHeight} />
+          {model.imageNote && <span className="lib__note-img">{model.imageNote}</span>}
         </div>
+        {model.gallery?.map((g) => (
+          <img key={g.src} className="lib__gallery" src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />
+        ))}
         <ul className="lib__specs" aria-label="Datos del modelo">
           {model.specs.map((s) => (
             <li key={s}>{s}</li>

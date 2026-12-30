@@ -110,8 +110,18 @@ export async function guardarOrigen(o: Origen) {
   await db.from('app_settings').upsert({ key: ORIGEN_KEY, value: JSON.stringify(o), updated_at: new Date().toISOString() }, { onConflict: 'key' });
 }
 
-/** Caja según cuántos llaveros: ~15 g por llavero + caja y relleno. */
-export function cajaEnvio(cantidad: number) {
+/** Caja según cuántos llaveros: ~15 g por llavero + caja y relleno. Las figuras van en caja grande con relleno. */
+export function cajaEnvio(cantidad: number, tipo: TipoCaja = 'llaveros') {
+  if (tipo === 'figura')
+    return {
+      kg: Math.max(1, Math.ceil((0.5 + cantidad * 0.3) * 10) / 10),
+      dims:
+        cantidad > 3
+          ? { length: 40, width: 30, height: 25 }
+          : cantidad > 1
+            ? { length: 30, width: 25, height: 20 }
+            : { length: 25, width: 20, height: 20 },
+    };
   const kg = Math.max(0.5, Math.ceil(((cantidad * 15 + 200) / 1000) * 10) / 10);
   const dims =
     cantidad > 40
@@ -122,12 +132,14 @@ export function cajaEnvio(cantidad: number) {
   return { kg, dims };
 }
 
-function paquetes(cantidad: number, valor: number, etiqueta = false) {
-  const { kg, dims } = cajaEnvio(cantidad);
+export type TipoCaja = 'llaveros' | 'figura';
+
+function paquetes(cantidad: number, valor: number, etiqueta = false, tipo: TipoCaja = 'llaveros') {
+  const { kg, dims } = cajaEnvio(cantidad, tipo);
   return [
     {
-      ...(etiqueta ? { name: 'Llaveros' } : {}),
-      content: 'Llaveros de plastico impresos en 3D',
+      ...(etiqueta ? { name: tipo === 'figura' ? 'Figura' : 'Llaveros' } : {}),
+      content: tipo === 'figura' ? 'Figura de plastico impresa en 3D' : 'Llaveros de plastico impresos en 3D',
       amount: 1,
       type: 'box',
       weight: kg,
@@ -211,7 +223,13 @@ type Rate = {
  * Cotiza con DHL, Estafeta y FedEx para un código postal. Devuelve las opciones más baratas (máx. 4).
  * Devuelve null si no se puede cotizar (sin clave, sin dirección de origen o Envia no responde).
  */
-export async function cotizar(cp: string, cantidad: number, valor: number, soloCarrier?: string): Promise<OpcionEnvio[] | null> {
+export async function cotizar(
+  cp: string,
+  cantidad: number,
+  valor: number,
+  soloCarrier?: string,
+  tipo: TipoCaja = 'llaveros',
+): Promise<OpcionEnvio[] | null> {
   if (!isEnviaConfigured()) return null;
   const [origen, geo] = await Promise.all([leerOrigen(), buscarCP(cp)]);
   if (!origen || !geo) return null;
@@ -225,7 +243,7 @@ export async function cotizar(cp: string, cantidad: number, valor: number, soloC
       envia<{ data?: Rate[] }>('/ship/rate/', {
         origin: dirOrigen(origen),
         destination: destino,
-        packages: paquetes(cantidad, valor),
+        packages: paquetes(cantidad, valor, false, tipo),
         settings: { currency: 'MXN' },
         shipment: { type: 1, import: 0, carrier },
       })
@@ -288,6 +306,7 @@ export async function comprarGuia(p: {
   direccion: DireccionEnvio;
   cliente_tel: string;
   cliente_email: string;
+  producto?: string;
 }) {
   if (!isEnviaConfigured()) throw new Error('Falta ENVIA_API_KEY en Vercel.');
   const origen = await leerOrigen();
@@ -297,7 +316,7 @@ export async function comprarGuia(p: {
   }>('/ship/generate/', {
     origin: dirOrigen(origen, true),
     destination: dirDestino(p.direccion, { tel: p.cliente_tel, email: p.cliente_email }, true),
-    packages: paquetes(p.cantidad, Number(p.subtotal_mxn), true),
+    packages: paquetes(p.cantidad, Number(p.subtotal_mxn), true, p.producto?.startsWith('Paqui-Toy') ? 'figura' : 'llaveros'),
     settings: { currency: 'MXN', printFormat: 'PDF', printSize: 'STOCK_4X6' },
     shipment: { carrier: p.envio_carrier, service: p.envio_servicio, reverse_pickup: 0, type: 1, import: 0 },
   });

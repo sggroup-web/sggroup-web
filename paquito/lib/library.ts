@@ -4,6 +4,7 @@
 export type LibraryFile = { label: string; href: string; download: string; size: string; hint: string };
 
 export const LIBRARY_CATEGORIES = [
+  'Paqui-Toys',
   'Macetas',
   'Lámparas',
   'Organizadores',
@@ -32,6 +33,10 @@ export type LibraryModel = {
   /** Frase corta para la tarjeta de la tienda. */
   tagline: string;
   image: string;
+  /** Aviso sobre la imagen principal (ej. «Render 3D», cuando todavía no hay foto impresa). */
+  imageNote?: string;
+  /** Imágenes extra debajo de la principal (ej. las placas del archivo). */
+  gallery?: { src: string; width: number; height: number; alt: string }[];
   thumb: string;
   imageWidth: number;
   imageHeight: number;
@@ -151,6 +156,68 @@ const ORGANIZADOR_MATERIAL =
   'PLA es lo ideal: barato, fácil y con mucha variedad de colores (mate, seda, brillos). PETG solo si va a estar cerca de una ventana con sol directo.';
 
 export const LIBRARY: LibraryModel[] = [
+  {
+    id: 'paquitoy-gamer',
+    title: 'Paqui-Toy Gamer',
+    summary:
+      'Diseño propio de Paquito life 3D, el primero de la colección Paqui-Toys: un gamer con audífonos, control, celular, su gato y su fajo de billetes, sobre una base con placa. Se arma por piezas de colores, sin pintar: los pernos también se imprimen.',
+    price: 'Gratis',
+    category: 'Paqui-Toys',
+    added: '2026-12-30',
+    keywords: 'figura muñeco chibi gamer videojuegos audifonos control gato coleccion paquitoys paqui toys regalo',
+    tagline: 'Figura de colección para armar: 42 piezas a color.',
+    image: '/biblioteca/paquitoy-gamer/paquitoy-gamer.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-gamer/paquitoy-gamer-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-gamer/placas.webp',
+        width: 1688,
+        height: 840,
+        alt: 'Las 10 placas del archivo: base y pernos, cabeza, pelo, pantalón y audífonos, torso, suelas, gato, control, billetes y ojos, celular',
+      },
+    ],
+    specs: ['42 piezas · 10 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 15 colores', 'Sin soportes'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/paquitoy-gamer/paquitoy-gamer-paquitolife3d.3mf',
+        download: 'paquitoy-gamer-paquitolife3d.3mf',
+        size: '14.5 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 42 piezas acomodadas en 10 placas y sus colores (perfil Bambu Lab X2D, boquilla 0.2, capa 0.16 mm).',
+      },
+    ],
+    guide: {
+      href: '/biblioteca/paquitoy-gamer/guia-armado-paquitoy-gamer.pdf',
+      download: 'guia-armado-paquitoy-gamer.pdf',
+      size: '2.4 MB',
+      cover: '/biblioteca/paquitoy-gamer/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '17 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 10 placas: cada una ya tiene sus piezas y su color.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Viene con boquilla 0.2 para que salgan los detalles finos (pelo, ojos, pernos). Con boquilla 0.4 también sale, con menos detalle.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue la guía de armado en PDF y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote: 'Izquierda y derecha en la guía son las del muñeco, no las tuyas.',
+    credit: PL3D_CREDIT,
+  },
   {
     id: 'maceta-ondas',
     title: 'Maceta Ondas con plato',

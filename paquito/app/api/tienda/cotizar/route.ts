@@ -1,6 +1,6 @@
 import { json } from '@/lib/supabase-server';
 import { aplicarEnvioGratis, cotizar } from '@/lib/envia';
-import { ENVIOS, paquete, paqueteSpotify } from '@/lib/tienda';
+import { ENVIOS, paquete, paqueteFigura, paqueteSpotify } from '@/lib/tienda';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,9 +9,10 @@ export async function POST(request: Request) {
   const b = (await request.json().catch(() => ({}))) as { cp?: string; producto?: string; paquete?: string };
   const cp = String(b.cp ?? '');
   if (!/^\d{5}$/.test(cp)) return json({ error: 'Escribe tu código postal a 5 dígitos.' }, 400);
-  const p = (b.producto === 'spotify' ? paqueteSpotify : paquete)(String(b.paquete ?? ''));
+  const esFigura = b.producto === 'paquitoy';
+  const p = (esFigura ? paqueteFigura : b.producto === 'spotify' ? paqueteSpotify : paquete)(String(b.paquete ?? ''));
   if (!p) return json({ error: 'Elige un paquete.' }, 400);
-  const ops = await cotizar(cp, p.piezas, p.precio).catch(() => null);
+  const ops = await cotizar(cp, p.piezas, p.precio, undefined, esFigura ? 'figura' : 'llaveros').catch(() => null);
   // Si no se pudo cotizar en este momento, ofrecemos el envío estándar de precio fijo.
   if (!ops) {
     const fijo = ENVIOS.find((e) => e.id === 'envio')!.precio;

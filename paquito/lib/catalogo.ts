@@ -1,4 +1,4 @@
-import { PAQUETES, PAQUETES_SPOTIFY } from './tienda';
+import { FIGURAS, PAQUETES, PAQUETES_SPOTIFY } from './tienda';
 
 // Catálogo de la tienda. Para agregar un producto: súmalo aquí con sus fotos reales en /public/tienda
 // y crea su página en app/tienda/<slug>/page.tsx.
@@ -32,5 +32,14 @@ export const PRODUCTOS: Producto[] = [
     foto: 'spotify-llaveros',
     alt: 'Llaveros con código de Spotify en verde y negro',
     etiqueta: 'Ideal para regalo',
+  },
+  {
+    slug: 'paquitoy-gamer',
+    nombre: 'Paqui-Toy Gamer',
+    resumen: 'Figura de colección de unos 15 cm, impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',
+    precio: `$${FIGURAS.find((f) => f.id === 'gamer')!.precio} · armada o para armar`,
+    foto: 'paquitoy-gamer',
+    alt: 'Render 3D del Paqui-Toy Gamer con audífonos, control, gato y billetes',
+    etiqueta: 'Nuevo · Render 3D',
   },
 ];
