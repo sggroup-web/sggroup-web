@@ -63,6 +63,7 @@ export async function POST(request: Request) {
       cliente_tel: p.cliente_tel,
       cliente_email: p.cliente_email,
       producto: p.producto,
+      items: p.items,
     });
     const { data: nuevo } = await db
       .from('pedidos')

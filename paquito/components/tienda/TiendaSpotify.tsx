@@ -11,7 +11,8 @@ import {
   normalizarCancion,
   type ColorId,
 } from '@/lib/tienda';
-import { Checkout, ElegirPaquete } from './Checkout';
+import { ElegirPaquete } from './Checkout';
+import { AgregarCanasta } from './AgregarCanasta';
 
 type Llavero = { dato: string; base: ColorId; ondas: ColorId };
 const DEFAULTS: Pick<Llavero, 'base' | 'ondas'>[] = [
@@ -130,7 +131,7 @@ export function TiendaSpotify() {
         <p className="shop__hint">La vista previa es para ver los colores; las ondas reales salen del código de tu canción.</p>
       </fieldset>
 
-      <Checkout
+      <AgregarCanasta
         producto="spotify"
         paso={3}
         paquete={p}

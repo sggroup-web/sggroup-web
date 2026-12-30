@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { MAX_FIGURAS, figura, mxn, paqueteFigura } from '@/lib/tienda';
-import { Checkout } from './Checkout';
+import { AgregarCanasta } from './AgregarCanasta';
 
 /** Compra de una figura Paqui-Toy: cuántas y si va armada o en piezas para armar. */
 export function TiendaFigura({ id, guia }: { id: string; guia: string }) {
@@ -67,7 +67,7 @@ export function TiendaFigura({ id, guia }: { id: string; guia: string }) {
         </div>
       </fieldset>
 
-      <Checkout
+      <AgregarCanasta
         producto="paquitoy"
         paso={3}
         paquete={p}

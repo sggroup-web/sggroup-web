@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { DISENOS, PAQUETES, PRECIOS_NFC, paquete, PRECIO_SUELTO, normalizarDato, type DisenoId } from '@/lib/tienda';
-import { Checkout, ElegirPaquete } from './Checkout';
+import { ElegirPaquete } from './Checkout';
+import { AgregarCanasta } from './AgregarCanasta';
 
 type Counts = Record<DisenoId, number>;
 
@@ -51,7 +52,10 @@ export function TiendaClicker() {
   const validar = () =>
     Object.values(errores).some(Boolean)
       ? null
-      : { configurados, items: llaveros.map((l) => ({ diseno: l.d.id, dato: configurados ? (datos[l.key] ?? '') : undefined })) };
+      : {
+          configurados: configurados === true,
+          items: llaveros.map((l) => ({ diseno: l.d.id, dato: configurados ? (datos[l.key] ?? '') : undefined })),
+        };
 
   return (
     <form className="shop" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -140,7 +144,7 @@ export function TiendaClicker() {
         )}
       </fieldset>
 
-      <Checkout
+      <AgregarCanasta
         producto="llaveros-nfc"
         paso={4}
         paquete={p}

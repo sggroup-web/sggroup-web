@@ -1,25 +1,11 @@
 import { getServiceSupabase, json } from '@/lib/supabase-server';
 import { createOrderCheckout, isStripeConfigured } from '@/lib/stripe';
 import { horarioChoca, nuevoFolio } from '@/lib/pedidos';
-import {
-  DISENOS,
-  ENVIOS,
-  PREPARACION,
-  color,
-  costoEnvio,
-  normalizarCancion,
-  normalizarDato,
-  figura,
-  paquete,
-  paqueteFigura,
-  paqueteSpotify,
-  type DisenoId,
-  type EnvioId,
-  type ItemPedido,
-} from '@/lib/tienda';
+import { ENVIOS, type EnvioId, type ItemPedido } from '@/lib/tienda';
+import { resumenCanasta, validarCanasta } from '@/lib/carrito';
 import { SITE } from '@/lib/site';
 import { citaISO, validarCita, type Cita } from '@/lib/entregas';
-import { aplicarEnvioGratis, buscarCP, cotizar, type DireccionEnvio, type OpcionEnvio } from '@/lib/envia';
+import { aplicarEnvioGratis, buscarCP, cotizarCanasta, type DireccionEnvio, type OpcionEnvio } from '@/lib/envia';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,43 +24,16 @@ export async function POST(request: Request) {
   }
   if (body.web) return json({ error: 'Datos inválidos.' }, 400); // campo trampa para bots
 
-  const esSpotify = body.producto === 'spotify';
-  const esFigura = body.producto === 'paquitoy';
-  const p = (esFigura ? paqueteFigura : esSpotify ? paqueteSpotify : paquete)(String(body.paquete ?? ''));
-  if (!p) return json({ error: esFigura ? 'Elige cuántas figuras quieres.' : 'Elige un paquete.' }, 400);
-  const fig = esFigura ? figura(p.id.replace(/-\d+$/, '')) : undefined;
-  const PRODUCTO = fig ? fig.nombre : esSpotify ? 'Llaveros Spotify' : 'Llaveros NFC clicker';
-  const prepKey = esFigura ? 'paquitoy' : esSpotify ? 'spotify' : 'llaveros-nfc';
-  const pagina = fig ? `paquitoy-${fig.id}` : esSpotify ? 'llaveros-spotify' : 'llaveros-nfc';
+  const c = validarCanasta(body.lineas);
+  if ('error' in c) return json({ error: c.error }, 400);
+  const lineas = c.lineas;
+  const r0 = resumenCanasta(lineas);
   const envio = String(body.envio ?? '') as EnvioId;
   if (!ENVIOS.some((e) => e.id === envio)) return json({ error: 'Elige cómo te lo entregamos.' }, 400);
-  const configurados = !esFigura && (esSpotify || body.configurados === true);
-
-  const rawItems = esFigura ? [] : Array.isArray(body.items) ? body.items : [];
-  if (!esFigura && rawItems.length !== p.piezas) return json({ error: `Tu paquete lleva ${p.piezas} llaveros.` }, 400);
-  if (esFigura && typeof body.armado !== 'boolean') return json({ error: 'Elige si la quieres armada o para armar.' }, 400);
-  const items: ItemPedido[] = fig ? Array.from({ length: p.piezas }, () => ({ figura: fig.id, armado: body.armado === true })) : [];
-  for (const [i, r] of rawItems.entries()) {
-    const it = (r ?? {}) as { diseno?: string; dato?: string; base?: string; ondas?: string };
-    if (esSpotify) {
-      const dato = String(it.dato ?? '').slice(0, 300);
-      const enlace = normalizarCancion(dato);
-      if (!enlace) return json({ error: `Llavero ${i + 1}: pega el enlace de la canción de Spotify.`, item: i }, 400);
-      const base = color(String(it.base ?? ''));
-      const ondas = color(String(it.ondas ?? ''));
-      if (!base || !ondas || base.id === ondas.id) return json({ error: `Llavero ${i + 1}: elige dos colores distintos.`, item: i }, 400);
-      items.push({ dato, enlace, base: base.id, ondas: ondas.id });
-      continue;
-    }
-    if (!DISENOS.some((d) => d.id === it.diseno)) return json({ error: `Llavero ${i + 1}: diseño no válido.` }, 400);
-    const d = it.diseno as DisenoId;
-    if (configurados) {
-      const dato = String(it.dato ?? '').slice(0, 300);
-      const enlace = normalizarDato(d, dato);
-      if (!enlace) return json({ error: `Llavero ${i + 1}: revisa el dato para configurarlo.`, item: i }, 400);
-      items.push({ diseno: d, dato, enlace });
-    } else items.push({ diseno: d });
-  }
+  const items: ItemPedido[] = lineas.flatMap((l) => l.items);
+  const configurados = lineas.some((l) => l.configurados && l.producto === 'Llaveros NFC clicker');
+  const PRODUCTO = [...new Set(lineas.map((l) => l.producto))].join(' + ');
+  const PAQUETE = lineas.map((l) => (l.figuras ? `${l.titulo} (${l.items[0]?.armado ? 'armada' : 'para armar'})` : l.titulo)).join(' + ');
 
   const nombre = String(body.nombre ?? '')
     .trim()
@@ -97,7 +56,7 @@ export async function POST(request: Request) {
   // Entrega personal: punto, día (después de los días de preparación) y hora libre.
   let cita: Cita | null = null;
   if (envio === 'entrega') {
-    const r = validarCita(body.cita, PREPARACION[prepKey] ?? 1);
+    const r = validarCita(body.cita, r0.prepDias);
     if ('error' in r) return json({ error: r.error }, 400);
     cita = r.cita;
     if (await horarioChoca(cita))
@@ -110,7 +69,7 @@ export async function POST(request: Request) {
   // Envío por paquetería: dirección completa y la opción que eligió, cotizada OTRA VEZ aquí (el precio no lo pone el navegador).
   let direccion: DireccionEnvio | null = null;
   let opcion: OpcionEnvio | null = null;
-  let envioMxn = costoEnvio(p, envio);
+  let envioMxn = envio === 'envio' && !r0.envioGratis ? ENVIOS.find((e) => e.id === 'envio')!.precio : 0;
   if (envio === 'envio') {
     const d = (body.direccion ?? {}) as Record<string, unknown>;
     const t = (k: string, n = 120) =>
@@ -144,9 +103,9 @@ export async function POST(request: Request) {
       postal_code: cp,
     };
     const elegida = String(body.opcionEnvio ?? '');
-    const ops = await cotizar(cp, p.piezas, p.precio, undefined, esFigura ? 'figura' : 'llaveros').catch(() => null);
+    const ops = await cotizarCanasta(cp, r0);
     if (ops) {
-      opcion = (p.envioGratis ? aplicarEnvioGratis(ops) : ops).find((o) => o.id === elegida) ?? null;
+      opcion = (r0.envioGratis ? aplicarEnvioGratis(ops) : ops).find((o) => o.id === elegida) ?? null;
       if (!opcion) return json({ error: 'Los precios de envío se actualizaron. Elige de nuevo la paquetería, por favor.', recotizar: true }, 409);
       envioMxn = opcion.precio;
     } else if (elegida !== 'estandar') {
@@ -154,7 +113,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const total = p.precio + envioMxn;
+  const total = r0.subtotal + envioMxn;
   const folio = nuevoFolio();
 
   const { data: pedido, error } = await db
@@ -162,9 +121,9 @@ export async function POST(request: Request) {
     .insert({
       folio,
       producto: PRODUCTO,
-      paquete: p.nombre,
-      cantidad: p.piezas,
-      subtotal_mxn: p.precio,
+      paquete: PAQUETE.slice(0, 500),
+      cantidad: items.length,
+      subtotal_mxn: r0.subtotal,
       envio_tipo: envio,
       envio_mxn: envioMxn,
       total_mxn: total,
@@ -197,18 +156,12 @@ export async function POST(request: Request) {
       folio,
       email,
       lineas: [
-        {
-          nombre: fig
-            ? `${p.nombre} (${body.armado ? 'armada' : 'para armar'})`
-            : `${PRODUCTO} · ${p.nombre} (${p.piezas} piezas${configurados && !esSpotify ? ', configurados' : ''})`,
-          cantidad: 1,
-          precioMxn: p.precio,
-        },
+        ...lineas.map((l) => ({ nombre: `${l.titulo} (${l.detalle})`, cantidad: 1, precioMxn: l.paquete.precio })),
         { nombre: opcion ? `Envío ${opcion.paqueteria} (${opcion.dias})` : 'Envío a todo México', cantidad: 1, precioMxn: envioMxn },
       ],
       pedirDireccion: false,
       successUrl: `${origin}/tienda/gracias?folio=${folio}&s={CHECKOUT_SESSION_ID}`,
-      cancelUrl: `${origin}/tienda/${pagina}?cancelado=1`,
+      cancelUrl: `${origin}/tienda/canasta?cancelado=1`,
     });
     await db.from('pedidos').update({ stripe_session: session.id }).eq('id', pedido.id);
     return json({ url: session.url, folio });

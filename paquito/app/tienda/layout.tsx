@@ -1,5 +1,6 @@
 import { Icon } from '@/components/Icon';
 import { waLink } from '@/lib/site';
+import { CanastaLink } from '@/components/tienda/CanastaLink';
 import './tienda.css';
 
 export default function TiendaLayout({ children }: { children: React.ReactNode }) {
@@ -11,7 +12,10 @@ export default function TiendaLayout({ children }: { children: React.ReactNode }
         </a>
         <nav className="tienda__nav" aria-label="Tienda">
           <a href="/">Inicio</a>
-          <a href="/tienda">Tienda</a>
+          <a href="/tienda" className="tienda__nav-tienda">
+            Tienda
+          </a>
+          <CanastaLink />
           <a className="btn btn--ghost btn--sm" href={waLink('Hola, tengo una duda sobre la tienda')} target="_blank" rel="noopener noreferrer">
             <Icon name="whatsapp" /> Dudas
           </a>

@@ -229,7 +229,7 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
             {lista.map((p) => {
               const u = ACTIVOS.includes(p.status) ? urgencia(p) : null;
               const dir = direccion(p.direccion);
-              const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: ${p.producto.startsWith('Paqui-Toy') ? 'caja de 25 × 20 × 20 cm con relleno, 1 kg aprox. por figura' : `caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`}`;
+              const datosGuia = `${dir}\nTel: ${p.cliente_tel}\nCorreo: ${p.cliente_email}\nPaquete: ${p.producto.includes('Paqui-Toy') ? 'caja de 25 × 20 × 20 cm con relleno, 1 kg aprox. por figura' : `caja chica, ${pesoKg(p.cantidad)} kg aprox. (20 × 15 × 8 cm)`}`;
               const linkRastreo = p.guia ? (p.rastreo_url ?? rastreo(p.paqueteria, p.guia)) : null;
               const msgEnvio = p.guia
                 ? `Hola ${p.cliente_nombre.split(' ')[0]}, tu pedido ${p.folio} ya va en camino por ${p.paqueteria ?? 'paquetería'}. Número de guía: ${p.guia}${linkRastreo ? `\nRastréalo aquí: ${linkRastreo}` : ''}`
@@ -253,7 +253,7 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
                       {p.producto} · {p.paquete}
                     </strong>{' '}
                     · {mxn(Number(p.total_mxn))} ·{' '}
-                    {p.producto === 'Llaveros NFC clicker' ? (p.configurados ? 'Configurados · ' : 'Sin configurar · ') : ''}{' '}
+                    {p.producto.includes('NFC') ? (p.configurados ? 'NFC configurados · ' : 'NFC sin configurar · ') : ''}{' '}
                     {p.entrega ? (
                       <strong className="pedido__cita">Entrega: {citaTexto(p.entrega)}</strong>
                     ) : p.envio_tipo === 'entrega' ? (
@@ -266,7 +266,7 @@ export function PedidosAdmin({ embebido = false }: { embebido?: boolean }) {
                     {p.items.map((it, i) => (
                       <li key={i}>
                         <b>{nombreItem(it)}</b>
-                        {p.configurados && it.enlace && (
+                        {it.enlace && (
                           <>
                             {' → '}
                             <code>{it.enlace}</code>{' '}

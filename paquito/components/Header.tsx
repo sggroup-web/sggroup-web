@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from './Icon';
 import { WA_DEFAULT } from '@/lib/site';
+import { CanastaLink } from './tienda/CanastaLink';
 
 const LINKS = [
   { href: '/', label: 'Inicio' },
@@ -61,6 +62,8 @@ export function Header() {
           Cotizar
         </a>
       </nav>
+
+      <CanastaLink className="site-header__canasta" />
 
       <button
         type="button"

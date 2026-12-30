@@ -286,6 +286,11 @@ export async function cotizar(
 /** Paquetes con envío gratis: cubrimos hasta este costo de guía. */
 export const TOPE_ENVIO_GRATIS = 250;
 
+/** Cotiza una canasta: si lleva figuras va en caja grande (los llaveros caben en la misma); si no, caja de llaveros. */
+export function cotizarCanasta(cp: string, r: { subtotal: number; figuras: number; llaveros: number }) {
+  return (r.figuras ? cotizar(cp, r.figuras, r.subtotal, undefined, 'figura') : cotizar(cp, r.llaveros, r.subtotal)).catch(() => null);
+}
+
 /**
  * Envío gratis: la opción más barata no cuesta (si la guía no pasa del tope; si pasa, el cliente paga lo de arriba)
  * y las más rápidas solo cobran la diferencia.
@@ -297,6 +302,9 @@ export function aplicarEnvioGratis(ops: OpcionEnvio[]): OpcionEnvio[] {
   return ops.map((o) => ({ ...o, precio: Math.max(0, o.precio - credito) })).sort((a, b) => a.precio - b.precio);
 }
 
+/** Cuántas figuras lleva un pedido (para elegir la caja). */
+const figurasDe = (p: { items?: { figura?: string }[] }) => (p.items ?? []).filter((i) => i.figura).length;
+
 /** Compra la guía en Envia. CUESTA DINERO (se descuenta del saldo de Envia). */
 export async function comprarGuia(p: {
   envio_carrier: string;
@@ -307,6 +315,7 @@ export async function comprarGuia(p: {
   cliente_tel: string;
   cliente_email: string;
   producto?: string;
+  items?: { figura?: string }[];
 }) {
   if (!isEnviaConfigured()) throw new Error('Falta ENVIA_API_KEY en Vercel.');
   const origen = await leerOrigen();
@@ -316,7 +325,7 @@ export async function comprarGuia(p: {
   }>('/ship/generate/', {
     origin: dirOrigen(origen, true),
     destination: dirDestino(p.direccion, { tel: p.cliente_tel, email: p.cliente_email }, true),
-    packages: paquetes(p.cantidad, Number(p.subtotal_mxn), true, p.producto?.startsWith('Paqui-Toy') ? 'figura' : 'llaveros'),
+    packages: figurasDe(p) ? paquetes(figurasDe(p), Number(p.subtotal_mxn), true, 'figura') : paquetes(p.cantidad, Number(p.subtotal_mxn), true),
     settings: { currency: 'MXN', printFormat: 'PDF', printSize: 'STOCK_4X6' },
     shipment: { carrier: p.envio_carrier, service: p.envio_servicio, reverse_pickup: 0, type: 1, import: 0 },
   });

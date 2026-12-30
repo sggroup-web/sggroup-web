@@ -237,12 +237,18 @@ export const PREPARACION: Record<string, number> = { 'llaveros-nfc': 1, spotify:
 
 /** Días de preparación según el nombre del producto guardado en el pedido. */
 export function prepDe(producto: string) {
-  const k = producto === 'Llaveros Spotify' ? 'spotify' : producto.startsWith('Paqui-Toy') ? 'paquitoy' : 'llaveros-nfc';
-  return PREPARACION[k] ?? 1;
+  // Pedido con varios productos ("Llaveros Spotify + Paqui-Toy Gamer"): manda el más tardado.
+  const ks = [
+    producto.includes('Paqui-Toy') && 'paquitoy',
+    producto.includes('Spotify') && 'spotify',
+    producto.includes('NFC') && 'llaveros-nfc',
+  ].filter(Boolean) as string[];
+  return Math.max(1, ...ks.map((k) => PREPARACION[k] ?? 1));
 }
 
 /** Cómo se llaman las piezas de un pedido: "llaveros" o "figuras". */
-export const unidades = (producto: string, n: number) => (producto.startsWith('Paqui-Toy') ? (n === 1 ? 'figura' : 'figuras') : 'llaveros');
+export const unidades = (producto: string, n: number) =>
+  producto.includes('+') ? 'piezas' : producto.startsWith('Paqui-Toy') ? (n === 1 ? 'figura' : 'figuras') : 'llaveros';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
 export type Figura = { id: string; nombre: string; precio: number };

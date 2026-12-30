@@ -17,21 +17,14 @@ import {
   type Precios,
 } from '@/lib/tienda';
 import { AgendaEntrega, type CitaParcial } from './AgendaEntrega';
+import { ENVIO_GRATIS_DESDE, type LineaCanasta } from '@/lib/carrito';
 import { ENVIO_VACIO, EnvioPaqueteria, envioCompleto, type EnvioValor } from './EnvioPaqueteria';
 
 /**
  * Pasos finales que comparten todos los productos: entrega, datos del cliente, resumen y pago con Stripe.
  * El producto le pasa su paquete y una función que valida lo suyo y devuelve lo que manda al servidor.
  */
-export function Checkout(props: {
-  producto: string;
-  paso: number;
-  paquete: Paquete;
-  resumen: string;
-  validar: () => Record<string, unknown> | null;
-  onIntento: () => void;
-}) {
-  const p = props.paquete;
+export function Checkout(props: { paso: number; lineas: LineaCanasta[]; subtotal: number; envioGratis: boolean; prepDias: number }) {
   const [envio, setEnvio] = useState<EnvioId | null>(null);
   const [cita, setCita] = useState<CitaParcial>({ punto: null, fecha: null, hora: null });
   const [paq, setPaq] = useState<EnvioValor>(ENVIO_VACIO);
@@ -51,7 +44,7 @@ export function Checkout(props: {
       setError('No se hizo ningún cargo. Tu pedido sigue aquí por si quieres terminarlo.');
   }, []);
 
-  const envioMxn = envio === 'envio' ? (paq.opcion?.precio ?? 0) : envio ? costoEnvio(p, envio) : 0;
+  const envioMxn = envio === 'envio' ? (paq.opcion?.precio ?? 0) : 0;
   const errores = {
     envio: envio === null || (envio === 'entrega' && (!cita.punto || !cita.fecha || !cita.hora)) || (envio === 'envio' && !envioCompleto(paq)),
     nombre: nombre.trim().length < 2,
@@ -62,10 +55,8 @@ export function Checkout(props: {
 
   const pagar = async () => {
     setIntentado(true);
-    props.onIntento();
     setError('');
-    const extra = props.validar();
-    if (!extra || Object.values(errores).some(Boolean)) {
+    if (Object.values(errores).some(Boolean)) {
       setError('Revisa lo que está marcado en rojo.');
       return;
     }
@@ -75,8 +66,7 @@ export function Checkout(props: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          producto: props.producto,
-          paquete: p.id,
+          lineas: props.lineas,
           envio,
           cita: envio === 'entrega' ? cita : undefined,
           direccion: envio === 'envio' ? paq.direccion : undefined,
@@ -86,7 +76,6 @@ export function Checkout(props: {
           tel,
           notas,
           web,
-          ...extra,
         }),
       });
       const out = await res.json().catch(() => ({}));
@@ -110,8 +99,7 @@ export function Checkout(props: {
         </legend>
         <div className="choice">
           {ENVIOS.map((e) => {
-            const precio = costoEnvio(p, e.id);
-            const etiqueta = e.id === 'envio' ? (p.envioGratis ? 'Gratis' : 'según tu código postal') : precio === 0 ? 'Gratis' : mxn(precio);
+            const etiqueta = e.id === 'envio' ? (props.envioGratis ? 'Gratis' : 'según tu código postal') : 'Gratis';
             return (
               <label key={e.id} className={`choice__opt${envio === e.id ? ' is-on' : ''}`}>
                 <input type="radio" name="envio" checked={envio === e.id} onChange={() => setEnvio(e.id)} />
@@ -124,17 +112,9 @@ export function Checkout(props: {
           })}
         </div>
         {envio === 'envio' && (
-          <EnvioPaqueteria
-            producto={props.producto}
-            paquete={p.id}
-            valor={paq}
-            onChange={setPaq}
-            marcar={intentado}
-            recotizar={recotizar}
-            prepDias={PREPARACION[props.producto] ?? 1}
-          />
+          <EnvioPaqueteria lineas={props.lineas} valor={paq} onChange={setPaq} marcar={intentado} recotizar={recotizar} prepDias={props.prepDias} />
         )}
-        {envio === 'entrega' && <AgendaEntrega prepDias={PREPARACION[props.producto] ?? 1} valor={cita} onChange={setCita} marcar={intentado} />}
+        {envio === 'entrega' && <AgendaEntrega prepDias={props.prepDias} valor={cita} onChange={setCita} marcar={intentado} />}
       </fieldset>
 
       <fieldset className="shop__step">
@@ -164,8 +144,8 @@ export function Checkout(props: {
 
       <aside className="shop__total" aria-live="polite">
         <div>
-          <span>{props.resumen}</span>
-          <strong>{mxn(p.precio)}</strong>
+          <span>Productos</span>
+          <strong>{mxn(props.subtotal)}</strong>
         </div>
         <div>
           <span>Entrega</span>
@@ -173,7 +153,7 @@ export function Checkout(props: {
         </div>
         <div className="shop__sum">
           <span>Total</span>
-          <strong>{mxn(p.precio + envioMxn)}</strong>
+          <strong>{mxn(props.subtotal + envioMxn)}</strong>
         </div>
         {error && (
           <p className="shop__error" role="alert">
@@ -213,8 +193,7 @@ export function ElegirPaquete(props: { paquetes: Paquete[]; precios: Precios; va
         <span className="shop__num">1</span> ¿Cuántos quieres?
       </legend>
       <p className="shop__hint">
-        Mínimo {pr.min}. Entre más lleves, más barato: {tablaPrecios(pr)}
-        {pr.envioGratisDesde ? ` · envío gratis desde ${pr.envioGratisDesde}` : ''}.
+        Mínimo {pr.min}. Entre más lleves, más barato: {tablaPrecios(pr)}. Envío gratis en compras desde {mxn(ENVIO_GRATIS_DESDE)}.
       </p>
       <div className="packs">
         {props.paquetes.map((x) => (

@@ -4,6 +4,7 @@ import { waLink } from '@/lib/site';
 import { getServiceSupabase } from '@/lib/supabase-server';
 import { citaTexto, type Cita } from '@/lib/entregas';
 import { enlaceReagendar } from '@/lib/pedidos';
+import { VaciarCanasta } from '@/components/tienda/VaciarCanasta';
 
 export const metadata: Metadata = { title: 'Gracias por tu pedido | Paquito life 3D', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ export default async function Gracias({ searchParams }: { searchParams: Promise<
       <h1 className="section__title">
         ¡Gracias por tu <span className="hl">pedido</span>!
       </h1>
+      {folio && <VaciarCanasta />}
       {folio && (
         <p className="tienda__folio">
           Tu folio: <strong>{folio}</strong>

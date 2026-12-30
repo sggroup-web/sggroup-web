@@ -3,6 +3,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { mxn } from '@/lib/tienda';
 import { fechaEnvio, fechaLarga } from '@/lib/entregas';
+import type { LineaCanasta } from '@/lib/carrito';
 
 export type Opcion = { id: string; paqueteria: string; servicioNombre: string; dias: string; precio: number };
 export type EnvioValor = {
@@ -20,8 +21,7 @@ export const envioCompleto = (v: EnvioValor) =>
 
 /** Dirección del cliente y cotización en vivo con DHL, Estafeta y FedEx según su código postal. */
 export function EnvioPaqueteria(props: {
-  producto: string;
-  paquete: string;
+  lineas: LineaCanasta[];
   valor: EnvioValor;
   onChange: Dispatch<SetStateAction<EnvioValor>>;
   marcar: boolean;
@@ -55,7 +55,7 @@ export function EnvioPaqueteria(props: {
       fetch('/api/tienda/cotizar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cp, producto: props.producto, paquete: props.paquete }),
+        body: JSON.stringify({ cp, lineas: props.lineas }),
       }).then((r) => r.json()),
     ])
       .then(([g, c]) => {
@@ -79,7 +79,7 @@ export function EnvioPaqueteria(props: {
       vivo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d.cp, props.paquete, props.producto, props.recotizar]);
+  }, [d.cp, JSON.stringify(props.lineas), props.recotizar]);
 
   const bad = (x: boolean) => (props.marcar && x ? ' is-bad' : '');
 
@@ -158,7 +158,8 @@ export function EnvioPaqueteria(props: {
         <p className="shop__hint envio__prep">
           📦 Lo preparamos en {props.prepDias} día{props.prepDias === 1 ? '' : 's'} de trabajo y lo mandamos el{' '}
           <strong>{fechaLarga(fechaEnvio(props.prepDias))}</strong>. Los días de cada paquetería cuentan desde ese día.
-          {gratis && ' Tu paquete incluye envío gratis por la opción más económica; si lo quieres más rápido, pagas solo la diferencia.'}
+          {gratis &&
+            ' Tu compra de $1,000 o más incluye envío gratis por la opción más económica; si lo quieres más rápido, pagas solo la diferencia.'}
         </p>
       )}
       {opciones && opciones.length > 0 && (
