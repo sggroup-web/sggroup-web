@@ -8,7 +8,7 @@ const D: DatosFigura = {
   alt: 'Render 3D del Paqui-Toy Novios: pareja tomada de la mano, él con ramo de rosas y ella con chocolates, junto a un corazón «Te amo» sobre una base con la placa NOVIOS',
   render: true,
   medida: 'Unos 15 cm de alto, sobre una base de 19 × 7 cm. Son dos figuras en la misma base.',
-  archivo: 'US$12',
+  archivo: 'US$15',
 };
 
 export const metadata = metadataFigura(D);

@@ -21,7 +21,7 @@ export type LibraryModel = {
   id: string;
   title: string;
   summary: string;
-  /** 'Gratis' o el precio del archivo, por ejemplo 'US$12'. */
+  /** 'Gratis' o el precio del archivo. Regla del dueño: figura sencilla US$10; pareja o banda con escenario US$15. */
   price: string;
   /**
    * Modelo de paga: los archivos NO están en public/. Viven en el bucket privado «biblioteca-privada» de Supabase
@@ -167,9 +167,9 @@ export const LIBRARY: LibraryModel[] = [
     title: 'Paqui-Toy Novios',
     summary:
       'Pareja de la colección Paqui-Toys de Paquito life 3D: él con chamarra roja y su ramo de rosas, ella con blusa rosa y su caja de chocolates, tomados de la mano junto a un corazón «Te amo», sobre una base con la placa NOVIOS. Se imprime a color, sin pintar, y se arma con pernos impresos. Exclusivo de esta página.',
-    price: 'US$12',
+    price: 'US$15',
     venta: {
-      usd: 12,
+      usd: 15,
       archivos: [
         {
           id: '3mf',
