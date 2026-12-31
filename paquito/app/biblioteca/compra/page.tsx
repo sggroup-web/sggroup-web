@@ -74,8 +74,21 @@ export default async function CompraPage({ searchParams }: { searchParams: Promi
             ))}
           </ul>
         )}
+        {compra.folio && (
+          <p className="compra__nota">
+            Tu folio de compra es <strong>{compra.folio}</strong>: va grabado bajo la base de tus archivos 3MF. La primera descarga de cada uno tarda
+            unos segundos mientras lo preparamos.
+          </p>
+        )}
         <p className="compra__nota">
-          Es el archivo digital para imprimirlo tú (no incluye figura física). Uso personal: no compartas ni vendas el archivo ni las impresiones.
+          {compra.licencia_usd > 0 ? (
+            <>
+              Son archivos digitales para imprimir tú (no incluyen figuras físicas). Con tu <a href="/biblioteca/licencia">licencia comercial</a>{' '}
+              puedes vender las figuras impresas; no puedes compartir, revender ni subir los archivos a otras páginas.
+            </>
+          ) : (
+            'Es el archivo digital para imprimirlo tú (no incluye figura física). Uso personal: no compartas ni vendas el archivo ni las impresiones.'
+          )}
         </p>
         <a href={`/#${m.id}`}>Ver cómo imprimirlo</a>
       </section>

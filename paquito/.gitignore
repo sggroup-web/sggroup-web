@@ -8,3 +8,4 @@ media-src/
 .env*
 !.env.example
 .scratch/
+lib/figuras-revision.json

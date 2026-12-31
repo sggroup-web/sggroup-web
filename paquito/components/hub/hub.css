@@ -1095,3 +1095,9 @@
   margin-top: 1px;
   padding: 0;
 }
+
+.lib-buy__desglose {
+  margin: -4px 0 4px;
+  font-size: 0.9rem;
+  color: var(--ink-2, #555);
+}

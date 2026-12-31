@@ -6,6 +6,9 @@ import type { LibraryModel } from '@/lib/library';
 /** Caja para comprar un archivo de paga de la biblioteca: correo → Stripe → enlace de descarga. */
 export function ComprarArchivo({ model }: { model: LibraryModel }) {
   const v = model.venta!;
+  const lic = v.licenciaUsd ?? 0;
+  const total = v.usd + lic;
+  const paquete = !!model.paquete;
   const [email, setEmail] = useState('');
   const [nombre, setNombre] = useState('');
   const [web, setWeb] = useState('');
@@ -46,16 +49,23 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   return (
     <form className="lib-buy" onSubmit={pagar} noValidate>
       <div className="lib-buy__aviso" role="note">
-        <strong>⚠️ Solo es el ARCHIVO DIGITAL, no una figura física.</strong>
+        <strong>⚠️ {paquete ? 'Son ARCHIVOS DIGITALES, no figuras físicas.' : 'Solo es el ARCHIVO DIGITAL, no una figura física.'}</strong>
         <span>
-          Compras el archivo para imprimirlo tú en tu impresora 3D. <b>No te llega ningún muñeco a tu casa.</b> Por ser descarga digital, no hay
-          devoluciones.
+          {paquete ? 'Compras los archivos' : 'Compras el archivo'} para imprimir en tu impresora 3D. <b>No te llega ningún muñeco a tu casa.</b> Por
+          ser descarga digital, no hay devoluciones.
         </span>
-        <a href={`/tienda/${model.id}`}>¿Lo quieres ya impreso? Pídelo en la tienda →</a>
+        <a href={paquete ? '/tienda' : `/tienda/${model.id}`}>
+          ¿{paquete ? 'Las' : 'Lo'} quieres ya impres{paquete ? 'as' : 'o'}? Pídel{paquete ? 'as' : 'o'} en la tienda →
+        </a>
       </div>
       <p className="lib-buy__price">
-        <strong>US${v.usd}</strong> <span>pago único · descarga inmediata</span>
+        <strong>US${total}</strong> <span>pago único · descarga inmediata</span>
       </p>
+      {lic > 0 && (
+        <p className="lib-buy__desglose">
+          Archivos US${v.usd} + <a href="/biblioteca/licencia">licencia comercial</a> US${lic} (incluida siempre): puedes vender las figuras impresas.
+        </p>
+      )}
       <p className="lib-buy__lleva">Incluye:</p>
       <ul>
         {v.archivos.map((a) => (
@@ -76,8 +86,14 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
       <label className="lib-buy__check">
         <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
         <span>
-          Entiendo que compro <b>solo el archivo digital</b> (3MF y guía en PDF), que <b>no incluye ninguna figura física</b> y que no hay
-          devoluciones.
+          Entiendo que compro <b>solo {paquete ? 'archivos digitales' : 'el archivo digital'}</b> (3MF y guía en PDF), que{' '}
+          <b>no incluye{paquete ? 'n' : ''} ninguna figura física</b> y que no hay devoluciones.
+          {lic > 0 && (
+            <>
+              {' '}
+              Acepto las <a href="/biblioteca/licencia">reglas de la licencia comercial</a>.
+            </>
+          )}
         </span>
       </label>
       {error && (
@@ -86,11 +102,12 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
         </p>
       )}
       <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={enviando}>
-        {enviando ? 'Abriendo el pago…' : `Comprar archivo digital · US$${v.usd}`}
+        {enviando ? 'Abriendo el pago…' : `Comprar ${paquete ? 'paquete digital' : 'archivo digital'} · US$${total}`}
       </button>
       <p className="lib-buy__safe">
-        Pago seguro con Stripe (tarjeta de crédito o débito). Al pagar descargas en ese momento y te llega el enlace a tu correo. Solo para uso
-        personal. Sin devoluciones.
+        Pago seguro con Stripe (tarjeta de crédito o débito). Al pagar descargas en ese momento y te llega el enlace a tu correo.{' '}
+        {lic > 0 ? 'Con licencia comercial.' : 'Solo para uso personal.'} Sin devoluciones. Cada archivo lleva grabado bajo la base el folio de tu
+        compra. <a href="/biblioteca/licencia">Ver licencia</a>
       </p>
     </form>
   );

@@ -27,7 +27,15 @@ export type LibraryModel = {
    * Modelo de paga: los archivos NO están en public/. Viven en el bucket privado «biblioteca-privada» de Supabase
    * (ruta = <id>/<archivo>) y solo se descargan con el enlace que recibe quien pagó.
    */
-  venta?: { usd: number; archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string }[] };
+  venta?: {
+    /** Precio de los archivos (sin la licencia). */
+    usd: number;
+    /** Licencia comercial obligatoria que se cobra aparte en el mismo pago (solo paquetes). */
+    licenciaUsd?: number;
+    archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string }[];
+  };
+  /** Si es un paquete: los modelos (id) que incluye. */
+  paquete?: string[];
   /** Filtro de la tienda (#biblioteca). */
   category: LibraryCategory;
   /** Otras categorías donde también aparece en el filtro. */
@@ -833,6 +841,27 @@ export const LIBRARY: LibraryModel[] = [
     credit: '3DBenchy de Daniel Norée y Paulo Kiefe, liberado al dominio público (CC0 1.0). Puedes imprimirlo, compartirlo y modificarlo libremente.',
   },
 ];
+
+/**
+ * Paquetes de archivos de paga con licencia comercial (para vender las figuras impresas).
+ * Regla del dueño: 5 archivos por paquete; US$29 si son sencillos, US$39 si lleva parejas o banda con escenario;
+ * más la licencia comercial obligatoria de US$5 (unos $100 MXN), que se cobra en el mismo pago.
+ * Cada modelo del paquete debe ser de paga (tener `venta`, con sus archivos en el bucket privado).
+ */
+export const LICENCIA_USD = 5;
+type PaqueteSpec = Omit<LibraryModel, 'price' | 'venta' | 'paquete'> & { modelos: string[]; usd: number };
+const PAQUETES: PaqueteSpec[] = [];
+
+for (const p of PAQUETES) {
+  const { modelos, usd, ...resto } = p;
+  const archivos = modelos.flatMap((id) => {
+    const m = LIBRARY.find((x) => x.id === id);
+    if (!m?.venta) throw new Error(`Paquete ${p.id}: ${id} no es un modelo de paga`);
+    const corto = m.title.replace(/^Paqui-Toy /, '');
+    return m.venta.archivos.map((a) => ({ ...a, id: `${m.id}~${a.id}`, label: `${corto}: ${a.label}` }));
+  });
+  LIBRARY.push({ ...resto, price: `US$${usd + LICENCIA_USD}`, paquete: modelos, venta: { usd, licenciaUsd: LICENCIA_USD, archivos } });
+}
 
 /** Más nuevos primero. */
 export const LIBRARY_SORTED = [...LIBRARY].sort((a, b) => b.added.localeCompare(a.added));
