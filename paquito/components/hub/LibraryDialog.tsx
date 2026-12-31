@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LIBRARY, LIBRARY_CATEGORIES, LIBRARY_SORTED, formats, isNew, type LibraryModel } from '@/lib/library';
 import { SITE, SOCIALS, waLink } from '@/lib/site';
 import { Icon } from '@/components/Icon';
+import { ComprarArchivo } from './ComprarArchivo';
 import './hub.css';
 
 const STORE = 'biblioteca';
@@ -262,6 +263,8 @@ function Detail({ model }: { model: LibraryModel }) {
         <h2 className="lib__name">{model.title}</h2>
         <p className="lib__summary">{model.summary}</p>
 
+        {model.venta && <ComprarArchivo model={model} />}
+
         <div className="lib__files">
           {model.files.map((f) => (
             <a key={f.href} className="lib-file" href={f.href} download={f.download}>
@@ -276,7 +279,17 @@ function Detail({ model }: { model: LibraryModel }) {
           ))}
         </div>
 
-        {model.guide && (
+        {model.guide && model.venta && (
+          <div className="lib-guide lib-guide--paga">
+            <img src={model.guide.cover} alt="" width={816} height={1056} loading="lazy" decoding="async" />
+            <span className="lib-file__text">
+              <span className="lib-guide__tag">Incluida con tu compra</span>
+              <strong>{model.guide.title}</strong>
+              <span>{model.guide.text}</span>
+            </span>
+          </div>
+        )}
+        {model.guide && !model.venta && (
           <a className="lib-guide" href={model.guide.href} download={model.guide.download}>
             <img src={model.guide.cover} alt="" width={816} height={1056} loading="lazy" decoding="async" />
             <span className="lib-file__text">

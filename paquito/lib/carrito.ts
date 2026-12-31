@@ -59,7 +59,7 @@ export function validarLinea(l: LineaCanasta): LineaValida | { error: string } {
       items: Array.from({ length: p.piezas }, () => ({ figura: f.id, armado: l.armado })),
       configurados: false,
       prepDias: PREPARACION.paquitoy ?? 3,
-      figuras: p.piezas,
+      figuras: p.piezas * (f.cajas ?? 1),
       llaveros: 0,
       titulo: p.nombre,
       detalle: l.armado ? 'Armada' : 'Para armar (con guía)',

@@ -997,3 +997,101 @@
   border: 2px solid var(--ink);
   border-radius: var(--radius);
 }
+
+/* Compra de un archivo de paga */
+.lib-buy {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--white);
+  box-shadow: 4px 4px 0 var(--blue-ui);
+}
+.lib-buy__price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lib-buy__price strong {
+  font-family: var(--display);
+  font-size: 2rem;
+  color: var(--blue-ui);
+}
+.lib-buy__price span,
+.lib-buy__safe {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.lib-buy__lleva {
+  margin: 0;
+  font-weight: 700;
+}
+.lib-buy ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.lib-buy label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.lib-buy input {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+}
+.lib-buy .lib-buy__trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+}
+.lib-buy__err {
+  margin: 0;
+  color: #8e1f12;
+  font-weight: 700;
+}
+.lib-buy__safe {
+  margin: 0;
+}
+.lib-guide--paga {
+  cursor: default;
+}
+
+.lib-buy__aviso {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff4d6;
+  border: 2px solid #e0a100;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.lib-buy__aviso strong {
+  font-size: 1.05rem;
+}
+.lib-buy__aviso a {
+  color: var(--blue-ui);
+  font-weight: 700;
+}
+.lib-buy .lib-buy__check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.lib-buy .lib-buy__check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 1px;
+  padding: 0;
+}

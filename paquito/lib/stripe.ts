@@ -61,7 +61,7 @@ function encode(params: Params, prefix = '', out = new URLSearchParams()) {
   return out;
 }
 
-async function stripe<T = unknown>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Params): Promise<T> {
+export async function stripe<T = unknown>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Params): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
     headers: {

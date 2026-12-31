@@ -1,6 +1,7 @@
 import { json } from '@/lib/supabase-server';
 import { syncSubscription } from '@/lib/billing';
 import { confirmarPago } from '@/lib/pedidos';
+import { confirmarCompra } from '@/lib/compras';
 import { getSubscription, isStripeConfigured, mapStatus, nextPayment, verifyStripeSignature, webhookSecret } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +29,17 @@ export async function POST(request: Request) {
       return json(await confirmarPago(String(obj.id)));
     } catch (e) {
       console.error('webhook pedido', e);
+      return json({ error: 'retry' }, 500);
+    }
+  }
+
+  // Compra de un archivo de la biblioteca: se marca pagada y se le manda el enlace de descarga.
+  if (event.type === 'checkout.session.completed' && (obj.metadata as { compra?: string } | undefined)?.compra) {
+    try {
+      await confirmarCompra(String(obj.id));
+      return json({ ok: true });
+    } catch (e) {
+      console.error('webhook compra', e);
       return json({ error: 'retry' }, 500);
     }
   }

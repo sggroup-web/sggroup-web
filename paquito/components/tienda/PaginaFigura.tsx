@@ -15,6 +15,10 @@ export type DatosFigura = {
   alt: string;
   /** true mientras la imagen sea un render y no una foto real. */
   render: boolean;
+  /** Medidas si no es la figura sencilla de siempre (15 cm, base 11 × 5). */
+  medida?: string;
+  /** Precio del archivo en la biblioteca si es de paga (ej. 'US$12'); si no, es gratis. */
+  archivo?: string;
 };
 
 export function metadataFigura(d: DatosFigura): Metadata {
@@ -35,7 +39,7 @@ export function metadataFigura(d: DatosFigura): Metadata {
 export function PaginaFigura({ d }: { d: DatosFigura }) {
   const f = figura(d.id)!;
   const preguntas = [
-    ['¿Cuánto mide?', 'Unos 15 cm de alto, sobre una base de 11 × 5 cm.'],
+    ['¿Cuánto mide?', d.medida ?? 'Unos 15 cm de alto, sobre una base de 11 × 5 cm.'],
     [
       '¿Cuál es la diferencia entre armada y para armar?',
       `Cuestan lo mismo. Armada te llega lista. Para armar te llegan las ${d.piezas} piezas impresas a color (sin pintar) y la armas con la guía paso a paso; necesitas pegamento instantáneo.`,
@@ -95,7 +99,16 @@ export function PaginaFigura({ d }: { d: DatosFigura }) {
           ))}
         </div>
         <p className="shop__hint">
-          ¿Tienes impresora 3D? El archivo es <a href={`/#${f.slug}`}>gratis en nuestra biblioteca</a>.
+          ¿Tienes impresora 3D?{' '}
+          {d.archivo ? (
+            <>
+              Compra el archivo en <a href={`/#${f.slug}`}>nuestra biblioteca</a> ({d.archivo}).
+            </>
+          ) : (
+            <>
+              El archivo es <a href={`/#${f.slug}`}>gratis en nuestra biblioteca</a>.
+            </>
+          )}
         </p>
       </section>
     </main>

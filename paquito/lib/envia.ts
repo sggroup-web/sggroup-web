@@ -1,4 +1,5 @@
 import { getServiceSupabase } from './supabase-server';
+import { figura } from './tienda';
 
 // Envia.com: cotizar envíos y comprar guías. SOLO SERVIDOR.
 // La clave va en Vercel (ENVIA_API_KEY). La dirección de donde mandas se guarda en app_settings (privada), nunca en el código.
@@ -303,7 +304,7 @@ export function aplicarEnvioGratis(ops: OpcionEnvio[]): OpcionEnvio[] {
 }
 
 /** Cuántas figuras lleva un pedido (para elegir la caja). */
-const figurasDe = (p: { items?: { figura?: string }[] }) => (p.items ?? []).filter((i) => i.figura).length;
+const figurasDe = (p: { items?: { figura?: string }[] }) => (p.items ?? []).reduce((n, i) => n + (i.figura ? (figura(i.figura)?.cajas ?? 1) : 0), 0);
 
 /** Compra la guía en Envia. CUESTA DINERO (se descuenta del saldo de Envia). */
 export async function comprarGuia(p: {

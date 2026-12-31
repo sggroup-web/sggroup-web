@@ -60,4 +60,13 @@ export const PRODUCTOS: Producto[] = [
     alt: 'Render 3D del Paqui-Toy Fotógrafo con su cámara y una lámpara de estudio',
     etiqueta: 'Nuevo · Render 3D',
   },
+  {
+    slug: 'paquitoy-novios',
+    nombre: 'Paqui-Toy Novios',
+    resumen: 'Él y ella tomados de la mano, con su ramo, sus chocolates y un corazón «Te amo». Unos 15 cm, impresos a color. Ideal para regalar.',
+    precio: `$${FIGURAS.find((f) => f.id === 'novios')!.precio} · armada o para armar`,
+    foto: 'paquitoy-novios',
+    alt: 'Render 3D del Paqui-Toy Novios: pareja tomada de la mano con ramo de rosas, chocolates y corazón «Te amo»',
+    etiqueta: 'Nuevo · Para regalar',
+  },
 ];

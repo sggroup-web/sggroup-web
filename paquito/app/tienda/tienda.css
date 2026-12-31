@@ -1035,3 +1035,23 @@
     padding: 0;
   }
 }
+
+/* Página de descarga de un archivo comprado */
+.compra .compra__img {
+  width: 220px;
+  border-radius: var(--radius);
+}
+.compra__files {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 12px;
+  width: min(560px, 100%);
+  text-align: left;
+}
+.compra__nota {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0;
+}

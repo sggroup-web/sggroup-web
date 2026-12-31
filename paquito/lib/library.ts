@@ -21,7 +21,13 @@ export type LibraryModel = {
   id: string;
   title: string;
   summary: string;
-  price: 'Gratis';
+  /** 'Gratis' o el precio del archivo, por ejemplo 'US$12'. */
+  price: string;
+  /**
+   * Modelo de paga: los archivos NO están en public/. Viven en el bucket privado «biblioteca-privada» de Supabase
+   * (ruta = <id>/<archivo>) y solo se descargan con el enlace que recibe quien pagó.
+   */
+  venta?: { usd: number; archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string }[] };
   /** Filtro de la tienda (#biblioteca). */
   category: LibraryCategory;
   /** Otras categorías donde también aparece en el filtro. */
@@ -156,6 +162,83 @@ const ORGANIZADOR_MATERIAL =
   'PLA es lo ideal: barato, fácil y con mucha variedad de colores (mate, seda, brillos). PETG solo si va a estar cerca de una ventana con sol directo.';
 
 export const LIBRARY: LibraryModel[] = [
+  {
+    id: 'paquitoy-novios',
+    title: 'Paqui-Toy Novios',
+    summary:
+      'Pareja de la colección Paqui-Toys de Paquito life 3D: él con chamarra roja y su ramo de rosas, ella con blusa rosa y su caja de chocolates, tomados de la mano junto a un corazón «Te amo», sobre una base con la placa NOVIOS. Se imprime a color, sin pintar, y se arma con pernos impresos. Exclusivo de esta página.',
+    price: 'US$12',
+    venta: {
+      usd: 12,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'paquitoy-novios/paquitoy-novios-paquitolife3d.3mf',
+          download: 'paquitoy-novios-paquitolife3d.3mf',
+          size: '15 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 46 piezas en 14 placas y sus 16 colores (Bambu Lab X2D, boquilla 0.4, capa 0.16 mm, soportes de árbol activados).',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'paquitoy-novios/guia-armado-paquitoy-novios.pdf',
+          download: 'guia-armado-paquitoy-novios.pdf',
+          size: '3.4 MB',
+          hint: '24 pasos en 3 partes con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+        },
+      ],
+    },
+    category: 'Paqui-Toys',
+    added: '2026-12-31',
+    keywords:
+      'figura muñeco chibi novios pareja amor san valentin 14 febrero aniversario regalo te amo ramo rosas chocolates coleccion paquitoys paqui toys',
+    tagline: 'Archivo digital para imprimir tú (no es figura física). 46 piezas.',
+    image: '/biblioteca/paquitoy-novios/paquitoy-novios.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-novios/paquitoy-novios-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-novios/placas.webp',
+        width: 1688,
+        height: 1210,
+        alt: 'Las 14 placas del archivo: base y pernos, pelo, pantalón, zapatos, mangas, brazos, piernas, suelas, cabezas, manos, falda, torsos, corazón, chocolates, placa, ramo y ojos',
+      },
+    ],
+    specs: ['2 figuras · 46 piezas · 14 placas', 'Unos 15 cm de alto', 'Base de 19 × 7 cm', 'PLA · 16 colores', 'Soportes de árbol ya activados'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '3.4 MB',
+      cover: '/biblioteca/paquitoy-novios/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '24 pasos en 3 partes con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer. Viene listo para boquilla 0.4 y capa de 0.16 mm, con sus 16 colores y soportes de árbol activados.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Primero él, luego ella y al final la base. Pega con una gota de cianoacrilato donde lo indica la guía.',
+      },
+    ],
+    stepsNote:
+      'Izquierda y derecha en la guía son las del muñeco, no las tuyas. Archivo solo para uso personal: no lo compartas ni vendas las impresiones.',
+    credit: PL3D_CREDIT,
+  },
   {
     id: 'paquitoy-fotografo',
     title: 'Paqui-Toy Fotógrafo',

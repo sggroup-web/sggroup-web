@@ -251,8 +251,11 @@ export const unidades = (producto: string, n: number) =>
   producto.includes('+') ? 'piezas' : producto.startsWith('Paqui-Toy') ? (n === 1 ? 'figura' : 'figuras') : 'llaveros';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
-/** slug = página en /tienda/<slug>; guia = PDF de armado (se manda a quien la pide para armar). */
-export type Figura = { id: string; nombre: string; precio: number; slug: string; guia: string };
+/**
+ * slug = página en /tienda/<slug>; guia = PDF de armado (se manda a quien la pide para armar).
+ * cajas = a cuántas figuras sencillas equivale para la caja y el peso del envío (pareja = 2).
+ */
+export type Figura = { id: string; nombre: string; precio: number; slug: string; guia: string; cajas?: number };
 export const FIGURAS: Figura[] = [
   {
     id: 'gamer',
@@ -274,6 +277,15 @@ export const FIGURAS: Figura[] = [
     precio: 600,
     slug: 'paquitoy-fotografo',
     guia: '/biblioteca/paquitoy-fotografo/guia-armado-paquitoy-fotografo.pdf',
+  },
+  {
+    id: 'novios',
+    nombre: 'Paqui-Toy Novios',
+    precio: 899,
+    slug: 'paquitoy-novios',
+    // La guía sola no sirve sin el 3MF (que sí es de paga): se deja pública para quien compra la figura para armar.
+    guia: '/biblioteca/paquitoy-novios/guia-armado-paquitoy-novios.pdf',
+    cajas: 2,
   },
 ];
 export const MAX_FIGURAS = 10;
