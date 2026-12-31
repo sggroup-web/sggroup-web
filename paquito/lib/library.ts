@@ -192,7 +192,7 @@ export const LIBRARY: LibraryModel[] = [
     guide: {
       href: '/biblioteca/paquitoy-gamer/guia-armado-paquitoy-gamer.pdf',
       download: 'guia-armado-paquitoy-gamer.pdf',
-      size: '2.4 MB',
+      size: '2.5 MB',
       cover: '/biblioteca/paquitoy-gamer/guia-portada.webp',
       title: 'Guía de armado (PDF)',
       text: '17 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
