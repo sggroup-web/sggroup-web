@@ -1,7 +1,7 @@
 import { getServiceSupabase } from './supabase-server';
 import { getCheckoutSession } from './stripe';
 import { emailLayout, escHtml, isEmailConfigured, sendEmail } from './email';
-import { ENVIOS, mxn, nombreItem, prepDe, unidades, type ItemPedido } from './tienda';
+import { ENVIOS, figura, mxn, nombreItem, prepDe, unidades, type ItemPedido } from './tienda';
 import { SITE, waLink } from './site';
 import { SEPARACION_MS, chocaCon, citaISO, citaTexto, fechaEnvio, fechaLarga, type Cita } from './entregas';
 import { calendarioICS } from './calendario';
@@ -115,7 +115,13 @@ function queLlevas(p: Pedido) {
   return [
     it.some((x) => x.figura && x.armado) ? 'Tu Paqui-Toy lo imprimimos y te lo entregamos ya armado.' : '',
     it.some((x) => x.figura && !x.armado)
-      ? `Tu Paqui-Toy para armar: te mandamos las piezas impresas. Guía de armado: <a href="${SITE.url}/biblioteca/paquitoy-gamer/guia-armado-paquitoy-gamer.pdf">descárgala aquí</a>.`
+      ? `Tu Paqui-Toy para armar: te mandamos las piezas impresas. Guía de armado: ${[
+          ...new Set(it.filter((x) => x.figura && !x.armado).map((x) => x.figura!)),
+        ]
+          .map((id) => figura(id))
+          .filter((f) => f !== undefined)
+          .map((f) => `<a href="${SITE.url}${f.guia}">${f.nombre}</a>`)
+          .join(', ')}.`
       : '',
     it.some((x) => x.base) ? 'Tus llaveros Spotify los preparamos con tus canciones y colores.' : '',
     it.some((x) => x.diseno)

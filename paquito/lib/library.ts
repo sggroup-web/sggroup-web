@@ -157,6 +157,68 @@ const ORGANIZADOR_MATERIAL =
 
 export const LIBRARY: LibraryModel[] = [
   {
+    id: 'paquitoy-millonario',
+    title: 'Paqui-Toy Millonario',
+    summary:
+      'Segunda figura de la colección Paqui-Toys de Paquito life 3D: un millonario de traje blanco, lentes dorados, abanico de billetes, lingotes de oro y su costal de dinero, sobre una base con la placa MILLONARIO. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+    price: 'Gratis',
+    category: 'Paqui-Toys',
+    added: '2026-12-31',
+    keywords: 'figura muñeco chibi millonario rico dinero billetes oro lingotes traje lentes coleccion paquitoys paqui toys regalo',
+    tagline: 'Figura de colección para armar: 27 piezas a color.',
+    image: '/biblioteca/paquitoy-millonario/paquitoy-millonario.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-millonario/paquitoy-millonario-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-millonario/placas.webp',
+        width: 1688,
+        height: 850,
+        alt: 'Las 10 placas del archivo: base y pernos, pantalón y mangas, zapatos, suelas y lingotes, manos, pelo, cabeza, torso y letrero, ojos y lentes, billetes y costal',
+      },
+    ],
+    specs: ['27 piezas · 10 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 11 colores', 'Soportes de árbol ya activados'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/paquitoy-millonario/paquitoy-millonario-paquitolife3d.3mf',
+        download: 'paquitoy-millonario-paquitolife3d.3mf',
+        size: '7.8 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 27 piezas acomodadas en 10 placas y sus colores (perfil Bambu Lab X2D, boquilla 0.4, capa 0.16 mm, soportes de árbol activados).',
+      },
+    ],
+    guide: {
+      href: '/biblioteca/paquitoy-millonario/guia-armado-paquitoy-millonario.pdf',
+      download: 'guia-armado-paquitoy-millonario.pdf',
+      size: '1.9 MB',
+      cover: '/biblioteca/paquitoy-millonario/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '13 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 10 placas: cada una ya tiene sus piezas y su color.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Viene listo para boquilla 0.4 y capa de 0.16 mm, con soportes de árbol ya activados donde hacen falta.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue la guía de armado en PDF y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote: 'Izquierda y derecha en la guía son las del muñeco, no las tuyas.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'paquitoy-gamer',
     title: 'Paqui-Toy Gamer',
     summary:

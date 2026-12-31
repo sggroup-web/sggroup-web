@@ -251,8 +251,24 @@ export const unidades = (producto: string, n: number) =>
   producto.includes('+') ? 'piezas' : producto.startsWith('Paqui-Toy') ? (n === 1 ? 'figura' : 'figuras') : 'llaveros';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
-export type Figura = { id: string; nombre: string; precio: number };
-export const FIGURAS: Figura[] = [{ id: 'gamer', nombre: 'Paqui-Toy Gamer', precio: 600 }];
+/** slug = página en /tienda/<slug>; guia = PDF de armado (se manda a quien la pide para armar). */
+export type Figura = { id: string; nombre: string; precio: number; slug: string; guia: string };
+export const FIGURAS: Figura[] = [
+  {
+    id: 'gamer',
+    nombre: 'Paqui-Toy Gamer',
+    precio: 600,
+    slug: 'paquitoy-gamer',
+    guia: '/biblioteca/paquitoy-gamer/guia-armado-paquitoy-gamer.pdf',
+  },
+  {
+    id: 'millonario',
+    nombre: 'Paqui-Toy Millonario',
+    precio: 600,
+    slug: 'paquitoy-millonario',
+    guia: '/biblioteca/paquitoy-millonario/guia-armado-paquitoy-millonario.pdf',
+  },
+];
 export const MAX_FIGURAS = 10;
 export const figura = (id: string) => FIGURAS.find((f) => f.id === id);
 
