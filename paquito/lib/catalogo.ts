@@ -51,4 +51,13 @@ export const PRODUCTOS: Producto[] = [
     alt: 'Render 3D del Paqui-Toy Millonario de traje blanco con billetes, lingotes y costal de dinero',
     etiqueta: 'Nuevo · Render 3D',
   },
+  {
+    slug: 'paquitoy-fotografo',
+    nombre: 'Paqui-Toy Fotógrafo',
+    resumen: 'Figura de colección de unos 15 cm, impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',
+    precio: `$${FIGURAS.find((f) => f.id === 'fotografo')!.precio} · armada o para armar`,
+    foto: 'paquitoy-fotografo',
+    alt: 'Render 3D del Paqui-Toy Fotógrafo con su cámara y una lámpara de estudio',
+    etiqueta: 'Nuevo · Render 3D',
+  },
 ];

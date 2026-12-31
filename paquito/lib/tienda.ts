@@ -268,6 +268,13 @@ export const FIGURAS: Figura[] = [
     slug: 'paquitoy-millonario',
     guia: '/biblioteca/paquitoy-millonario/guia-armado-paquitoy-millonario.pdf',
   },
+  {
+    id: 'fotografo',
+    nombre: 'Paqui-Toy Fotógrafo',
+    precio: 600,
+    slug: 'paquitoy-fotografo',
+    guia: '/biblioteca/paquitoy-fotografo/guia-armado-paquitoy-fotografo.pdf',
+  },
 ];
 export const MAX_FIGURAS = 10;
 export const figura = (id: string) => FIGURAS.find((f) => f.id === id);

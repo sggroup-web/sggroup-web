@@ -157,6 +157,68 @@ const ORGANIZADOR_MATERIAL =
 
 export const LIBRARY: LibraryModel[] = [
   {
+    id: 'paquitoy-fotografo',
+    title: 'Paqui-Toy Fotógrafo',
+    summary:
+      'Tercera figura de la colección Paqui-Toys de Paquito life 3D: un fotógrafo de chamarra azul con su cámara en las manos y una lámpara de estudio en su tripié, sobre una base con la placa FOTÓGRAFO. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+    price: 'Gratis',
+    category: 'Paqui-Toys',
+    added: '2026-12-31',
+    keywords: 'figura muñeco chibi fotografo fotografia camara foto estudio lampara tripie coleccion paquitoys paqui toys regalo',
+    tagline: 'Figura de colección para armar: 28 piezas a color.',
+    image: '/biblioteca/paquitoy-fotografo/paquitoy-fotografo.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-fotografo/paquitoy-fotografo-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-fotografo/placas.webp',
+        width: 1688,
+        height: 840,
+        alt: 'Las 10 placas del archivo: base, pernos y tripié de luz, pelo, pantalón, zapatos, mangas, suelas, cabeza y manos, torso, luz, placa y ojos, cámara',
+      },
+    ],
+    specs: ['28 piezas · 10 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 11 colores', 'Soportes de árbol ya activados'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/paquitoy-fotografo/paquitoy-fotografo-paquitolife3d.3mf',
+        download: 'paquitoy-fotografo-paquitolife3d.3mf',
+        size: '7.4 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas acomodadas en 10 placas y sus colores (perfil Bambu Lab X2D, boquilla 0.4, capa 0.16 mm, soportes de árbol activados).',
+      },
+    ],
+    guide: {
+      href: '/biblioteca/paquitoy-fotografo/guia-armado-paquitoy-fotografo.pdf',
+      download: 'guia-armado-paquitoy-fotografo.pdf',
+      size: '1.8 MB',
+      cover: '/biblioteca/paquitoy-fotografo/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '14 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 10 placas: cada una ya tiene sus piezas y su color.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Viene listo para boquilla 0.4 y capa de 0.16 mm, con soportes de árbol ya activados donde hacen falta.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue la guía de armado en PDF y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote: 'Izquierda y derecha en la guía son las del muñeco, no las tuyas.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'paquitoy-millonario',
     title: 'Paqui-Toy Millonario',
     summary:
