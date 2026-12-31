@@ -216,6 +216,7 @@ export const LIBRARY: LibraryModel[] = [
       },
     ],
     stepsNote: 'Izquierda y derecha en la guía son las del muñeco, no las tuyas.',
+    makerworld: 'https://makerworld.com/es/models/3981273-paqui-toy-gamer-unpainted-multicolor-figure#profileId-4646964',
     credit: PL3D_CREDIT,
   },
   {
