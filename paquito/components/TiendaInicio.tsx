@@ -13,7 +13,7 @@ export function TiendaInicio() {
         <p className="section__lead">Elige tu producto, personalízalo y paga con tarjeta. Lo imprimimos nosotros y te lo entregamos o enviamos.</p>
       </div>
       <Ventajas />
-      <Catalogo titulo="h3" />
+      <Catalogo titulo="h3" deslizar />
       <p className="tienda-inicio__more">
         <a className="btn btn--ghost" href="/tienda">
           Entrar a la tienda <Icon name="arrow" size={20} />

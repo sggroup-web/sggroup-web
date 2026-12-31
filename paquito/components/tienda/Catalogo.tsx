@@ -1,6 +1,7 @@
 import { Icon } from '@/components/Icon';
 import { PRODUCTOS } from '@/lib/catalogo';
 import { waLink } from '@/lib/site';
+import { Deslizable } from './Deslizable';
 import './catalogo.css';
 
 /** Ventajas reales de comprar en la tienda (todo esto ya funciona). */
@@ -23,10 +24,10 @@ export function Ventajas() {
   );
 }
 
-/** Tarjetas de los productos de la tienda + tarjeta para cotizar algo a la medida. */
-export function Catalogo({ titulo: Tag = 'span' }: { titulo?: 'span' | 'h3' }) {
-  return (
-    <ul className="catalogo">
+/** Tarjetas de los productos de la tienda + tarjeta para cotizar algo a la medida. deslizar = carrusel (página principal). */
+export function Catalogo({ titulo: Tag = 'span', deslizar = false }: { titulo?: 'span' | 'h3'; deslizar?: boolean }) {
+  const tarjetas = (
+    <>
       {PRODUCTOS.map((p) => (
         <li key={p.slug}>
           <a className="producto" href={`/tienda/${p.slug}`}>
@@ -70,6 +71,7 @@ export function Catalogo({ titulo: Tag = 'span' }: { titulo?: 'span' | 'h3' }) {
           </span>
         </a>
       </li>
-    </ul>
+    </>
   );
+  return deslizar ? <Deslizable n={PRODUCTOS.length + 1}>{tarjetas}</Deslizable> : <ul className="catalogo">{tarjetas}</ul>;
 }

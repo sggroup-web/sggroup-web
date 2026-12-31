@@ -168,3 +168,56 @@
   display: grid;
   place-items: center;
 }
+
+/* Tienda en la página principal: se desliza como Trabajos */
+.catalogo.catalogo--deslizar {
+  display: flex;
+  gap: 20px;
+  margin: 28px -4px 0;
+  padding: 4px 4px 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.catalogo--deslizar::-webkit-scrollbar {
+  display: none;
+}
+.catalogo--deslizar > li {
+  flex: none;
+  width: min(64vw, 290px);
+  scroll-snap-align: start;
+}
+.catalogo--deslizar .producto__img img {
+  aspect-ratio: 4 / 5;
+}
+@media (max-width: 640px) {
+  .catalogo.catalogo--deslizar {
+    gap: 14px;
+    margin-right: -24px;
+    padding-right: 24px;
+    scroll-padding-left: 4px;
+  }
+  .catalogo--deslizar .producto__body {
+    padding: 12px 14px 16px;
+  }
+  .catalogo--deslizar .producto__name {
+    font-size: 1.15rem;
+  }
+  .catalogo--deslizar .producto__text {
+    font-size: 0.88rem;
+  }
+}
+.deslizable .carousel__btn {
+  top: calc(28px + 30%);
+}
+.deslizable__dots span {
+  background: var(--line);
+}
+.deslizable__dots .is-on {
+  background: var(--blue-ui);
+}
+
+#tienda.tienda-inicio {
+  overflow-x: clip;
+}
