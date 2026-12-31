@@ -179,14 +179,14 @@ export const LIBRARY: LibraryModel[] = [
         alt: 'Las 10 placas del archivo: base y pernos, cabeza, pelo, pantalón y audífonos, torso, suelas, gato, control, billetes y ojos, celular',
       },
     ],
-    specs: ['42 piezas · 10 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 15 colores', 'Sin soportes'],
+    specs: ['42 piezas · 10 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 15 colores', 'Soportes solo en la diadema'],
     files: [
       {
         label: 'Descargar 3MF',
         href: '/biblioteca/paquitoy-gamer/paquitoy-gamer-paquitolife3d.3mf',
         download: 'paquitoy-gamer-paquitolife3d.3mf',
         size: '14.5 MB',
-        hint: 'Proyecto de Bambu Studio / Orca con las 42 piezas acomodadas en 10 placas y sus colores (perfil Bambu Lab X2D, boquilla 0.2, capa 0.16 mm).',
+        hint: 'Proyecto de Bambu Studio / Orca con las 42 piezas acomodadas en 10 placas y sus colores (perfil Bambu Lab X2D, boquilla 0.4, capa 0.16 mm; soportes de árbol solo en la diadema).',
       },
     ],
     guide: {
@@ -204,7 +204,7 @@ export const LIBRARY: LibraryModel[] = [
       },
       {
         title: 'Imprime placa por placa',
-        text: 'Viene con boquilla 0.2 para que salgan los detalles finos (pelo, ojos, pernos). Con boquilla 0.4 también sale, con menos detalle.',
+        text: 'Viene listo para boquilla 0.4 y capa de 0.16 mm. Solo la diadema lleva soportes de árbol (ya vienen activados); las demás piezas salen sin soportes.',
       },
       {
         title: 'Limpia y prueba en seco',
