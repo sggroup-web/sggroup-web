@@ -945,20 +945,85 @@
   justify-items: start;
   margin-top: 20px;
 }
-.canasta__ok {
+.shop__ir {
+  color: #9cc3ff;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+/* Ventanita de "Agregado a tu canasta" */
+.agregado {
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 26px 22px 22px;
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 var(--ex) 0 var(--blue-deep);
+}
+.agregado[open] {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
-.canasta__ok p {
-  margin: 0;
+.agregado::backdrop {
+  background: rgb(15 17 21 / 0.55);
 }
-.canasta__otra {
+.agregado__x {
+  position: absolute;
+  top: 8px;
+  right: 10px;
   border: 0;
   background: none;
-  color: var(--blue-ui);
-  font-weight: 700;
+  font-size: 1.8rem;
+  line-height: 1;
   cursor: pointer;
-  padding: 6px;
+  color: var(--muted);
+}
+.agregado__t {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.4rem;
+}
+.agregado__t span {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-size: 1rem;
+  margin-right: 6px;
+  vertical-align: 3px;
+}
+.agregado__prod {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+}
+.agregado__prod strong {
+  color: var(--blue-ui);
+}
+.agregado__info {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .agregado {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+    border-bottom: 0;
+    box-shadow: none;
+  }
 }
 @media (max-width: 480px) {
   .canasta__item {
