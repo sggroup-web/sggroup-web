@@ -1095,3 +1095,39 @@
 .datos__campo input[aria-invalid='true'] {
   border-color: #c0392b;
 }
+
+/* Elegir color (Bombones Clicker) */
+.colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.color {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 2px solid #1c1c1c;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.color input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.color.is-on {
+  box-shadow: 0 0 0 3px #1769e0;
+}
+.color:focus-within {
+  outline: 3px solid #1769e0;
+  outline-offset: 2px;
+}
+.color__dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0003;
+}

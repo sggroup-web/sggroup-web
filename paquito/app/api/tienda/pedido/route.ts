@@ -35,7 +35,11 @@ export async function POST(request: Request) {
   const PRODUCTO = [...new Set(lineas.map((l) => l.producto))].join(' + ');
   const PAQUETE = lineas
     .map((l) =>
-      l.items[0]?.nombres ? `${l.titulo} (${l.detalle})` : l.figuras ? `${l.titulo} (${l.items[0]?.armado ? 'armada' : 'para armar'})` : l.titulo,
+      l.items[0]?.nombres || l.items[0]?.colores
+        ? `${l.titulo} (${l.detalle})`
+        : l.figuras
+          ? `${l.titulo} (${l.items[0]?.armado ? 'armada' : 'para armar'})`
+          : l.titulo,
     )
     .join(' + ');
 

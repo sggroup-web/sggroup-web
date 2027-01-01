@@ -32,6 +32,8 @@ export type LineaCanasta = {
   /** Producto personalizado: nombres impresos y enlace opcional para el sello NFC. */
   nombres?: string;
   enlace?: string;
+  /** Colores elegidos: id de la opción → id del color. */
+  colores?: Record<string, string>;
 };
 
 export type LineaValida = {
@@ -78,6 +80,26 @@ export function validarLinea(l: LineaCanasta): LineaValida | { error: string } {
         llaveros: 0,
         titulo: p.nombre,
         detalle: `Nombres: ${nombres}${enlace ? ' · sello NFC con tu enlace' : ''}`,
+      };
+    }
+    if (f.opciones?.length) {
+      const elegidos: string[] = [];
+      for (const op of f.opciones) {
+        const v = op.valores.find((x) => x.id === l.colores?.[op.id]);
+        if (!v) return { error: `${f.nombre}: elige el ${op.titulo.toLowerCase()}.` };
+        elegidos.push(`${op.titulo.replace(/^Color de (la |los |las |el )?/, '')}: ${v.nombre.toLowerCase()}`);
+      }
+      const colores = elegidos.join(' · ');
+      return {
+        producto: f.nombre,
+        paquete: p,
+        items: Array.from({ length: p.piezas }, () => ({ figura: f.id, armado: true, colores })),
+        configurados: false,
+        prepDias: PREPARACION.paquitoy ?? 3,
+        figuras: p.piezas * (f.cajas ?? 1),
+        llaveros: 0,
+        titulo: p.nombre,
+        detalle: `Armado · ${colores}`,
       };
     }
     if (typeof l.armado !== 'boolean') return { error: `${f.nombre}: elige si la quieres armada o para armar.` };

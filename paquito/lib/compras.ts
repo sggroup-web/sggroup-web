@@ -5,13 +5,11 @@ import { getServiceSupabase } from './supabase-server';
 import { getCheckoutSession, stripe } from './stripe';
 import { escHtml, isEmailConfigured, sendEmail } from './email';
 import { notificar } from './push';
-import { LETRAS_FOLIO, grabarMarca } from './marca-3mf';
 
 // Venta de archivos de la biblioteca (modelos y paquetes de paga). SOLO SERVIDOR.
 // Los archivos están en el bucket privado «biblioteca-privada» de Supabase; nunca en public/.
 // Quien paga recibe un enlace con token: /biblioteca/compra?c=<id>&k=<token>.
-// Cada compra tiene un folio (ej. C-7K2X9) que se graba bajo la base de sus 3MF: la copia grabada
-// se genera la primera vez que se baja y se guarda en ventas/<id compra>/ dentro del mismo bucket.
+// Cada compra tiene un folio (ej. C-7K2X9) para identificarla (correo, Stripe, avisos). Los archivos se entregan tal cual.
 
 export const BUCKET = 'biblioteca-privada';
 /** Cuántas veces se puede bajar cada compra (por si se comparte el enlace). */
@@ -33,8 +31,8 @@ export type Compra = {
 
 export const modeloDePaga = (id: string) => LIBRARY.find((m) => m.id === id && m.venta);
 export const enlaceCompra = (c: Pick<Compra, 'id' | 'token'>) => `${SITE.url}/biblioteca/compra?c=${c.id}&k=${c.token}`;
-/** Texto que se graba bajo la base. */
-export const textoMarca = (folio: string) => `PL3D ${folio}`;
+/** Letras del folio (sin las que se confunden: O/0, I/1, B/8, Q). */
+const LETRAS_FOLIO = 'ACDEFHJKLMNPRTUVWXY2345679';
 
 const nuevoFolio = () => 'C-' + Array.from({ length: 5 }, () => LETRAS_FOLIO[randomInt(LETRAS_FOLIO.length)]).join('');
 
@@ -158,7 +156,6 @@ export async function compraPorEnlace(id: string, token: string): Promise<Compra
 
 /**
  * Enlace firmado (10 min) para bajar un archivo de la compra. Cuenta la descarga.
- * Los 3MF se entregan con el folio grabado bajo la base (copia propia de esta compra).
  */
 export async function enlaceDescarga(c: Compra, archivo: string): Promise<{ url: string } | { error: string }> {
   const db = getServiceSupabase();
@@ -167,30 +164,7 @@ export async function enlaceDescarga(c: Compra, archivo: string): Promise<{ url:
   if (c.descargas >= MAX_DESCARGAS) return { error: 'Este enlace ya se usó muchas veces. Escríbenos por WhatsApp y te ayudamos.' };
   const store = db.storage.from(BUCKET);
 
-  let ruta = a.ruta;
-  if (a.download.endsWith('.3mf') && c.folio) {
-    ruta = `ventas/${c.id}/${a.download}`;
-    const ya = await store.list(`ventas/${c.id}`, { search: a.download });
-    if (!ya.data?.some((f) => f.name === a.download)) {
-      try {
-        const orig = await store.download(a.ruta);
-        if (orig.error || !orig.data) throw orig.error ?? new Error('original');
-        const grabado = await grabarMarca(new Uint8Array(await orig.data.arrayBuffer()), textoMarca(c.folio), a.marca);
-        const up = await store.upload(ruta, grabado, { contentType: 'model/3mf', upsert: true });
-        if (up.error) throw up.error;
-      } catch (e) {
-        console.error('marca 3mf', c.id, a.ruta, e);
-        await notificar({
-          title: '⚠️ Falló una descarga',
-          body: `No se pudo preparar ${a.download} (folio ${c.folio}). Revisa.`,
-          tag: `marca-${c.id}`,
-        }).catch(() => {});
-        return { error: 'Estamos preparando tu archivo. Intenta de nuevo en un minuto o escríbenos por WhatsApp.' };
-      }
-    }
-  }
-
-  const { data, error } = await store.createSignedUrl(ruta, 600, { download: a.download });
+  const { data, error } = await store.createSignedUrl(a.ruta, 600, { download: a.download });
   if (error || !data) return { error: 'No pudimos preparar la descarga. Intenta de nuevo.' };
   await db
     .from('compras_digitales')
@@ -216,7 +190,7 @@ async function correoCompra(c: Compra) {
 <p>Aquí descargas tus archivos de <strong>${escHtml(m.title)}</strong>:</p>
 <ul>${lista}</ul>
 <p><a href="${link}" style="display:inline-block;background:#1769e0;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:700">Descargar mis archivos</a></p>
-<p>Guarda este correo: el enlace es tuyo y sirve para volver a bajarlos. Tu folio de compra es <strong>${escHtml(c.folio ?? '')}</strong> y va grabado bajo la base de tus archivos.</p>
+<p>Guarda este correo: el enlace es tuyo y sirve para volver a bajarlos. Tu folio de compra es <strong>${escHtml(c.folio ?? '')}</strong>.</p>
 ${uso}
 <p><strong>Recuerda:</strong> compraste archivos digitales para imprimirlos tú; no incluyen nada impreso y no tienen devoluciones. Si lo quieres ya impreso, pídelo en ${SITE.url}/tienda.</p>
 <p>¿Dudas? Escríbenos por WhatsApp al ${SITE.whatsappDisplay}.</p>`,

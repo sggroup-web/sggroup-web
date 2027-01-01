@@ -76,8 +76,7 @@ export default async function CompraPage({ searchParams }: { searchParams: Promi
         )}
         {compra.folio && (
           <p className="compra__nota">
-            Tu folio de compra es <strong>{compra.folio}</strong>: va grabado bajo la base de tus archivos 3MF. La primera descarga de cada uno tarda
-            unos segundos mientras lo preparamos.
+            Tu folio de compra es <strong>{compra.folio}</strong>. Si necesitas ayuda, menciónalo por WhatsApp.
           </p>
         )}
         <p className="compra__nota">

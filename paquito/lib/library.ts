@@ -33,8 +33,7 @@ export type LibraryModel = {
     usd: number;
     /** Licencia comercial obligatoria que se cobra aparte en el mismo pago (solo paquetes). */
     licenciaUsd?: number;
-    /** marca: nombre (o inicio del nombre) de la pieza donde se graba el folio; por omisión «Base». */
-    archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string; marca?: string }[];
+    archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string }[];
   };
   /** Si es un paquete: los modelos (id) que incluye. */
   paquete?: string[];
@@ -52,7 +51,7 @@ export type LibraryModel = {
   /** Aviso sobre la imagen principal (ej. «Render 3D», cuando todavía no hay foto impresa). */
   imageNote?: string;
   /** Modelo 3D simplificado (public/modelos/*.glb) para girarlo en pantalla; la imagen principal sirve de portada. */
-  modelo3d?: { src: string; poster: string; width: number; height: number; pieza?: string };
+  modelo3d?: { src: string; poster: string; width: number; height: number; pieza?: string; apertura?: number };
   /** Imágenes extra debajo de la principal (ej. las placas del archivo). */
   gallery?: { src: string; width: number; height: number; alt: string }[];
   thumb: string;
@@ -175,6 +174,86 @@ const ORGANIZADOR_MATERIAL =
 
 export const LIBRARY: LibraryModel[] = [
   {
+    id: 'bombones-clicker',
+    title: 'Bombones Clicker',
+    summary:
+      'Caja de corazón de Paquito life 3D con 4 bombones que no se comen, se presionan: cada uno lleva un interruptor tipo MX y hace clic. El del centro se gira y se abre para mostrar un mensaje escondido, «Te amo». La tapa dice «Para ti» y abrocha con clic. Sin pegamento. Exclusivo de esta página.',
+    price: 'US$5',
+    venta: {
+      usd: 5,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'bombones-clicker/bombones-clicker-paquitolife3d.3mf',
+          download: 'bombones-clicker-paquitolife3d.3mf',
+          size: '2 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 7 piezas en 2 placas y sus 3 colores (Bambu Lab X2D).',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'bombones-clicker/guia-armado-bombones-clicker.pdf',
+          download: 'guia-armado-bombones-clicker.pdf',
+          size: '3 MB',
+          hint: '5 pasos con dibujos: dónde va cada bombón y cómo se abre el mensaje.',
+        },
+      ],
+    },
+    category: 'San Valentín',
+    added: '2027-01-01',
+    keywords: 'bombones chocolates caja corazon clicker san valentin 14 febrero amor regalo te amo para ti interruptor mx teclado fidget antiestres',
+    tagline: 'Archivo digital para imprimir tú (no es la caja física). 7 piezas.',
+    image: '/biblioteca/bombones-clicker/bombones-clicker.webp',
+    imageNote: 'Render 3D del modelo armado',
+    modelo3d: {
+      src: '/modelos/bombones-clicker.glb',
+      poster: '/biblioteca/bombones-clicker/bombones-clicker.webp',
+      width: 720,
+      height: 540,
+      pieza: 'la caja',
+      apertura: 100,
+    },
+    thumb: '/biblioteca/bombones-clicker/bombones-clicker-mini.webp',
+    imageWidth: 720,
+    imageHeight: 540,
+    gallery: [
+      {
+        src: '/biblioteca/bombones-clicker/piezas.webp',
+        width: 825,
+        height: 660,
+        alt: 'Página de piezas de la guía: bombón cuadrado, bombón flor, base del mensaje, concha del mensaje, tapa, caja de corazón, trufa remolino y 4 interruptores tipo MX',
+      },
+    ],
+    specs: ['7 piezas · 2 placas', 'Caja de unos 10 × 8 cm', '4 bombones con interruptor tipo MX', 'Mensaje escondido «Te amo»', 'Sin pegamento'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '3 MB',
+      cover: '/biblioteca/bombones-clicker/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '5 pasos con dibujos: dónde va cada bombón y cómo se abre el mensaje.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime las 2 placas',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer. Viene con sus 3 colores: rojo, crema y café claro (puedes cambiarlos).',
+      },
+      { title: 'Consigue 4 interruptores', text: 'Son tipo MX, de teclado mecánico. Prueba uno en la caja: debe abrochar y quedar firme.' },
+      {
+        title: 'Arma con la guía',
+        text: 'Son 5 pasos y todo va a presión, sin pegamento. El bombón del centro se gira a la derecha para cerrar el mensaje.',
+      },
+    ],
+    stepsNote: 'Archivo solo para uso personal: no lo compartas ni vendas las impresiones. Si lo quieres ya impreso y armado, pídelo en la tienda.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'libro-san-valentin',
     title: 'Libro de San Valentín',
     summary:
@@ -190,7 +269,6 @@ export const LIBRARY: LibraryModel[] = [
           download: 'libro-san-valentin-paquitolife3d.3mf',
           size: '4 MB',
           hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas en 6 placas y sus colores (Bambu Lab X2D). Los nombres vienen como «Ana & Luis»: cámbialos en tu programa antes de imprimir.',
-          marca: 'Contraportada',
         },
         {
           id: 'guia',

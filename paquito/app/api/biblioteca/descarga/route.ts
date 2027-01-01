@@ -1,7 +1,6 @@
 import { compraPorEnlace, enlaceDescarga } from '@/lib/compras';
 
 export const dynamic = 'force-dynamic';
-// La primera descarga de cada 3MF graba el folio bajo la base (unos segundos por archivo).
 export const maxDuration = 60;
 
 // Descarga de un archivo comprado: revisa el enlace y manda a un enlace firmado de Supabase (vale 10 minutos).

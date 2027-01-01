@@ -8,6 +8,7 @@ import { AgregarCanasta } from './AgregarCanasta';
 export function TiendaFigura({ id, guia }: { id: string; guia: string }) {
   const f = figura(id)!;
   if (f.personalizado) return <TiendaPersonalizado id={id} />;
+  if (f.opciones?.length) return <TiendaColores id={id} />;
   const [n, setN] = useState(1);
   const [armado, setArmado] = useState<boolean | null>(null);
   const [intentado, setIntentado] = useState(false);
@@ -155,6 +156,88 @@ function TiendaPersonalizado({ id }: { id: string }) {
         paquete={p}
         resumen={`${p.nombre} · ${faltan ? 'escribe los nombres' : `nombres: ${nombres.trim()}`}`}
         validar={() => (faltan ? null : { armado: true, nombres: nombres.trim(), enlace: enlace.trim() || undefined })}
+        onIntento={() => setIntentado(true)}
+      />
+    </form>
+  );
+}
+
+/** Producto armado con colores a elegir (Bombones Clicker). Al elegir, el visor 3D de la página cambia de color. */
+function TiendaColores({ id }: { id: string }) {
+  const f = figura(id)!;
+  const ops = f.opciones!;
+  const [n, setN] = useState(1);
+  const [sel, setSel] = useState<Record<string, string>>({});
+  const [intentado, setIntentado] = useState(false);
+  const p = paqueteFigura(`${f.id}-${n}`)!;
+  const falta = ops.find((o) => !sel[o.id]);
+
+  const elegir = (op: string, v: string) => {
+    const nuevo = { ...sel, [op]: v };
+    setSel(nuevo);
+    const mapa: Record<string, string> = {};
+    for (const o of ops) {
+      const val = o.valores.find((x) => x.id === nuevo[o.id]);
+      if (val) mapa[o.archivo] = val.hex;
+    }
+    window.dispatchEvent(new CustomEvent('visor3d-colores', { detail: mapa }));
+  };
+  const texto = ops
+    .map((o) => o.valores.find((x) => x.id === sel[o.id])?.nombre)
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <form className="shop" onSubmit={(e) => e.preventDefault()} noValidate>
+      {ops.map((o, i) => (
+        <fieldset key={o.id} className={`shop__step${intentado && !sel[o.id] ? ' is-bad' : ''}`}>
+          <legend>
+            <span className="shop__num">{i + 1}</span> {o.titulo}
+          </legend>
+          <div className="colores" role="radiogroup" aria-label={o.titulo}>
+            {o.valores.map((v) => (
+              <label key={v.id} className={`color${sel[o.id] === v.id ? ' is-on' : ''}`}>
+                <input type="radio" name={o.id} checked={sel[o.id] === v.id} onChange={() => elegir(o.id, v.id)} />
+                <span className="color__dot" style={{ background: v.hex }} aria-hidden="true" />
+                <span>{v.nombre}</span>
+              </label>
+            ))}
+          </div>
+          {intentado && !sel[o.id] && <p className="datos__err">Elige el {o.titulo.toLowerCase()}.</p>}
+        </fieldset>
+      ))}
+      <p className="shop__hint">Te llega armada. Si ya abriste la vista 3D, ahí ves los colores que elijas.</p>
+
+      <fieldset className="shop__step">
+        <legend>
+          <span className="shop__num">{ops.length + 1}</span> ¿Cuántas cajas?
+        </legend>
+        <div className="pack pack--otra is-on figura__qty">
+          <div className="pack__qty">
+            <button type="button" aria-label="Una menos" onClick={() => setN((x) => Math.max(1, x - 1))}>
+              −
+            </button>
+            <input
+              inputMode="numeric"
+              aria-label="Cuántas cajas"
+              value={n}
+              onChange={(e) => setN(Math.min(MAX_FIGURAS, Math.max(1, Number(e.target.value.replace(/\D/g, '')) || 1)))}
+            />
+            <button type="button" aria-label="Una más" onClick={() => setN((x) => Math.min(MAX_FIGURAS, x + 1))}>
+              +
+            </button>
+          </div>
+          <span className="pack__price">{mxn(p.precio)}</span>
+        </div>
+        {n > 1 && <p className="shop__hint">Todas en los mismos colores. Para otros colores, agrégalas a la canasta por separado.</p>}
+      </fieldset>
+
+      <AgregarCanasta
+        producto="paquitoy"
+        paso={ops.length + 2}
+        paquete={p}
+        resumen={`${p.nombre} · ${falta ? 'elige los colores' : texto}`}
+        validar={() => (falta ? null : { armado: true, colores: sel })}
         onIntento={() => setIntentado(true)}
       />
     </form>

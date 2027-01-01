@@ -42,13 +42,6 @@ export default function Licencia() {
           <li>❌ Pasar la licencia a otra persona o negocio: es solo para quien compró.</li>
         </ul>
 
-        <h2>Folio grabado</h2>
-        <p>
-          Cada archivo vendido lleva grabado bajo la base el folio de su compra (por ejemplo, <strong style={{ whiteSpace: 'nowrap' }}>PL3D C-7K2X9</strong>). Solo es un número: no
-          lleva tu nombre ni tu correo. Si un archivo aparece compartido o a la venta en otro lado, con el folio sabemos de qué compra salió y la
-          licencia de esa compra se cancela.
-        </p>
-
         <h2>Lo que no incluye</h2>
         <ul>
           <li>Ninguna figura física: son archivos digitales para imprimir tú.</li>

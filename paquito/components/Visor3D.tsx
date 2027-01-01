@@ -6,7 +6,8 @@ import './visor3d.css';
 /**
  * Visor 3D de un modelo (.glb en public/modelos/). Primero muestra la imagen; al tocar «Ver en 3D» carga three.js
  * (solo entonces, para no hacer pesada la página). Se gira con el dedo o el mouse y se acerca con pellizco o rueda.
- * Si el modelo tiene un nodo «bisagra» (libros, cajas), aparece el botón para abrirlo y cerrarlo y una barra del ángulo.
+ * Si el modelo tiene un nodo «bisagra» (libros) o «tapa» (cajas), aparece el botón para abrirlo y cerrarlo y una barra.
+ * Bisagra: gira sobre su eje X (0 = cerrado). Tapa: se levanta y se inclina (0 = cerrada, `apertura` = abierta).
  * El .glb es una versión simplificada para ver en pantalla, no para imprimir.
  */
 export type Visor3DProps = {
@@ -31,6 +32,17 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
   const [angulo, setAngulo] = useState(0);
   const caja = useRef<HTMLDivElement>(null);
   const api = useRef<{ irA: (g: number) => void; fijar: (g: number) => void } | null>(null);
+  // Colores elegidos en la tienda (evento «visor3d-colores»: color original del archivo → color nuevo).
+  const colores = useRef<Record<string, string>>({});
+  const pintar = useRef<() => void>(() => {});
+  useEffect(() => {
+    const oir = (e: Event) => {
+      colores.current = (e as CustomEvent<Record<string, string>>).detail ?? {};
+      pintar.current();
+    };
+    window.addEventListener('visor3d-colores', oir);
+    return () => window.removeEventListener('visor3d-colores', oir);
+  }, []);
 
   useEffect(() => {
     if (estado !== 'cargando' || !caja.current) return;
@@ -66,13 +78,38 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
         const modelo = gltf.scene;
         modelo.rotation.x = -Math.PI / 2;
         scene.add(modelo);
-        const bisagra = modelo.getObjectByName('bisagra') ?? null;
+        const giro = modelo.getObjectByName('bisagra') ?? null;
+        const tapa = giro ? null : (modelo.getObjectByName('tapa') ?? null);
+        const bisagra = giro ?? tapa;
+        // Los materiales se llaman como el color del filamento en el archivo (#B3202C…).
+        const mats = new Map<string, import('three').MeshStandardMaterial>();
+        modelo.traverse((n) => {
+          const m = (n as import('three').Mesh).material as import('three').MeshStandardMaterial | undefined;
+          if (m && !Array.isArray(m) && /^#[0-9A-F]{6}$/i.test(m.name)) mats.set(m.name.toUpperCase(), m);
+        });
+        pintar.current = () => {
+          for (const [orig, m] of mats) m.color.set(colores.current[orig] ?? orig);
+        };
+        pintar.current();
         setConBisagra(!!bisagra);
+        const zTapa = tapa?.position.z ?? 0;
+        const yTapa = tapa?.position.y ?? 0;
+        /** Pone la pieza móvil en el punto g (grados de la bisagra, o 0…apertura de la tapa). */
+        const mover = (g: number) => {
+          if (giro) giro.rotation.x = (g * Math.PI) / 180;
+          if (tapa) {
+            const t = g / apertura;
+            // Se levanta, se hace hacia atrás y se inclina, para que se vea lo de adentro.
+            tapa.position.z = zTapa + t * 45;
+            tapa.position.y = yTapa + t * 70;
+            tapa.rotation.x = t * 0.9;
+          }
+        };
 
         // Encuadre: caja del modelo abierto y cerrado, para que no se salga al abrirlo.
         const caja3 = new THREE.Box3();
         const medir = (g: number) => {
-          if (bisagra) bisagra.rotation.x = (g * Math.PI) / 180;
+          mover(g);
           modelo.updateMatrixWorld(true);
           caja3.union(new THREE.Box3().setFromObject(modelo));
         };
@@ -133,7 +170,7 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
               actual = meta;
               setAngulo(Math.round(actual));
             }
-            bisagra.rotation.x = (actual * Math.PI) / 180;
+            mover(actual);
           }
           controles.update();
           renderer.render(scene, camara);

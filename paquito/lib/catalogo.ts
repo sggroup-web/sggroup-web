@@ -78,4 +78,13 @@ export const PRODUCTOS: Producto[] = [
     alt: 'Render 3D del Libro de San Valentín cerrado: portada roja con corazón, adornos dorados y los textos «Nuestra historia» y «Ana & Luis»',
     etiqueta: 'Nuevo · Personalizado',
   },
+  {
+    slug: 'bombones-clicker',
+    nombre: 'Bombones Clicker',
+    resumen: 'Caja de corazón con 4 bombones que hacen clic al presionarlos y un «Te amo» escondido. Caja roja o rosa. Te llega armada.',
+    precio: `$${FIGURAS.find((f) => f.id === 'bombones')!.precio} · elige los colores`,
+    foto: 'bombones-clicker',
+    alt: 'Render 3D de la caja Bombones Clicker abierta: caja roja en forma de corazón con cuatro bombones',
+    etiqueta: 'Nuevo · San Valentín',
+  },
 ];

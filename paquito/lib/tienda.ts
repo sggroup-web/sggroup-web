@@ -188,6 +188,8 @@ export type ItemPedido = {
   armado?: boolean;
   /** Productos personalizados (libro de San Valentín): los nombres que van impresos. */
   nombres?: string;
+  /** Colores elegidos, ej. «Caja rosa · Bombones beige». */
+  colores?: string;
 };
 
 // ───────── Llaveros Spotify (código escaneable de canción, sin NFC) ─────────
@@ -238,6 +240,7 @@ export function normalizarCancion(raw: string): string | null {
 /** Cómo se ve un llavero del pedido en correos y en el panel. */
 export function nombreItem(it: ItemPedido) {
   if (it.figura && figura(it.figura)?.personalizado) return `${figura(it.figura)!.nombre} · nombres: «${it.nombres ?? ''}»`;
+  if (it.figura && it.colores) return `${figura(it.figura)?.nombre ?? it.figura} · ${it.colores}`;
   if (it.figura) return `${figura(it.figura)?.nombre ?? it.figura} · ${it.armado ? 'armado' : 'para armar'}`;
   if (it.diseno) return DISENOS.find((d) => d.id === it.diseno)?.nombre ?? it.diseno;
   return `Spotify · base ${color(it.base ?? '')?.nombre ?? '?'}, ondas ${color(it.ondas ?? '')?.nombre ?? '?'}`;
@@ -269,7 +272,9 @@ export const unidades = (producto: string, n: number) =>
         ? n === 1
           ? 'libro'
           : 'libros'
-        : 'llaveros';
+        : producto.startsWith('Llaveros')
+          ? 'llaveros'
+          : 'piezas';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
 /**
@@ -285,6 +290,10 @@ export type Figura = {
   cajas?: number;
   /** Se vende solo armado, con los nombres del cliente impresos (y enlace opcional para su sello NFC). */
   personalizado?: boolean;
+  /** Se vende solo armado (sin opción «para armar»). */
+  soloArmado?: boolean;
+  /** Colores a elegir. `archivo` = color de ese filamento en el 3MF (para pintar el visor 3D). */
+  opciones?: { id: string; titulo: string; archivo: string; valores: { id: string; nombre: string; hex: string }[] }[];
 };
 export const FIGURAS: Figura[] = [
   {
@@ -325,6 +334,34 @@ export const FIGURAS: Figura[] = [
     guia: '',
     cajas: 2,
     personalizado: true,
+  },
+  {
+    id: 'bombones',
+    nombre: 'Bombones Clicker',
+    precio: 249,
+    slug: 'bombones-clicker',
+    guia: '',
+    soloArmado: true,
+    opciones: [
+      {
+        id: 'caja',
+        titulo: 'Color de la caja',
+        archivo: '#B3202C',
+        valores: [
+          { id: 'roja', nombre: 'Roja', hex: '#B3202C' },
+          { id: 'rosa', nombre: 'Rosa', hex: '#F4A6C8' },
+        ],
+      },
+      {
+        id: 'bombones',
+        titulo: 'Color de los bombones',
+        archivo: '#AD7D52',
+        valores: [
+          { id: 'cafe', nombre: 'Café claro', hex: '#AD7D52' },
+          { id: 'beige', nombre: 'Beige', hex: '#E3CBA4' },
+        ],
+      },
+    ],
   },
 ];
 export const MAX_FIGURAS = 10;

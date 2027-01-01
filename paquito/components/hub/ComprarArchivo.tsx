@@ -9,7 +9,12 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   const lic = v.licenciaUsd ?? 0;
   const total = v.usd + lic;
   const paquete = !!model.paquete;
-  const libro = model.id.startsWith('libro-');
+  // Cómo se llama lo físico que NO se lleva (para que quede claro que solo es el archivo).
+  const cosa = model.id.startsWith('libro-')
+    ? { fisico: 'el libro físico', ninguno: 'ningún libro', impreso: 'el libro impreso' }
+    : model.id.startsWith('bombones-')
+      ? { fisico: 'la caja física', ninguno: 'ninguna caja', impreso: 'la caja impresa' }
+      : { fisico: 'una figura física', ninguno: 'ningún muñeco', impreso: 'la figura impresa' };
   const [email, setEmail] = useState('');
   const [nombre, setNombre] = useState('');
   const [web, setWeb] = useState('');
@@ -21,7 +26,7 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
     e.preventDefault();
     setError('');
     if (!acepto) {
-      setError(`Marca la casilla: este pago es solo por el archivo digital, no por ${libro ? 'el libro impreso' : 'la figura impresa'}.`);
+      setError(`Marca la casilla: este pago es solo por el archivo digital, no por ${cosa.impreso}.`);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
@@ -50,15 +55,10 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   return (
     <form className="lib-buy" onSubmit={pagar} noValidate>
       <div className="lib-buy__aviso" role="note">
-        <strong>
-          ⚠️{' '}
-          {paquete
-            ? 'Son ARCHIVOS DIGITALES, no figuras físicas.'
-            : `Solo es el ARCHIVO DIGITAL, no ${libro ? 'el libro físico' : 'una figura física'}.`}
-        </strong>
+        <strong>⚠️ {paquete ? 'Son ARCHIVOS DIGITALES, no figuras físicas.' : `Solo es el ARCHIVO DIGITAL, no ${cosa.fisico}.`}</strong>
         <span>
-          {paquete ? 'Compras los archivos' : 'Compras el archivo'} para imprimir en tu impresora 3D.{' '}
-          <b>No te llega {libro ? 'ningún libro' : 'ningún muñeco'} a tu casa.</b> Por ser descarga digital, no hay devoluciones.
+          {paquete ? 'Compras los archivos' : 'Compras el archivo'} para imprimir en tu impresora 3D. <b>No te llega {cosa.ninguno} a tu casa.</b> Por
+          ser descarga digital, no hay devoluciones.
         </span>
         <a href={paquete ? '/tienda' : `/tienda/${model.id}`}>
           ¿{paquete ? 'Las' : 'Lo'} quieres ya impres{paquete ? 'as' : 'o'}? Pídel{paquete ? 'as' : 'o'} en la tienda →
@@ -94,7 +94,7 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
         <span>
           Entiendo que compro <b>solo {paquete ? 'archivos digitales' : 'el archivo digital'}</b> (3MF y guía en PDF), que{' '}
           <b>
-            no incluye{paquete ? 'n' : ''} {libro ? 'el libro impreso' : 'ninguna figura física'}
+            no incluye{paquete ? 'n' : ''} {model.id.startsWith('paquitoy') || paquete ? 'ninguna figura física' : cosa.impreso}
           </b>{' '}
           y que no hay devoluciones.
           {lic > 0 && (
@@ -115,8 +115,7 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
       </button>
       <p className="lib-buy__safe">
         Pago seguro con Stripe (tarjeta de crédito o débito). Al pagar descargas en ese momento y te llega el enlace a tu correo.{' '}
-        {lic > 0 ? 'Con licencia comercial.' : 'Solo para uso personal.'} Sin devoluciones. Cada archivo lleva grabado bajo la base el folio de tu
-        compra. <a href="/biblioteca/licencia">Ver licencia</a>
+        {lic > 0 ? 'Con licencia comercial.' : 'Solo para uso personal.'} Sin devoluciones. <a href="/biblioteca/licencia">Ver licencia</a>
       </p>
     </form>
   );

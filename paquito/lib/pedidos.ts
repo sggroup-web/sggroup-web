@@ -113,7 +113,8 @@ export function diaDeEnvio(p: Pick<Pedido, 'producto'> & { paid_at?: string | nu
 function queLlevas(p: Pedido) {
   const it = p.items;
   return [
-    it.some((x) => x.figura && x.armado && !x.nombres) ? 'Tu Paqui-Toy lo imprimimos y te lo entregamos ya armado.' : '',
+    it.some((x) => x.figura && x.armado && !x.nombres && !x.colores) ? 'Tu Paqui-Toy lo imprimimos y te lo entregamos ya armado.' : '',
+    it.some((x) => x.colores) ? 'Tus Bombones Clicker los imprimimos en los colores que elegiste y te los entregamos armados.' : '',
     it.some((x) => x.nombres)
       ? `Tu Libro de San Valentín lo imprimimos con sus nombres y te lo entregamos armado.${it.some((x) => x.nombres && x.enlace) ? ' Su sello NFC va grabado con el enlace que nos diste.' : ' Si quieres que su sello NFC abra una canción, video o página, mándanos el enlace por WhatsApp.'}`
       : '',
