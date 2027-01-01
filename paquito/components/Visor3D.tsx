@@ -1,0 +1,211 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import './visor3d.css';
+
+/**
+ * Visor 3D de un modelo (.glb en public/modelos/). Primero muestra la imagen; al tocar «Ver en 3D» carga three.js
+ * (solo entonces, para no hacer pesada la página). Se gira con el dedo o el mouse y se acerca con pellizco o rueda.
+ * Si el modelo tiene un nodo «bisagra» (libros, cajas), aparece el botón para abrirlo y cerrarlo y una barra del ángulo.
+ * El .glb es una versión simplificada para ver en pantalla, no para imprimir.
+ */
+export type Visor3DProps = {
+  src: string;
+  poster: string;
+  alt: string;
+  width: number;
+  height: number;
+  /** Texto bajo la imagen, ej. «Render 3D del modelo armado». */
+  nota?: string;
+  /** Ángulo de apertura máximo de la bisagra, en grados. */
+  apertura?: number;
+  /** Para el botón: «Abrir el libro», «Abrir la caja»… */
+  pieza?: string;
+};
+
+type Estado = 'imagen' | 'cargando' | 'listo' | 'error';
+
+export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180, pieza = 'el libro' }: Visor3DProps) {
+  const [estado, setEstado] = useState<Estado>('imagen');
+  const [conBisagra, setConBisagra] = useState(false);
+  const [angulo, setAngulo] = useState(0);
+  const caja = useRef<HTMLDivElement>(null);
+  const api = useRef<{ irA: (g: number) => void; fijar: (g: number) => void } | null>(null);
+
+  useEffect(() => {
+    if (estado !== 'cargando' || !caja.current) return;
+    const el = caja.current;
+    let vivo = true;
+    let limpiar = () => {};
+    (async () => {
+      try {
+        const THREE = await import('three');
+        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+        const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+        const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(src);
+        if (!vivo) return;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        el.appendChild(renderer.domElement);
+        renderer.domElement.className = 'visor3d__lienzo';
+
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xfff8ef, 0x6b5a52, 1.5));
+        const sol = new THREE.DirectionalLight(0xffffff, 2.0);
+        sol.position.set(-0.6, 1.2, 0.9);
+        scene.add(sol);
+        const relleno = new THREE.DirectionalLight(0xffffff, 0.6);
+        relleno.position.set(0.8, 0.4, -0.6);
+        scene.add(relleno);
+
+        // El modelo viene con Z hacia arriba (como en la impresora): lo paramos con Y hacia arriba.
+        const modelo = gltf.scene;
+        modelo.rotation.x = -Math.PI / 2;
+        scene.add(modelo);
+        const bisagra = modelo.getObjectByName('bisagra') ?? null;
+        setConBisagra(!!bisagra);
+
+        // Encuadre: caja del modelo abierto y cerrado, para que no se salga al abrirlo.
+        const caja3 = new THREE.Box3();
+        const medir = (g: number) => {
+          if (bisagra) bisagra.rotation.x = (g * Math.PI) / 180;
+          modelo.updateMatrixWorld(true);
+          caja3.union(new THREE.Box3().setFromObject(modelo));
+        };
+        medir(0);
+        if (bisagra) medir(apertura);
+        medir(0);
+        const centro = caja3.getCenter(new THREE.Vector3());
+        const radio = caja3.getSize(new THREE.Vector3()).length() / 2;
+
+        const camara = new THREE.PerspectiveCamera(35, 1, radio / 50, radio * 20);
+        const dist = radio / Math.sin(((35 / 2) * Math.PI) / 180);
+        camara.position.copy(centro).add(new THREE.Vector3(0.75, 0.95, 0.45).normalize().multiplyScalar(dist * 0.78));
+        const controles = new OrbitControls(camara, renderer.domElement);
+        controles.target.copy(centro);
+        controles.enableDamping = true;
+        controles.enablePan = false;
+        controles.minDistance = radio * 0.9;
+        controles.maxDistance = dist * 2;
+        controles.autoRotate = true;
+        controles.autoRotateSpeed = 1.2;
+        const parar = () => (controles.autoRotate = false);
+        renderer.domElement.addEventListener('pointerdown', parar);
+        renderer.domElement.addEventListener('wheel', parar, { passive: true });
+
+        const medida = () => {
+          const w = el.clientWidth;
+          const h = el.clientHeight;
+          renderer.setSize(w, h, false);
+          camara.aspect = w / h;
+          camara.updateProjectionMatrix();
+        };
+        medida();
+        const ro = new ResizeObserver(medida);
+        ro.observe(el);
+
+        // Animación de la bisagra
+        let actual = 0;
+        let meta = 0;
+        const fijar = (g: number) => {
+          actual = meta = g;
+        };
+        const irA = (g: number) => {
+          meta = g;
+          parar();
+        };
+        api.current = { irA, fijar };
+
+        let raf = 0;
+        let antes = performance.now();
+        const cuadro = (t: number) => {
+          const dt = Math.min(0.05, (t - antes) / 1000);
+          antes = t;
+          if (bisagra) {
+            if (Math.abs(meta - actual) > 0.05) {
+              actual += (meta - actual) * Math.min(1, dt * 4);
+              setAngulo(Math.round(actual));
+            } else if (actual !== meta) {
+              actual = meta;
+              setAngulo(Math.round(actual));
+            }
+            bisagra.rotation.x = (actual * Math.PI) / 180;
+          }
+          controles.update();
+          renderer.render(scene, camara);
+          raf = requestAnimationFrame(cuadro);
+        };
+        raf = requestAnimationFrame(cuadro);
+        setEstado('listo');
+        // Se abre solo una vez al cargar, para que se note que se puede.
+        if (bisagra) window.setTimeout(() => vivo && (meta = apertura), 700);
+
+        limpiar = () => {
+          cancelAnimationFrame(raf);
+          ro.disconnect();
+          controles.dispose();
+          renderer.dispose();
+          scene.traverse((o) => {
+            const m = o as import('three').Mesh;
+            m.geometry?.dispose();
+            const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+            mats.forEach((x) => x.dispose());
+          });
+          renderer.domElement.remove();
+          api.current = null;
+        };
+      } catch (e) {
+        console.error('visor 3d', e);
+        if (vivo) setEstado('error');
+      }
+    })();
+    return () => {
+      vivo = false;
+      limpiar();
+    };
+  }, [estado === 'cargando' || estado === 'listo' ? 'activo' : estado, src, apertura]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const abierto = angulo > apertura / 2;
+  return (
+    <figure className="visor3d">
+      <div className="visor3d__caja" ref={caja} style={{ aspectRatio: `${width} / ${height}` }}>
+        {estado !== 'listo' && <img src={poster} alt={alt} width={width} height={height} className="visor3d__poster" />}
+        {estado === 'imagen' && (
+          <button type="button" className="visor3d__ver" onClick={() => setEstado('cargando')}>
+            <span aria-hidden="true">🔄</span> Ver en 3D
+          </button>
+        )}
+        {estado === 'cargando' && <span className="visor3d__msg">Cargando modelo 3D…</span>}
+        {estado === 'error' && <span className="visor3d__msg">Tu navegador no pudo abrir el modelo 3D.</span>}
+        {estado === 'listo' && <span className="visor3d__ayuda">Arrastra para girar · pellizca para acercar</span>}
+      </div>
+      {estado === 'listo' && conBisagra && (
+        <div className="visor3d__controles">
+          <button type="button" className="btn btn--primary" onClick={() => api.current?.irA(abierto ? 0 : apertura)}>
+            {abierto ? `Cerrar ${pieza}` : `Abrir ${pieza}`}
+          </button>
+          <label className="visor3d__barra">
+            <span>Abrir</span>
+            <input
+              type="range"
+              min={0}
+              max={apertura}
+              value={angulo}
+              onChange={(e) => {
+                const g = Number(e.target.value);
+                setAngulo(g);
+                api.current?.fijar(g);
+              }}
+              aria-label="Qué tanto se abre"
+            />
+          </label>
+        </div>
+      )}
+      {nota && <figcaption className="visor3d__nota">{nota}</figcaption>}
+    </figure>
+  );
+}

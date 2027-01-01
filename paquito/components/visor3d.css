@@ -1,0 +1,86 @@
+/* Visor 3D (components/Visor3D.tsx) */
+.visor3d {
+  margin: 0;
+}
+.visor3d__caja {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #fffaf2, #f1e9dc);
+  touch-action: none;
+}
+.visor3d__poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.visor3d__lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  cursor: grab;
+}
+.visor3d__lienzo:active {
+  cursor: grabbing;
+}
+.visor3d__ver {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 2px solid #1c1c1c;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 3px 0 #1c1c1c;
+  cursor: pointer;
+}
+.visor3d__ver:active {
+  transform: translateX(-50%) translateY(2px);
+  box-shadow: 0 1px 0 #1c1c1c;
+}
+.visor3d__msg,
+.visor3d__ayuda {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.visor3d__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 12px;
+}
+.visor3d__barra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 180px;
+  font-weight: 600;
+}
+.visor3d__barra input {
+  flex: 1;
+  accent-color: #1769e0;
+}
+.visor3d__nota {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #777;
+}
