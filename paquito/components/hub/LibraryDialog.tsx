@@ -240,6 +240,8 @@ function Detail({ model }: { model: LibraryModel }) {
               height={model.modelo3d.height}
               pieza={model.modelo3d.pieza}
               apertura={model.modelo3d.apertura}
+              verbos={model.modelo3d.verbos}
+              vista={model.modelo3d.vista}
               nota={model.imageNote}
             />
           ) : (

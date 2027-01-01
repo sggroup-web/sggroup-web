@@ -90,6 +90,7 @@ function TiendaPersonalizado({ id }: { id: string }) {
   const [intentado, setIntentado] = useState(false);
   const p = paqueteFigura(`${f.id}-${n}`)!;
   const faltan = nombres.trim().length < 2;
+  const [armado, uno, cada, cuantos] = f.femenino ? ['armada', 'una', 'cada una', '¿Cuántas?'] : ['armado', 'uno', 'cada uno', '¿Cuántos?'];
 
   return (
     <form className="shop" onSubmit={(e) => e.preventDefault()} noValidate>
@@ -97,7 +98,9 @@ function TiendaPersonalizado({ id }: { id: string }) {
         <legend>
           <span className="shop__num">1</span> Personalízalo
         </legend>
-        <p className="shop__hint">Te llega armado, con sus nombres impresos. {mxn(f.precio)} cada uno.</p>
+        <p className="shop__hint">
+          Te llega {armado}, con sus nombres impresos. {mxn(f.precio)} {cada}.
+        </p>
         <label className="datos__campo">
           <span>Nombres que van impresos</span>
           <input
@@ -110,7 +113,7 @@ function TiendaPersonalizado({ id }: { id: string }) {
             aria-invalid={intentado && faltan}
           />
         </label>
-        {intentado && faltan && <p className="datos__err">Escribe los nombres que van en el libro.</p>}
+        {intentado && faltan && <p className="datos__err">Escribe los nombres que van impresos.</p>}
         <label className="datos__campo">
           <span>¿Qué abre el sello NFC? (opcional)</span>
           <input
@@ -128,7 +131,7 @@ function TiendaPersonalizado({ id }: { id: string }) {
 
       <fieldset className="shop__step">
         <legend>
-          <span className="shop__num">2</span> ¿Cuántos?
+          <span className="shop__num">2</span> {cuantos}
         </legend>
         <div className="pack pack--otra is-on figura__qty">
           <div className="pack__qty">
@@ -147,7 +150,9 @@ function TiendaPersonalizado({ id }: { id: string }) {
           </div>
           <span className="pack__price">{mxn(p.precio)}</span>
         </div>
-        {n > 1 && <p className="shop__hint">Todos llevan los mismos nombres. Si quieres nombres distintos, agrégalos a la canasta uno por uno.</p>}
+        {n > 1 && (
+          <p className="shop__hint">{`Todos llevan los mismos nombres. Si quieres nombres distintos, agrégalos a la canasta ${uno} por ${uno}.`}</p>
+        )}
       </fieldset>
 
       <AgregarCanasta

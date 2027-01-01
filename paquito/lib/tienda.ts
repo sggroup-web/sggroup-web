@@ -272,9 +272,13 @@ export const unidades = (producto: string, n: number) =>
         ? n === 1
           ? 'libro'
           : 'libros'
-        : producto.startsWith('Llaveros')
-          ? 'llaveros'
-          : 'piezas';
+        : producto.startsWith('Carta')
+          ? n === 1
+            ? 'carta'
+            : 'cartas'
+          : producto.startsWith('Llaveros')
+            ? 'llaveros'
+            : 'piezas';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
 /**
@@ -290,6 +294,8 @@ export type Figura = {
   cajas?: number;
   /** Se vende solo armado, con los nombres del cliente impresos (y enlace opcional para su sello NFC). */
   personalizado?: boolean;
+  /** Para los textos: «la carta… armada» en vez de «el libro… armado». */
+  femenino?: boolean;
   /** Se vende solo armado (sin opción «para armar»). */
   soloArmado?: boolean;
   /** Colores a elegir. `archivo` = color de ese filamento en el 3MF (para pintar el visor 3D). */
@@ -334,6 +340,15 @@ export const FIGURAS: Figura[] = [
     guia: '',
     cajas: 2,
     personalizado: true,
+  },
+  {
+    id: 'carta-nfc',
+    nombre: 'Carta NFC',
+    precio: 250,
+    slug: 'carta-nfc',
+    guia: '',
+    personalizado: true,
+    femenino: true,
   },
   {
     id: 'bombones',

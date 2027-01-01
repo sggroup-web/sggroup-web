@@ -6,7 +6,7 @@ import './visor3d.css';
 /**
  * Visor 3D de un modelo (.glb en public/modelos/). Primero muestra la imagen; al tocar «Ver en 3D» carga three.js
  * (solo entonces, para no hacer pesada la página). Se gira con el dedo o el mouse y se acerca con pellizco o rueda.
- * Si el modelo tiene un nodo «bisagra» (libros) o «tapa» (cajas), aparece el botón para abrirlo y cerrarlo y una barra.
+ * Si el modelo tiene un nodo «bisagra» (libros), «tapa» (cajas) o «carta» (sobres), aparece el botón para abrirlo y cerrarlo y una barra.
  * Bisagra: gira sobre su eje X (0 = cerrado). Tapa: se levanta y se inclina (0 = cerrada, `apertura` = abierta).
  * El .glb es una versión simplificada para ver en pantalla, no para imprimir.
  */
@@ -22,11 +22,26 @@ export type Visor3DProps = {
   apertura?: number;
   /** Para el botón: «Abrir el libro», «Abrir la caja»… */
   pieza?: string;
+  /** Texto del botón: [abrir, cerrar]. */
+  verbos?: [string, string];
+  /** Desde dónde se ve al inicio (x, y arriba, z frente). */
+  vista?: [number, number, number];
 };
 
 type Estado = 'imagen' | 'cargando' | 'listo' | 'error';
 
-export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180, pieza = 'el libro' }: Visor3DProps) {
+export function Visor3D({
+  src,
+  poster,
+  alt,
+  width,
+  height,
+  nota,
+  apertura = 180,
+  pieza = 'el libro',
+  verbos = ['Abrir', 'Cerrar'],
+  vista = [0.75, 0.95, 0.45],
+}: Visor3DProps) {
   const [estado, setEstado] = useState<Estado>('imagen');
   const [conBisagra, setConBisagra] = useState(false);
   const [angulo, setAngulo] = useState(0);
@@ -80,7 +95,8 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
         scene.add(modelo);
         const giro = modelo.getObjectByName('bisagra') ?? null;
         const tapa = giro ? null : (modelo.getObjectByName('tapa') ?? null);
-        const bisagra = giro ?? tapa;
+        const carta = giro || tapa ? null : (modelo.getObjectByName('carta') ?? null);
+        const bisagra = giro ?? tapa ?? carta;
         // Los materiales se llaman como el color del filamento en el archivo (#B3202C…).
         const mats = new Map<string, import('three').MeshStandardMaterial>();
         modelo.traverse((n) => {
@@ -94,6 +110,7 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
         setConBisagra(!!bisagra);
         const zTapa = tapa?.position.z ?? 0;
         const yTapa = tapa?.position.y ?? 0;
+        const zCarta = carta?.position.z ?? 0;
         /** Pone la pieza móvil en el punto g (grados de la bisagra, o 0…apertura de la tapa). */
         const mover = (g: number) => {
           if (giro) giro.rotation.x = (g * Math.PI) / 180;
@@ -104,6 +121,8 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
             tapa.position.y = yTapa + t * 70;
             tapa.rotation.x = t * 0.9;
           }
+          // Carta: sale del sobre hacia arriba (g en milímetros).
+          if (carta) carta.position.z = zCarta + g;
         };
 
         // Encuadre: caja del modelo abierto y cerrado, para que no se salga al abrirlo.
@@ -121,7 +140,7 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
 
         const camara = new THREE.PerspectiveCamera(35, 1, radio / 50, radio * 20);
         const dist = radio / Math.sin(((35 / 2) * Math.PI) / 180);
-        camara.position.copy(centro).add(new THREE.Vector3(0.75, 0.95, 0.45).normalize().multiplyScalar(dist * 0.78));
+        camara.position.copy(centro).add(new THREE.Vector3(...vista).normalize().multiplyScalar(dist * 0.78));
         const controles = new OrbitControls(camara, renderer.domElement);
         controles.target.copy(centro);
         controles.enableDamping = true;
@@ -223,10 +242,10 @@ export function Visor3D({ src, poster, alt, width, height, nota, apertura = 180,
       {estado === 'listo' && conBisagra && (
         <div className="visor3d__controles">
           <button type="button" className="btn btn--primary" onClick={() => api.current?.irA(abierto ? 0 : apertura)}>
-            {abierto ? `Cerrar ${pieza}` : `Abrir ${pieza}`}
+            {abierto ? `${verbos[1]} ${pieza}` : `${verbos[0]} ${pieza}`}
           </button>
           <label className="visor3d__barra">
-            <span>Abrir</span>
+            <span>{verbos[0]}</span>
             <input
               type="range"
               min={0}

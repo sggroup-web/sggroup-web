@@ -15,6 +15,44 @@ export type Producto = {
 };
 
 export const PRODUCTOS: Producto[] = [
+  // San Valentín primero: es temporada.
+  {
+    slug: 'libro-san-valentin',
+    nombre: 'Libro de San Valentín',
+    resumen: 'Libro que se abre con sus nombres, 5 botones que suenan, un sello NFC con su canción o video y una carta secreta. Te llega armado.',
+    precio: `$${FIGURAS.find((f) => f.id === 'libro-sv')!.precio} · con sus nombres`,
+    foto: 'libro-san-valentin',
+    alt: 'Render 3D del Libro de San Valentín cerrado: portada roja con corazón, adornos dorados y los textos «Nuestra historia» y «Ana & Luis»',
+    etiqueta: 'Nuevo · Personalizado',
+  },
+  {
+    slug: 'bombones-clicker',
+    nombre: 'Bombones Clicker',
+    resumen: 'Caja de corazón con 4 bombones que hacen clic al presionarlos y un «Te amo» escondido. Caja roja o rosa. Te llega armada.',
+    precio: `$${FIGURAS.find((f) => f.id === 'bombones')!.precio} · elige los colores`,
+    foto: 'bombones-clicker',
+    alt: 'Render 3D de la caja Bombones Clicker abierta: caja roja en forma de corazón con cuatro bombones',
+    etiqueta: 'Nuevo · San Valentín',
+  },
+  {
+    slug: 'carta-nfc',
+    nombre: 'Carta NFC',
+    resumen:
+      'Sobre con sello de corazón: acercas el celular y se abre su canción, video o página. Con sus nombres y la carta «Te elijo cada día». Te llega armada.',
+    precio: `$${FIGURAS.find((f) => f.id === 'carta-nfc')!.precio} · con sus nombres`,
+    foto: 'carta-nfc',
+    alt: 'Render 3D de la Carta NFC: sobre blanco con sello de lacre rojo en forma de corazón, los nombres «Ana & Luis» y la carta asomada, parado en su base roja',
+    etiqueta: 'Nuevo · San Valentín',
+  },
+  {
+    slug: 'paquitoy-novios',
+    nombre: 'Paqui-Toy Novios',
+    resumen: 'Él y ella tomados de la mano, con su ramo, sus chocolates y un corazón «Te amo». Unos 15 cm, impresos a color. Ideal para regalar.',
+    precio: `$${FIGURAS.find((f) => f.id === 'novios')!.precio} · armada o para armar`,
+    foto: 'paquitoy-novios',
+    alt: 'Render 3D del Paqui-Toy Novios: pareja tomada de la mano con ramo de rosas, chocolates y corazón «Te amo»',
+    etiqueta: 'Nuevo · Para regalar',
+  },
   {
     slug: 'llaveros-nfc',
     nombre: 'Llaveros NFC clicker',
@@ -59,32 +97,5 @@ export const PRODUCTOS: Producto[] = [
     foto: 'paquitoy-fotografo',
     alt: 'Render 3D del Paqui-Toy Fotógrafo con su cámara y una lámpara de estudio',
     etiqueta: 'Nuevo · Render 3D',
-  },
-  {
-    slug: 'paquitoy-novios',
-    nombre: 'Paqui-Toy Novios',
-    resumen: 'Él y ella tomados de la mano, con su ramo, sus chocolates y un corazón «Te amo». Unos 15 cm, impresos a color. Ideal para regalar.',
-    precio: `$${FIGURAS.find((f) => f.id === 'novios')!.precio} · armada o para armar`,
-    foto: 'paquitoy-novios',
-    alt: 'Render 3D del Paqui-Toy Novios: pareja tomada de la mano con ramo de rosas, chocolates y corazón «Te amo»',
-    etiqueta: 'Nuevo · Para regalar',
-  },
-  {
-    slug: 'libro-san-valentin',
-    nombre: 'Libro de San Valentín',
-    resumen: 'Libro que se abre con sus nombres, 5 botones que suenan, un sello NFC con su canción o video y una carta secreta. Te llega armado.',
-    precio: `$${FIGURAS.find((f) => f.id === 'libro-sv')!.precio} · con sus nombres`,
-    foto: 'libro-san-valentin',
-    alt: 'Render 3D del Libro de San Valentín cerrado: portada roja con corazón, adornos dorados y los textos «Nuestra historia» y «Ana & Luis»',
-    etiqueta: 'Nuevo · Personalizado',
-  },
-  {
-    slug: 'bombones-clicker',
-    nombre: 'Bombones Clicker',
-    resumen: 'Caja de corazón con 4 bombones que hacen clic al presionarlos y un «Te amo» escondido. Caja roja o rosa. Te llega armada.',
-    precio: `$${FIGURAS.find((f) => f.id === 'bombones')!.precio} · elige los colores`,
-    foto: 'bombones-clicker',
-    alt: 'Render 3D de la caja Bombones Clicker abierta: caja roja en forma de corazón con cuatro bombones',
-    etiqueta: 'Nuevo · San Valentín',
   },
 ];

@@ -51,7 +51,16 @@ export type LibraryModel = {
   /** Aviso sobre la imagen principal (ej. «Render 3D», cuando todavía no hay foto impresa). */
   imageNote?: string;
   /** Modelo 3D simplificado (public/modelos/*.glb) para girarlo en pantalla; la imagen principal sirve de portada. */
-  modelo3d?: { src: string; poster: string; width: number; height: number; pieza?: string; apertura?: number };
+  modelo3d?: {
+    src: string;
+    poster: string;
+    width: number;
+    height: number;
+    pieza?: string;
+    apertura?: number;
+    verbos?: [string, string];
+    vista?: [number, number, number];
+  };
   /** Imágenes extra debajo de la principal (ej. las placas del archivo). */
   gallery?: { src: string; width: number; height: number; alt: string }[];
   thumb: string;
@@ -173,6 +182,72 @@ const ORGANIZADOR_MATERIAL =
   'PLA es lo ideal: barato, fácil y con mucha variedad de colores (mate, seda, brillos). PETG solo si va a estar cerca de una ventana con sol directo.';
 
 export const LIBRARY: LibraryModel[] = [
+  {
+    id: 'carta-nfc',
+    title: 'Carta NFC',
+    summary:
+      'Sobre de Paquito life 3D con sello de lacre en forma de corazón: al acercar el celular al sello se abre tu mensaje (una canción, un video o una página), gracias a un chip NFC escondido debajo. Adentro va una carta que dice «Te elijo cada día» y el sobre se para en su base, que dice «Acerca tu celular». Los nombres del frente los cambias en el archivo.',
+    price: 'Gratis',
+    category: 'San Valentín',
+    added: '2027-01-01',
+    keywords: 'carta sobre nfc sello lacre corazon san valentin 14 febrero amor regalo te elijo cada dia mensaje cancion video celular',
+    tagline: 'Sobre con sello NFC para imprimir: 5 piezas.',
+    image: '/biblioteca/carta-nfc/carta-nfc.webp',
+    imageNote: 'Render 3D del modelo armado',
+    modelo3d: {
+      src: '/modelos/carta-nfc.glb',
+      poster: '/biblioteca/carta-nfc/carta-nfc.webp',
+      width: 720,
+      height: 540,
+      pieza: 'la carta',
+      apertura: 40,
+      verbos: ['Sacar', 'Guardar'],
+      vista: [0.45, 0.4, 1],
+    },
+    thumb: '/biblioteca/carta-nfc/carta-nfc-mini.webp',
+    imageWidth: 720,
+    imageHeight: 540,
+    gallery: [
+      {
+        src: '/biblioteca/carta-nfc/piezas.webp',
+        width: 825,
+        height: 660,
+        alt: 'Página de piezas de la guía: frente del sobre, sello de lacre, base, respaldo del sobre, carta y chip NFC de 26 mm',
+      },
+    ],
+    specs: ['5 piezas impresas', 'Sobre de 9.5 × 6.8 cm', 'Chip NFC redondo de 26 mm', 'PLA · 2 colores'],
+    files: [
+      {
+        label: 'Descargar 3MF',
+        href: '/biblioteca/carta-nfc/carta-nfc-paquitolife3d.3mf',
+        download: 'carta-nfc-paquitolife3d.3mf',
+        size: '0.8 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 5 piezas y sus 2 colores (perfil Bambu Lab X2D).',
+      },
+    ],
+    guide: {
+      href: '/biblioteca/carta-nfc/guia-armado-carta-nfc.pdf',
+      download: 'guia-armado-carta-nfc.pdf',
+      size: '2.1 MB',
+      cover: '/biblioteca/carta-nfc/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '5 pasos con dibujos: dónde va el chip, qué se pega y cómo entra el sobre en su base.',
+    },
+    steps: [
+      {
+        title: 'Ábrelo',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Cambia los nombres del frente por los tuyos.',
+      },
+      { title: 'Imprime las piezas', text: 'Son 5 piezas en 2 colores. Consigue también un chip NFC redondo de 26 mm.' },
+      {
+        title: 'Graba el chip',
+        text: 'Antes de pegar nada, graba en el chip tu enlace (canción, video o página) con una app de NFC y comprueba que abra.',
+      },
+      { title: 'Arma con la guía', text: 'Son 5 pasos. El chip y el sello van con una gota de pegamento; la carta y la base entran sin pegar.' },
+    ],
+    stepsNote: 'Archivo gratis para uso personal. Si la quieres ya impresa, con sus nombres y el chip grabado, pídela en la tienda.',
+    credit: PL3D_CREDIT,
+  },
   {
     id: 'bombones-clicker',
     title: 'Bombones Clicker',
