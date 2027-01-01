@@ -11,7 +11,7 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   const paquete = !!model.paquete;
   // Cómo se llama lo físico que NO se lleva (para que quede claro que solo es el archivo).
   const cosa = model.id.startsWith('libro-')
-    ? { fisico: 'el libro físico', ninguno: 'ningún libro', impreso: 'el libro impreso' }
+    ? { fisico: 'los libros ni el álbum físicos', ninguno: 'ningún libro ni álbum', impreso: 'los libros ni el álbum impresos' }
     : model.id.startsWith('bombones-')
       ? { fisico: 'la caja física', ninguno: 'ninguna caja', impreso: 'la caja impresa' }
       : { fisico: 'una figura física', ninguno: 'ningún muñeco', impreso: 'la figura impresa' };

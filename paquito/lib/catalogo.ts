@@ -27,6 +27,15 @@ export const PRODUCTOS: Producto[] = [
     etiqueta: 'Nuevo · Personalizado',
   },
   {
+    slug: 'album-acordeon',
+    nombre: 'Álbum Acordeón',
+    resumen: 'Se abre como acordeón con 5 marcos para tus fotos Instax Mini y un mensaje al final. Con sus nombres en la portada. Te llega armado.',
+    precio: `$${FIGURAS.find((f) => f.id === 'album-acordeon')!.precio} · con sus nombres`,
+    foto: 'album-acordeon',
+    alt: 'Render 3D del Álbum Acordeón cerrado: portada roja «Nuestra historia» con los nombres «Ana & Luis» y una fajilla con corazón acolchado y rosas doradas',
+    etiqueta: 'Nuevo · San Valentín',
+  },
+  {
     slug: 'bombones-clicker',
     nombre: 'Bombones Clicker',
     resumen: 'Caja de corazón con 4 bombones que hacen clic al presionarlos y un «Te amo» escondido. Caja roja o rosa. Te llega armada.',

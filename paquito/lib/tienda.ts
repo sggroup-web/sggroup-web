@@ -253,7 +253,7 @@ export const PREPARACION: Record<string, number> = { 'llaveros-nfc': 1, spotify:
 export function prepDe(producto: string) {
   // Pedido con varios productos ("Llaveros Spotify + Paqui-Toy Gamer"): manda el más tardado.
   const ks = [
-    /Paqui-Toy|Libro|Carta|Bombones/.test(producto) && 'paquitoy',
+    /Paqui-Toy|Libro|Álbum|Carta|Bombones/.test(producto) && 'paquitoy',
     producto.includes('Spotify') && 'spotify',
     producto.includes('NFC') && 'llaveros-nfc',
   ].filter(Boolean) as string[];
@@ -276,9 +276,13 @@ export const unidades = (producto: string, n: number) =>
           ? n === 1
             ? 'carta'
             : 'cartas'
-          : producto.startsWith('Llaveros')
-            ? 'llaveros'
-            : 'piezas';
+          : producto.startsWith('Álbum')
+            ? n === 1
+              ? 'álbum'
+              : 'álbumes'
+            : producto.startsWith('Llaveros')
+              ? 'llaveros'
+              : 'piezas';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
 /**
@@ -360,6 +364,14 @@ export const FIGURAS: Figura[] = [
     envioGratisDesde: 1500,
     personalizado: true,
     tamano: { nombre: 'Grande · 23 cm', texto: '7 botones, marco para su foto, sello NFC y carta secreta.' },
+  },
+  {
+    id: 'album-acordeon',
+    nombre: 'Álbum Acordeón',
+    precio: 289,
+    slug: 'album-acordeon',
+    guia: '',
+    personalizado: true,
   },
   {
     id: 'carta-nfc',

@@ -6,8 +6,9 @@ import './visor3d.css';
 /**
  * Visor 3D de un modelo (.glb en public/modelos/). Primero muestra la imagen; al tocar «Ver en 3D» carga three.js
  * (solo entonces, para no hacer pesada la página). Se gira con el dedo o el mouse y se acerca con pellizco o rueda.
- * Si el modelo tiene un nodo «bisagra» (libros), «tapa» (cajas) o «carta» (sobres), aparece el botón para abrirlo y cerrarlo y una barra.
+ * Si el modelo tiene un nodo «bisagra» (libros), «tapa» (cajas), «carta» (sobres) o «acordeon» (álbum), aparece el botón para abrirlo y cerrarlo y una barra.
  * Bisagra: gira sobre su eje X (0 = cerrado). Tapa: se levanta y se inclina (0 = cerrada, `apertura` = abierta).
+ * Acordeón: sus nodos «pliegueN a/b» giran sobre Y alternando lado (cerrado = 90° cada uno) y «faja» se sale primero por abajo.
  * El .glb es una versión simplificada para ver en pantalla, no para imprimir.
  */
 export type Visor3DProps = {
@@ -96,7 +97,16 @@ export function Visor3D({
         const giro = modelo.getObjectByName('bisagra') ?? null;
         const tapa = giro ? null : (modelo.getObjectByName('tapa') ?? null);
         const carta = giro || tapa ? null : (modelo.getObjectByName('carta') ?? null);
-        const bisagra = giro ?? tapa ?? carta;
+        const acordeon = giro || tapa || carta ? null : (modelo.getObjectByName('acordeon') ?? null);
+        const faja = acordeon ? (modelo.getObjectByName('faja') ?? null) : null;
+        const pliegues: { n: import('three').Object3D; lado: number }[] = [];
+        acordeon?.traverse((n) => {
+          const m = /^pliegue\d+([ab])/.exec(n.name);
+          if (m) pliegues.push({ n, lado: m[1] === 'a' ? 1 : -1 });
+        });
+        const cajaAcordeon = new THREE.Box3();
+        let acercar = 1;
+        const bisagra = giro ?? tapa ?? carta ?? acordeon;
         // Los materiales se llaman como el color del filamento en el archivo (#B3202C…).
         const mats = new Map<string, import('three').MeshStandardMaterial>();
         modelo.traverse((n) => {
@@ -123,6 +133,21 @@ export function Visor3D({
           }
           // Carta: sale del sobre hacia arriba (g en milímetros).
           if (carta) carta.position.z = zCarta + g;
+          if (acordeon) {
+            const t = g / apertura;
+            const tramo = (a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+            // Primero sale la fajilla (baja, avanza y se queda al frente); luego se estira el álbum.
+            faja?.position.set(0, -62 * tramo(0, 0.25) + 35 * tramo(0.45, 0.6), 120 * tramo(0.25, 0.5));
+            // Cerrado es mucho más chico que abierto: se acerca la cámara.
+            acercar = 2.4 - 1.15 * tramo(0.3, 1);
+            const grados = 90 - 65 * tramo(0.35, 1);
+            for (const { n, lado } of pliegues) n.rotation.set(0, (lado * grados * Math.PI) / 180, 0);
+            // Siempre centrado, aunque al abrirse crezca hacia un lado.
+            acordeon.position.x = 0;
+            acordeon.updateWorldMatrix(true, true);
+            cajaAcordeon.setFromObject(acordeon);
+            acordeon.position.x = 31 - (cajaAcordeon.min.x + cajaAcordeon.max.x) / 2;
+          }
         };
 
         // Encuadre: caja del modelo abierto y cerrado, para que no se salga al abrirlo.
@@ -190,6 +215,10 @@ export function Visor3D({
               setAngulo(Math.round(actual));
             }
             mover(actual);
+          }
+          if (camara.zoom !== acercar) {
+            camara.zoom = acercar;
+            camara.updateProjectionMatrix();
           }
           controles.update();
           renderer.render(scene, camara);
