@@ -332,18 +332,26 @@ export const LIBRARY: LibraryModel[] = [
     id: 'libro-san-valentin',
     title: 'Libro de San Valentín',
     summary:
-      'Libro clicker de Paquito life 3D que se abre con bisagra: de un lado la página «Capítulo 1, Tú y yo» con sus nombres, y del otro 5 recuerdos que suenan al presionarlos (la carta, el beso, la flor, el sí y el corazón), un sello NFC que abre su canción o video al acercar el celular y un hueco secreto para una carta. Los botones llevan interruptores tipo MX y todo encaja sin tornillos. Exclusivo de esta página.',
-    price: 'US$15',
+      'Dos versiones en una compra: el libro chico (15 cm) y el grande (23 cm). Se abre con bisagra: de un lado la página «Capítulo 1, Tú y yo» con sus nombres, y del otro los recuerdos que suenan al presionarlos, un sello NFC que abre su canción o video al acercar el celular y un hueco secreto para una carta. El chico lleva 5 botones; el grande lleva 7 y un marco para una foto de 5 × 7 cm. Los botones llevan interruptores tipo MX y todo encaja sin tornillos. Exclusivo de esta página.',
+    price: 'US$25',
     venta: {
-      usd: 15,
+      usd: 25,
       archivos: [
         {
           id: '3mf',
-          label: 'Archivo 3MF',
+          label: 'Libro chico (3MF)',
           ruta: 'libro-san-valentin/libro-san-valentin-paquitolife3d.3mf',
           download: 'libro-san-valentin-paquitolife3d.3mf',
           size: '4 MB',
           hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas en 6 placas y sus colores (Bambu Lab X2D). Los nombres vienen como «Ana & Luis»: cámbialos en tu programa antes de imprimir.',
+        },
+        {
+          id: '3mf-grande',
+          label: 'Libro grande (3MF)',
+          ruta: 'libro-san-valentin/libro-san-valentin-grande-paquitolife3d.3mf',
+          download: 'libro-san-valentin-grande-paquitolife3d.3mf',
+          size: '10 MB',
+          hint: 'Versión de 23 cm con 31 piezas en 9 placas para cama de 256 × 256 mm. También trae «Ana & Luis» para que lo cambies.',
         },
         {
           id: 'guia',
@@ -351,7 +359,15 @@ export const LIBRARY: LibraryModel[] = [
           ruta: 'libro-san-valentin/guia-armado-libro-san-valentin.pdf',
           download: 'guia-armado-libro-san-valentin.pdf',
           size: '8 MB',
-          hint: '16 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+          hint: '16 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento. Sirve para los dos tamaños.',
+        },
+        {
+          id: 'guia-grande',
+          label: 'Guía del libro grande (PDF)',
+          ruta: 'libro-san-valentin/guia-libro-san-valentin-grande.pdf',
+          download: 'guia-libro-san-valentin-grande.pdf',
+          size: '1 MB',
+          hint: 'Lo que cambia en el grande: los 7 interruptores, dónde va cada botón y cómo se pone la foto.',
         },
       ],
     },
@@ -359,7 +375,7 @@ export const LIBRARY: LibraryModel[] = [
     added: '2027-01-01',
     keywords:
       'libro clicker san valentin 14 febrero amor novios pareja aniversario regalo nfc carta secreta botones interruptor mx bisagra nuestra historia',
-    tagline: 'Archivo digital para imprimir tú (no es el libro físico). 28 piezas.',
+    tagline: 'Archivo digital para imprimir tú (no es el libro físico). Chico y grande juntos.',
     image: '/biblioteca/libro-san-valentin/libro-san-valentin.webp',
     imageNote: 'Render 3D del modelo armado',
     modelo3d: { src: '/modelos/libro-san-valentin.glb', poster: '/biblioteca/libro-san-valentin/libro-san-valentin.webp', width: 720, height: 540 },
@@ -368,6 +384,12 @@ export const LIBRARY: LibraryModel[] = [
     imageHeight: 540,
     gallery: [
       {
+        src: '/biblioteca/libro-san-valentin/libro-grande.webp',
+        width: 720,
+        height: 540,
+        alt: 'Render 3D del libro grande abierto: marco dorado para foto, sello NFC y 7 botones',
+      },
+      {
         src: '/biblioteca/libro-san-valentin/piezas.webp',
         width: 825,
         height: 1275,
@@ -375,9 +397,9 @@ export const LIBRARY: LibraryModel[] = [
       },
     ],
     specs: [
-      '28 piezas · 6 placas',
-      'Cerrado mide unos 15 × 12 cm',
-      '5 botones con interruptor tipo MX',
+      'Chico: 15 × 12 cm, 28 piezas, 6 placas, 5 botones',
+      'Grande: 23 × 18 cm, 31 piezas, 9 placas, 7 botones y marco para foto',
+      'Interruptores tipo MX',
       'Sello para chip NFC de 26 mm',
       'Bisagra con perno impreso',
     ],
@@ -393,15 +415,15 @@ export const LIBRARY: LibraryModel[] = [
     steps: [
       {
         title: 'Cómpralo y descárgalo',
-        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+        text: 'Pagas con tarjeta y en ese momento descargas los archivos 3MF y las guías. También te llega el enlace a tu correo.',
       },
       {
         title: 'Pon sus nombres e imprime',
-        text: 'Ábrelo en Bambu Studio u Orca Slicer, cambia «Ana & Luis» por sus nombres e imprime las 6 placas.',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer, cambia «Ana & Luis» por sus nombres e imprime las placas del tamaño que quieras.',
       },
       {
         title: 'Consigue lo que no se imprime',
-        text: '5 interruptores tipo MX, 1 chip NFC redondo de 26 mm y una hoja carta con tu mensaje. Graba el enlace en el chip antes de armar.',
+        text: '5 interruptores tipo MX para el chico o 7 para el grande, 1 chip NFC redondo de 26 mm y una hoja carta con tu mensaje. Graba el enlace en el chip antes de armar.',
       },
       {
         title: 'Arma con la guía',

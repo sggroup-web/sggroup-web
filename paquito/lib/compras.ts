@@ -75,7 +75,9 @@ export async function crearCompra(input: { modelo: string; email: string; nombre
         currency: 'usd',
         unit_amount: Math.round(m.venta.usd * 100),
         product_data: {
-          name: m.paquete ? `ARCHIVOS DIGITALES: ${m.title} (${n3mf} modelos 3MF + guías PDF)` : `ARCHIVO DIGITAL: ${m.title} (3MF + guía PDF)`,
+          name: m.paquete
+            ? `ARCHIVOS DIGITALES: ${m.title} (${n3mf} modelos 3MF + guías PDF)`
+            : `ARCHIVO DIGITAL: ${m.title} (${n3mf > 1 ? `${n3mf} modelos 3MF + guías PDF` : '3MF + guía PDF'})`,
           description: 'Solo los archivos para imprimir en tu impresora 3D. NO incluye nada impreso ni físico. Sin devoluciones.',
         },
       },

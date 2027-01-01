@@ -253,7 +253,7 @@ export const PREPARACION: Record<string, number> = { 'llaveros-nfc': 1, spotify:
 export function prepDe(producto: string) {
   // Pedido con varios productos ("Llaveros Spotify + Paqui-Toy Gamer"): manda el más tardado.
   const ks = [
-    producto.includes('Paqui-Toy') && 'paquitoy',
+    /Paqui-Toy|Libro|Carta|Bombones/.test(producto) && 'paquitoy',
     producto.includes('Spotify') && 'spotify',
     producto.includes('NFC') && 'llaveros-nfc',
   ].filter(Boolean) as string[];
@@ -296,6 +296,10 @@ export type Figura = {
   personalizado?: boolean;
   /** Para los textos: «la carta… armada» en vez de «el libro… armado». */
   femenino?: boolean;
+  /** Versiones del mismo producto entre las que se elige en su página (ids de FIGURAS, incluido este). */
+  tamanos?: string[];
+  /** Cómo se llama y se describe esta versión al elegir tamaño. */
+  tamano?: { nombre: string; texto: string };
   /** Se vende solo armado (sin opción «para armar»). */
   soloArmado?: boolean;
   /** Colores a elegir. `archivo` = color de ese filamento en el 3MF (para pintar el visor 3D). */
@@ -340,6 +344,18 @@ export const FIGURAS: Figura[] = [
     guia: '',
     cajas: 2,
     personalizado: true,
+    tamanos: ['libro-sv', 'libro-sv-grande'],
+    tamano: { nombre: 'Chico · 15 cm', texto: '5 botones, sello NFC y carta secreta.' },
+  },
+  {
+    id: 'libro-sv-grande',
+    nombre: 'Libro de San Valentín grande',
+    precio: 1199,
+    slug: 'libro-san-valentin',
+    guia: '',
+    cajas: 3,
+    personalizado: true,
+    tamano: { nombre: 'Grande · 23 cm', texto: '7 botones, marco para su foto, sello NFC y carta secreta.' },
   },
   {
     id: 'carta-nfc',

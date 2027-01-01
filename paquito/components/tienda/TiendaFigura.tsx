@@ -83,7 +83,10 @@ export function TiendaFigura({ id, guia }: { id: string; guia: string }) {
 
 /** Producto personalizado (libro de San Valentín): nombres impresos, enlace opcional para el sello NFC y cuántos. Siempre armado. */
 function TiendaPersonalizado({ id }: { id: string }) {
-  const f = figura(id)!;
+  const tamanos = figura(id)!.tamanos ?? [];
+  const [elegido, setElegido] = useState(id);
+  const f = figura(elegido)!;
+  const extra = tamanos.length ? 1 : 0;
   const [n, setN] = useState(1);
   const [nombres, setNombres] = useState('');
   const [enlace, setEnlace] = useState('');
@@ -94,9 +97,29 @@ function TiendaPersonalizado({ id }: { id: string }) {
 
   return (
     <form className="shop" onSubmit={(e) => e.preventDefault()} noValidate>
+      {extra > 0 && (
+        <fieldset className="shop__step">
+          <legend>
+            <span className="shop__num">1</span> Elige el tamaño
+          </legend>
+          <div className="packs" role="radiogroup" aria-label="Tamaño">
+            {tamanos.map((t) => {
+              const x = figura(t)!;
+              return (
+                <label key={t} className={`pack${elegido === t ? ' is-on' : ''}`}>
+                  <input type="radio" name="tamano" checked={elegido === t} onChange={() => setElegido(t)} />
+                  <span className="pack__name">{x.tamano?.nombre ?? x.nombre}</span>
+                  <span className="pack__price">{mxn(x.precio)}</span>
+                  <span className="pack__unit">{x.tamano?.texto}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
       <fieldset className={`shop__step${intentado && faltan ? ' is-bad' : ''}`}>
         <legend>
-          <span className="shop__num">1</span> Personalízalo
+          <span className="shop__num">{1 + extra}</span> Personalízalo
         </legend>
         <p className="shop__hint">
           Te llega {armado}, con sus nombres impresos. {mxn(f.precio)} {cada}.
@@ -131,7 +154,7 @@ function TiendaPersonalizado({ id }: { id: string }) {
 
       <fieldset className="shop__step">
         <legend>
-          <span className="shop__num">2</span> {cuantos}
+          <span className="shop__num">{2 + extra}</span> {cuantos}
         </legend>
         <div className="pack pack--otra is-on figura__qty">
           <div className="pack__qty">
@@ -157,7 +180,7 @@ function TiendaPersonalizado({ id }: { id: string }) {
 
       <AgregarCanasta
         producto="paquitoy"
-        paso={3}
+        paso={3 + extra}
         paquete={p}
         resumen={`${p.nombre} · ${faltan ? 'escribe los nombres' : `nombres: ${nombres.trim()}`}`}
         validar={() => (faltan ? null : { armado: true, nombres: nombres.trim(), enlace: enlace.trim() || undefined })}
