@@ -34,6 +34,35 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    id: 'piezas-lisas',
+    title: '3 pruebas para piezas bien lisas',
+    summary:
+      'Primera capa, capa de arriba y planchado: qué mirar en cada prueba y qué ajuste cambiar en tu laminador para que tus piezas salgan parejitas.',
+    pages: [{ src: '/guias/piezas-lisas/guia-piezas-lisas.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/piezas-lisas/mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/piezas-lisas/guia-piezas-lisas.png', filename: 'paquito-piezas-lisas.png', label: 'Descargar imagen' },
+    related: { href: '#biblioteca', label: 'Descargar archivos gratis para practicar' },
+    sections: [
+      {
+        title: '1. Primera capa',
+        items: ['Elige el círculo con el centro más parejito.', 'Ajuste: Flujo de la primera capa.'],
+      },
+      {
+        title: '2. Capa de arriba',
+        items: ['Huequitos = falta plástico. Rayas = sobra.', 'Ajuste: Flujo de la superficie superior.'],
+      },
+      {
+        title: '3. Planchado (solo partes planas)',
+        items: ['Punto de partida en PLA: 30 mm/s y 20 %.', 'Ajustes: Velocidad y flujo de planchado.'],
+      },
+      {
+        title: 'Importante',
+        items: ['Activa el Modo desarrollador en Preferencias.', 'Repite las pruebas con cada filamento.'],
+      },
+    ],
+    note: 'Valores de referencia para empezar; cada impresora y filamento se comporta distinto.',
+  },
+  {
     id: 'soportes',
     title: 'Soportes que salen de un jalón',
     summary:
