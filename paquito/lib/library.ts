@@ -253,9 +253,9 @@ export const LIBRARY: LibraryModel[] = [
     title: 'Bombones Clicker',
     summary:
       'Caja de corazón de Paquito life 3D con 4 bombones que no se comen, se presionan: cada uno lleva un interruptor tipo MX y hace clic. El del centro se gira y se abre para mostrar un mensaje escondido, «Te amo». La tapa dice «Para ti» y abrocha con clic. Sin pegamento. Exclusivo de esta página.',
-    price: 'US$5',
+    price: 'US$8',
     venta: {
-      usd: 5,
+      usd: 8,
       archivos: [
         {
           id: '3mf',
@@ -330,9 +330,9 @@ export const LIBRARY: LibraryModel[] = [
   },
   {
     id: 'libro-san-valentin',
-    title: 'Pack de San Valentín: 2 libros y álbum',
+    title: 'Libro de San Valentín: chico y grande',
     summary:
-      'Tres diseños en una compra: el libro chico (15 cm), el libro grande (23 cm) y el álbum acordeón para 5 fotos Instax Mini. El libro se abre con bisagra: de un lado la página «Capítulo 1, Tú y yo» con sus nombres, y del otro los recuerdos que suenan al presionarlos, un sello NFC que abre su canción o video al acercar el celular y un hueco secreto para una carta. El chico lleva 5 botones; el grande lleva 7 y un marco para una foto de 5 × 7 cm. Los botones llevan interruptores tipo MX y todo encaja sin tornillos. El álbum se estira en zigzag hasta un mensaje y se cierra con una fajilla con corazón, donde cabe un chip NFC. Exclusivo de esta página.',
+      'Dos versiones en una compra: el libro chico (15 cm) y el grande (23 cm). Se abre con bisagra: de un lado la página «Capítulo 1, Tú y yo» con sus nombres, y del otro los recuerdos que suenan al presionarlos, un sello NFC que abre su canción o video al acercar el celular y un hueco secreto para una carta. El chico lleva 5 botones; el grande lleva 7 y un marco para una foto de 5 × 7 cm. Los botones llevan interruptores tipo MX y todo encaja sin tornillos. Exclusivo de esta página.',
     price: 'US$25',
     venta: {
       usd: 25,
@@ -369,29 +369,13 @@ export const LIBRARY: LibraryModel[] = [
           size: '1 MB',
           hint: 'Lo que cambia en el grande: los 7 interruptores, dónde va cada botón y cómo se pone la foto.',
         },
-        {
-          id: '3mf-album',
-          label: 'Álbum acordeón (3MF)',
-          ruta: 'libro-san-valentin/album-acordeon-paquitolife3d.3mf',
-          download: 'album-acordeon-paquitolife3d.3mf',
-          size: '3 MB',
-          hint: 'Proyecto de Bambu Studio (Bambu Lab X2D) con las 16 piezas en 4 placas y 3 colores. Es plantilla: la portada viene sin nombres para que pongas los suyos en tu programa.',
-        },
-        {
-          id: 'guia-album',
-          label: 'Guía del álbum (PDF)',
-          ruta: 'libro-san-valentin/guia-armado-album-acordeon.pdf',
-          download: 'guia-armado-album-acordeon.pdf',
-          size: '5 MB',
-          hint: '10 pasos con dibujos. En la guía el corazón sale en la cama 5; en este archivo va en la placa 4, con la fajilla.',
-        },
       ],
     },
     category: 'San Valentín',
     added: '2027-01-01',
     keywords:
-      'pack album acordeon fotos instax mini libro clicker san valentin 14 febrero amor novios pareja aniversario regalo nfc carta secreta botones interruptor mx bisagra nuestra historia',
-    tagline: 'Archivo digital para imprimir tú (no es nada físico). Libro chico, libro grande y álbum juntos.',
+      'libro clicker san valentin 14 febrero amor novios pareja aniversario regalo nfc carta secreta botones interruptor mx bisagra nuestra historia',
+    tagline: 'Archivo digital para imprimir tú (no es el libro físico). Chico y grande juntos.',
     image: '/biblioteca/libro-san-valentin/libro-san-valentin.webp',
     imageNote: 'Render 3D del modelo armado',
     modelo3d: { src: '/modelos/libro-san-valentin.glb', poster: '/biblioteca/libro-san-valentin/libro-san-valentin.webp', width: 720, height: 540 },
@@ -399,12 +383,6 @@ export const LIBRARY: LibraryModel[] = [
     imageWidth: 720,
     imageHeight: 540,
     gallery: [
-      {
-        src: '/biblioteca/libro-san-valentin/album-acordeon.webp',
-        width: 720,
-        height: 540,
-        alt: 'Render 3D del álbum acordeón abierto: portada, 5 marcos para fotos y página del mensaje, con su fajilla de corazón al frente',
-      },
       {
         src: '/biblioteca/libro-san-valentin/libro-grande.webp',
         width: 720,
@@ -421,8 +399,7 @@ export const LIBRARY: LibraryModel[] = [
     specs: [
       'Chico: 15 × 12 cm, 28 piezas, 6 placas, 5 botones',
       'Grande: 23 × 18 cm, 31 piezas, 9 placas, 7 botones y marco para foto',
-      'Álbum: 8 × 10.5 cm cerrado, 16 piezas, 4 placas, 5 fotos Instax Mini',
-      'Libros con interruptores tipo MX',
+      'Interruptores tipo MX',
       'Sello para chip NFC de 26 mm',
       'Bisagra con perno impreso',
     ],
@@ -442,19 +419,102 @@ export const LIBRARY: LibraryModel[] = [
       },
       {
         title: 'Pon sus nombres e imprime',
-        text: 'Ábrelo en Bambu Studio u Orca Slicer, cambia «Ana & Luis» por sus nombres e imprime las placas de lo que quieras. En el álbum, agrega los nombres a la portada.',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer, cambia «Ana & Luis» por sus nombres e imprime las placas del tamaño que quieras.',
       },
       {
         title: 'Consigue lo que no se imprime',
-        text: 'Libros: 5 interruptores tipo MX para el chico o 7 para el grande, 1 chip NFC redondo de 26 mm y una hoja carta con tu mensaje. Álbum: 5 fotos Instax Mini, filamento de 1.75 mm para cortar 24 pernos y, si quieres, 1 chip NFC de 26 mm. Graba el enlace en el chip antes de armar.',
+        text: '5 interruptores tipo MX para el chico o 7 para el grande, 1 chip NFC redondo de 26 mm y una hoja carta con tu mensaje. Graba el enlace en el chip antes de armar.',
       },
       {
         title: 'Arma con la guía',
-        text: 'El libro son 16 pasos y el álbum 10. Pega solo donde lo indica la guía; la bisagra va sin pegamento. Al final guarda la carta del libro bajo la página «ábreme».',
+        text: 'Son 16 pasos. Pega solo donde lo indica la guía; la bisagra va sin pegamento. Al final guarda la carta bajo la página «ábreme».',
       },
     ],
-    stepsNote:
-      'Archivo solo para uso personal: no lo compartas ni vendas las impresiones. Si los quieres ya impresos y armados, pídelos en la tienda.',
+    stepsNote: 'Archivo solo para uso personal: no lo compartas ni vendas las impresiones. Si lo quieres ya impreso y armado, pídelo en la tienda.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'album-acordeon',
+    title: 'Álbum Acordeón',
+    summary:
+      'Álbum de Paquito life 3D para 5 fotos Instax Mini: quitas la fajilla, se estira en zigzag y al final aparece un mensaje. Cada marco lleva su frase («Donde empezó todo», «Nuestra primera cita»…) y las fotos entran por atrás, sin pegamento. En el corazón de la fajilla cabe un chip NFC para abrir su canción o video. Exclusivo de esta página.',
+    price: 'US$8',
+    venta: {
+      usd: 8,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'libro-san-valentin/album-acordeon-paquitolife3d.3mf',
+          download: 'album-acordeon-paquitolife3d.3mf',
+          size: '3 MB',
+          hint: 'Proyecto de Bambu Studio (Bambu Lab X2D) con las 16 piezas en 4 placas y 3 colores. Es plantilla: la portada viene sin nombres para que pongas los suyos en tu programa.',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'libro-san-valentin/guia-armado-album-acordeon.pdf',
+          download: 'guia-armado-album-acordeon.pdf',
+          size: '5 MB',
+          hint: '10 pasos con dibujos. En la guía el corazón sale en la cama 5; en este archivo va en la placa 4, con la fajilla.',
+        },
+      ],
+    },
+    category: 'San Valentín',
+    added: '2027-01-01',
+    keywords: 'album acordeon fotos instax mini polaroid san valentin 14 febrero amor novios pareja aniversario regalo nfc nuestra historia',
+    tagline: 'Archivo digital para imprimir tú (no es el álbum físico). Para 5 fotos Instax Mini.',
+    image: '/biblioteca/album-acordeon/album-acordeon.webp',
+    imageNote: 'Render 3D del modelo armado. Los nombres son de ejemplo',
+    modelo3d: {
+      src: '/modelos/album-acordeon.glb',
+      poster: '/biblioteca/album-acordeon/album-acordeon.webp',
+      width: 720,
+      height: 540,
+      pieza: 'el álbum',
+      apertura: 100,
+      vista: [0.15, 0.42, 1],
+    },
+    thumb: '/biblioteca/album-acordeon/album-acordeon-mini.webp',
+    imageWidth: 720,
+    imageHeight: 540,
+    gallery: [
+      {
+        src: '/biblioteca/album-acordeon/piezas.webp',
+        width: 605,
+        height: 935,
+        alt: 'Página de piezas de la guía: 5 marcos, portada, contraportada con mensaje, 6 eslabones dorados, broche de rosas, fajilla, corazón, 24 pernos de filamento, 5 fotos y chip NFC',
+      },
+    ],
+    specs: ['16 piezas · 4 placas · 3 colores', '8 × 10.5 cm cerrado', '5 fotos Instax Mini', 'Hueco para chip NFC de 26 mm (opcional)'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '5 MB',
+      cover: '/biblioteca/album-acordeon/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '10 pasos con dibujos: cómo se unen los marcos, dónde van las fotos y qué lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Pon sus nombres e imprime',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer, agrega sus nombres en la portada (viene sin nombres) e imprime las 4 placas.',
+      },
+      {
+        title: 'Consigue lo que no se imprime',
+        text: '5 fotos Instax Mini, filamento de 1.75 mm para cortar 24 pernos de 24 mm, pegamento instantáneo en gel y, si quieres, 1 chip NFC redondo de 26 mm.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Son 10 pasos. Las fotos van sin pegamento, así que las puedes cambiar. Si usas chip, graba y prueba el enlace antes de pegar el corazón.',
+      },
+    ],
+    stepsNote: 'Archivo solo para uso personal: no lo compartas ni vendas las impresiones. Si lo quieres ya impreso y armado, pídelo en la tienda.',
     credit: PL3D_CREDIT,
   },
   {
@@ -1150,6 +1210,82 @@ for (const p of PAQUETES) {
   });
   LIBRARY.push({ ...resto, price: `US$${usd + LICENCIA_USD}`, paquete: modelos, venta: { usd, licenciaUsd: LICENCIA_USD, archivos } });
 }
+
+/**
+ * Pack de San Valentín: todos los archivos de la temporada juntos, para uso personal (sin licencia comercial).
+ * Toma los archivos de cada modelo; la Carta NFC es gratis por separado y aquí va incluida (copia en el bucket privado).
+ */
+const PACK_SV = ['libro-san-valentin', 'album-acordeon', 'bombones-clicker', 'carta-nfc'];
+const PACK_SV_USD = 30;
+const deVenta = (id: string) => LIBRARY.find((m) => m.id === id)!;
+const sueltosSv = PACK_SV.reduce((t, id) => t + (deVenta(id).venta?.usd ?? 0), 0);
+LIBRARY.unshift({
+  id: 'pack-san-valentin',
+  title: 'Pack de San Valentín',
+  summary: `Todos los archivos de San Valentín en una sola compra: el Libro de San Valentín (chico y grande), el Álbum Acordeón, los Bombones Clicker y la Carta NFC, cada uno con su guía de armado. Por separado cuestan US$${sueltosSv}; aquí, US$${PACK_SV_USD}.`,
+  price: `US$${PACK_SV_USD}`,
+  paquete: PACK_SV,
+  venta: {
+    usd: PACK_SV_USD,
+    archivos: [
+      ...PACK_SV.flatMap((id) => {
+        const m = deVenta(id);
+        const corto = m.title.replace(/:.*$/, '');
+        return (m.venta?.archivos ?? []).map((a) => ({ ...a, id: `${m.id}~${a.id}`, label: `${corto}: ${a.label}` }));
+      }),
+      {
+        id: 'carta-nfc~3mf',
+        label: 'Carta NFC: Archivo 3MF',
+        ruta: 'carta-nfc/carta-nfc-paquitolife3d.3mf',
+        download: 'carta-nfc-paquitolife3d.3mf',
+        size: '0.8 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 5 piezas y sus 2 colores (Bambu Lab X2D).',
+      },
+      {
+        id: 'carta-nfc~guia',
+        label: 'Carta NFC: Guía de armado (PDF)',
+        ruta: 'carta-nfc/guia-armado-carta-nfc.pdf',
+        download: 'guia-armado-carta-nfc.pdf',
+        size: '2 MB',
+        hint: '5 pasos con dibujos: dónde va el chip, qué se pega y cómo entra el sobre en su base.',
+      },
+    ],
+  },
+  category: 'San Valentín',
+  added: '2027-01-01',
+  keywords: 'pack paquete todo junto san valentin 14 febrero amor regalo libro album acordeon bombones carta nfc',
+  tagline: 'Archivos digitales para imprimir tú (nada físico): 2 libros, álbum, bombones y carta.',
+  image: '/biblioteca/pack-san-valentin/pack-san-valentin.webp',
+  imageNote: 'Renders 3D de los modelos armados',
+  thumb: '/biblioteca/pack-san-valentin/pack-san-valentin-mini.webp',
+  imageWidth: 720,
+  imageHeight: 540,
+  specs: [
+    'Libro chico (15 cm) y grande (23 cm)',
+    'Álbum para 5 fotos Instax Mini',
+    'Caja con 4 bombones que hacen clic',
+    'Carta con sello NFC',
+    '5 archivos 3MF y 5 guías en PDF',
+  ],
+  files: [],
+  steps: [
+    {
+      title: 'Cómpralo y descárgalo',
+      text: 'Pagas con tarjeta y en ese momento descargas todos los archivos. También te llega el enlace a tu correo.',
+    },
+    {
+      title: 'Elige qué imprimir primero',
+      text: 'Cada diseño es un archivo 3MF aparte. Ábrelo en Bambu Studio u Orca Slicer y cambia los nombres por los suyos.',
+    },
+    {
+      title: 'Consigue lo que no se imprime',
+      text: 'Los libros y los bombones llevan interruptores tipo MX; el libro y la carta, chip NFC de 26 mm (en el álbum es opcional). Cada guía trae su lista.',
+    },
+  ],
+  stepsNote:
+    'Archivos solo para uso personal: no los compartas ni vendas las impresiones. Si los quieres ya impresos y armados, pídelos en la tienda.',
+  credit: PL3D_CREDIT,
+});
 
 /** Más nuevos primero. */
 export const LIBRARY_SORTED = [...LIBRARY].sort((a, b) => b.added.localeCompare(a.added));

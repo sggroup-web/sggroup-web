@@ -11,10 +11,14 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   const paquete = !!model.paquete;
   // Cómo se llama lo físico que NO se lleva (para que quede claro que solo es el archivo).
   const cosa = model.id.startsWith('libro-')
-    ? { fisico: 'los libros ni el álbum físicos', ninguno: 'ningún libro ni álbum', impreso: 'los libros ni el álbum impresos' }
-    : model.id.startsWith('bombones-')
-      ? { fisico: 'la caja física', ninguno: 'ninguna caja', impreso: 'la caja impresa' }
-      : { fisico: 'una figura física', ninguno: 'ningún muñeco', impreso: 'la figura impresa' };
+    ? { fisico: 'el libro físico', ninguno: 'ningún libro', impreso: 'el libro impreso' }
+    : model.id.startsWith('album-')
+      ? { fisico: 'el álbum físico', ninguno: 'ningún álbum', impreso: 'el álbum impreso' }
+      : model.id.startsWith('pack-')
+        ? { fisico: 'nada físico', ninguno: 'nada', impreso: 'nada impreso' }
+        : model.id.startsWith('bombones-')
+          ? { fisico: 'la caja física', ninguno: 'ninguna caja', impreso: 'la caja impresa' }
+          : { fisico: 'una figura física', ninguno: 'ningún muñeco', impreso: 'la figura impresa' };
   const [email, setEmail] = useState('');
   const [nombre, setNombre] = useState('');
   const [web, setWeb] = useState('');
@@ -22,11 +26,16 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
+  const verFisico = (e: React.MouseEvent) => {
+    e.preventDefault();
+    document.getElementById('comprar-fisico')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const pagar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!acepto) {
-      setError(`Marca la casilla: este pago es solo por el archivo digital, no por ${cosa.impreso}.`);
+      setError(`Marca la casilla: este pago es solo por el archivo digital, no por ${paquete ? 'productos impresos' : cosa.impreso}.`);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
@@ -55,13 +64,13 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   return (
     <form className="lib-buy" onSubmit={pagar} noValidate>
       <div className="lib-buy__aviso" role="note">
-        <strong>⚠️ {paquete ? 'Son ARCHIVOS DIGITALES, no figuras físicas.' : `Solo es el ARCHIVO DIGITAL, no ${cosa.fisico}.`}</strong>
+        <strong>⚠️ {paquete ? 'Son ARCHIVOS DIGITALES, no productos físicos.' : `Solo es el ARCHIVO DIGITAL, no ${cosa.fisico}.`}</strong>
         <span>
           {paquete ? 'Compras los archivos' : 'Compras el archivo'} para imprimir en tu impresora 3D. <b>No te llega {cosa.ninguno} a tu casa.</b> Por
           ser descarga digital, no hay devoluciones.
         </span>
-        <a href={paquete ? '/tienda' : `/tienda/${model.id}`}>
-          ¿{paquete ? 'Las' : 'Lo'} quieres ya impres{paquete ? 'as' : 'o'}? Pídel{paquete ? 'as' : 'o'} en la tienda →
+        <a href={`#${model.id}`} onClick={verFisico}>
+          ¿{paquete ? 'Los' : 'Lo'} quieres ya impres{paquete ? 'os' : 'o'}? Cómpral{paquete ? 'os' : 'o'} aquí abajo ↓
         </a>
       </div>
       <p className="lib-buy__price">
@@ -94,7 +103,8 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
         <span>
           Entiendo que compro <b>solo {paquete ? 'archivos digitales' : 'el archivo digital'}</b> (3MF y guía en PDF), que{' '}
           <b>
-            no incluye{paquete ? 'n' : ''} {model.id.startsWith('paquitoy') || paquete ? 'ninguna figura física' : cosa.impreso}
+            no incluye{paquete ? 'n' : ''}{' '}
+            {paquete ? 'ningún producto físico' : model.id.startsWith('paquitoy') ? 'ninguna figura física' : cosa.impreso}
           </b>{' '}
           y que no hay devoluciones.
           {lic > 0 && (

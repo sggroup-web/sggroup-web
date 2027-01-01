@@ -97,7 +97,8 @@ export default function AlbumAcordeonPage() {
           ))}
         </div>
         <p className="shop__hint">
-          ¿Tienes impresora 3D? El archivo viene en el <a href="/#libro-san-valentin">Pack de San Valentín</a> (US$25), junto con los dos libros.
+          ¿Tienes impresora 3D? Compra el archivo en <a href="/#album-acordeon">nuestra biblioteca</a> (US$8). También viene en el{' '}
+          <a href="/#pack-san-valentin">Pack de San Valentín</a> (US$30, con todos los archivos).
         </p>
       </section>
     </main>

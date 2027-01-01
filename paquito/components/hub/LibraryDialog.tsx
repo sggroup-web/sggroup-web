@@ -5,6 +5,7 @@ import { LIBRARY, LIBRARY_CATEGORIES, LIBRARY_SORTED, formats, isNew, type Libra
 import { SITE, SOCIALS, waLink } from '@/lib/site';
 import { Icon } from '@/components/Icon';
 import { ComprarArchivo } from './ComprarArchivo';
+import { ComprarFisico, productosFisicos } from './ComprarFisico';
 import { Visor3D } from '@/components/Visor3D';
 import './hub.css';
 
@@ -210,14 +211,16 @@ function Detail({ model }: { model: LibraryModel }) {
         <button type="button" className="btn btn--ghost" onClick={copy}>
           {copied ? '¡Enlace copiado!' : 'Copiar enlace para compartir'}
         </button>
-        <a
-          className="btn btn--ghost"
-          href={waLink(`Hola ${SITE.name}, vi el modelo ${model.title} en la biblioteca y quiero que me lo impriman.`)}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          ¿Sin impresora? Te lo imprimimos
-        </a>
+        {!productosFisicos(model).length && (
+          <a
+            className="btn btn--ghost"
+            href={waLink(`Hola ${SITE.name}, vi el modelo ${model.title} en la biblioteca y quiero que me lo impriman.`)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ¿Sin impresora? Te lo imprimimos
+          </a>
+        )}
       </div>
     </>
   );
@@ -280,7 +283,7 @@ function Detail({ model }: { model: LibraryModel }) {
         <h2 className="lib__name">{model.title}</h2>
         <p className="lib__summary">{model.summary}</p>
 
-        {model.venta && <ComprarArchivo model={model} />}
+        {model.venta && <ComprarArchivo key={model.id} model={model} />}
 
         <div className="lib__files">
           {model.files.map((f) => (
@@ -295,6 +298,8 @@ function Detail({ model }: { model: LibraryModel }) {
             </a>
           ))}
         </div>
+
+        <ComprarFisico key={model.id} model={model} />
 
         {model.guide && model.venta && (
           <div className="lib-guide lib-guide--paga">

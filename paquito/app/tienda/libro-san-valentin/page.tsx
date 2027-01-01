@@ -119,8 +119,8 @@ export default function LibroSanValentinPage() {
           ))}
         </div>
         <p className="shop__hint">
-          ¿Tienes impresora 3D? Compra el archivo en <a href="/#libro-san-valentin">nuestra biblioteca</a> (US$25, trae los dos libros y el álbum
-          acordeón).
+          ¿Tienes impresora 3D? Compra el archivo en <a href="/#libro-san-valentin">nuestra biblioteca</a> (US$25, trae los dos tamaños). También
+          viene en el <a href="/#pack-san-valentin">Pack de San Valentín</a> (US$30, con todos los archivos).
         </p>
       </section>
     </main>

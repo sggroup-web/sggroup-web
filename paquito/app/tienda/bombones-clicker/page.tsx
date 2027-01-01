@@ -89,7 +89,8 @@ export default function BombonesClickerPage() {
           ))}
         </div>
         <p className="shop__hint">
-          ¿Tienes impresora 3D? Compra el archivo en <a href="/#bombones-clicker">nuestra biblioteca</a> (US$5).
+          ¿Tienes impresora 3D? Compra el archivo en <a href="/#bombones-clicker">nuestra biblioteca</a> (US$8). También viene en el{' '}
+          <a href="/#pack-san-valentin">Pack de San Valentín</a> (US$30, con todos los archivos).
         </p>
       </section>
     </main>

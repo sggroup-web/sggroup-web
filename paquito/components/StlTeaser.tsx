@@ -28,7 +28,7 @@ export function StlTeaser() {
           <div className="stl__ctas">
             <a className="btn btn--primary btn--lg stl__enter" href="#biblioteca">
               Entrar a la biblioteca
-              <span className="stl__enter-count">{LIBRARY.length} modelos gratis →</span>
+              <span className="stl__enter-count">{LIBRARY.length} modelos →</span>
             </a>
             <a
               className="stl__notify"
