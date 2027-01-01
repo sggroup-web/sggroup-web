@@ -31,7 +31,7 @@ export async function POST(request: Request) {
       gratis: r.envioGratis,
     });
   }
-  // Compra de $1,000 o más: la más barata gratis (hasta el tope) y las más rápidas pagan solo la diferencia.
+  // Con envío gratis: la más barata gratis (hasta el tope) y las más rápidas pagan solo la diferencia.
   const lista = r.envioGratis ? aplicarEnvioGratis(ops) : ops;
   return json({
     opciones: lista.map((o) => ({

@@ -66,7 +66,7 @@ export default function LibroSanValentinPage() {
               Grande (23 × 18 cm), 7 botones y marco para su foto: <strong>{mxn(G.precio)}</strong>
             </li>
             <li>Con sus nombres y te llega armado</li>
-            <li>Entrega gratis en Toluca y Metepec · Envío a todo México</li>
+            <li>Entrega gratis en Toluca y Metepec · Envío a todo México, gratis en compras desde {mxn(F.envioGratisDesde!)}</li>
           </ul>
           <a className="btn btn--primary btn--lg" href="#pedir">
             Pedir el mío <Icon name="arrow" />

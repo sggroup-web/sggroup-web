@@ -158,8 +158,7 @@ export function EnvioPaqueteria(props: {
         <p className="shop__hint envio__prep">
           📦 Lo preparamos en {props.prepDias} día{props.prepDias === 1 ? '' : 's'} de trabajo y lo mandamos el{' '}
           <strong>{fechaLarga(fechaEnvio(props.prepDias))}</strong>. Los días de cada paquetería cuentan desde ese día.
-          {gratis &&
-            ' Tu compra de $1,000 o más incluye envío gratis por la opción más económica; si lo quieres más rápido, pagas solo la diferencia.'}
+          {gratis && ' Tu compra incluye envío gratis por la opción más económica; si lo quieres más rápido, pagas solo la diferencia.'}
         </p>
       )}
       {opciones && opciones.length > 0 && (

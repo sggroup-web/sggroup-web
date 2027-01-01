@@ -15,7 +15,7 @@ import {
   type Paquete,
 } from './tienda';
 
-/** Envío gratis cuando la compra (sin envío) llega a esta cantidad. */
+/** Envío gratis cuando la compra (sin envío) llega a esta cantidad. Con un libro en la canasta sube (ver envioGratisDesde en FIGURAS). */
 export const ENVIO_GRATIS_DESDE = 1000;
 export const MAX_LINEAS = 20;
 
@@ -157,18 +157,24 @@ export function validarLinea(l: LineaCanasta): LineaValida | { error: string } {
   };
 }
 
+/** Desde cuánto hay envío gratis según lo que lleva la canasta (manda el producto con el mínimo más alto). */
+const gratisDesde = (lineas: LineaValida[]) =>
+  Math.max(ENVIO_GRATIS_DESDE, ...lineas.flatMap((l) => l.items.map((i) => (i.figura && figura(i.figura)?.envioGratisDesde) || 0)));
+
 /** Suma de la canasta: subtotal, piezas, días de preparación (el producto más tardado) y si ya tiene envío gratis. */
 export function resumenCanasta(lineas: LineaValida[]) {
   const subtotal = lineas.reduce((s, l) => s + l.paquete.precio, 0);
   const figuras = lineas.reduce((s, l) => s + l.figuras, 0);
   const llaveros = lineas.reduce((s, l) => s + l.llaveros, 0);
+  const desde = gratisDesde(lineas);
   return {
     subtotal,
     figuras,
     llaveros,
     prepDias: Math.max(1, ...lineas.map((l) => l.prepDias)),
-    envioGratis: subtotal >= ENVIO_GRATIS_DESDE,
-    faltaGratis: Math.max(0, ENVIO_GRATIS_DESDE - subtotal),
+    gratisDesde: desde,
+    envioGratis: subtotal >= desde,
+    faltaGratis: Math.max(0, desde - subtotal),
   };
 }
 

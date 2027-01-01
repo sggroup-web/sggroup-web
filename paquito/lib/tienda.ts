@@ -292,6 +292,8 @@ export type Figura = {
   slug: string;
   guia: string;
   cajas?: number;
+  /** Si va en la canasta, el envío gratis empieza en esta cantidad (en vez de la normal). */
+  envioGratisDesde?: number;
   /** Se vende solo armado, con los nombres del cliente impresos (y enlace opcional para su sello NFC). */
   personalizado?: boolean;
   /** Para los textos: «la carta… armada» en vez de «el libro… armado». */
@@ -343,6 +345,7 @@ export const FIGURAS: Figura[] = [
     slug: 'libro-san-valentin',
     guia: '',
     cajas: 2,
+    envioGratisDesde: 1500,
     personalizado: true,
     tamanos: ['libro-sv', 'libro-sv-grande'],
     tamano: { nombre: 'Chico · 15 cm', texto: '5 botones, sello NFC y carta secreta.' },
@@ -354,6 +357,7 @@ export const FIGURAS: Figura[] = [
     slug: 'libro-san-valentin',
     guia: '',
     cajas: 3,
+    envioGratisDesde: 1500,
     personalizado: true,
     tamano: { nombre: 'Grande · 23 cm', texto: '7 botones, marco para su foto, sello NFC y carta secreta.' },
   },

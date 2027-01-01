@@ -2,7 +2,7 @@
 
 import { Icon } from '../Icon';
 import { mxn, nombreItem } from '@/lib/tienda';
-import { ENVIO_GRATIS_DESDE, resumenCanasta, validarLinea, type LineaValida } from '@/lib/carrito';
+import { resumenCanasta, validarLinea, type LineaValida } from '@/lib/carrito';
 import { quitarDeCanasta, useCanasta } from '@/lib/canasta-cliente';
 import { Checkout } from './Checkout';
 
@@ -64,7 +64,7 @@ export function Canasta() {
         <p className={`canasta__gratis${r.envioGratis ? ' is-on' : ''}`}>
           {r.envioGratis
             ? '🎉 ¡Tu compra ya tiene envío gratis a todo México!'
-            : `🚚 Te faltan ${mxn(r.faltaGratis)} para tener envío gratis (compras desde ${mxn(ENVIO_GRATIS_DESDE)}).`}
+            : `🚚 Te faltan ${mxn(r.faltaGratis)} para tener envío gratis (compras desde ${mxn(r.gratisDesde)}).`}
         </p>
         <a className="btn btn--ghost btn--sm" href="/tienda">
           + Agregar más productos

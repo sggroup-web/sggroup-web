@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../Icon';
-import { mxn, type Paquete } from '@/lib/tienda';
+import { figura, mxn, type Paquete } from '@/lib/tienda';
 import { ENVIO_GRATIS_DESDE, resumenCanasta, validarLinea, type LineaCanasta } from '@/lib/carrito';
 import { agregarACanasta, leerCanasta } from '@/lib/canasta-cliente';
 
@@ -19,7 +19,7 @@ export function AgregarCanasta(props: {
   const dlg = useRef<HTMLDialogElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [agregados, setAgregados] = useState(0);
-  const [canasta, setCanasta] = useState({ n: 0, subtotal: 0 });
+  const [canasta, setCanasta] = useState({ n: 0, subtotal: 0, falta: 0 });
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -43,12 +43,14 @@ export function AgregarCanasta(props: {
       const v = validarLinea(l);
       return 'error' in v ? [] : [v];
     });
-    setCanasta({ n: ls.length, subtotal: resumenCanasta(buenas).subtotal });
+    const r = resumenCanasta(buenas);
+    setCanasta({ n: ls.length, subtotal: r.subtotal, falta: r.faltaGratis });
     setAgregados((n) => n + 1);
     setAbierto(true);
   };
 
-  const falta = Math.max(0, ENVIO_GRATIS_DESDE - canasta.subtotal);
+  const { falta } = canasta;
+  const minimo = figura(props.paquete.id.replace(/-\d+$/, ''))?.envioGratisDesde;
 
   return (
     <aside className="shop__total" aria-live="polite">
@@ -69,7 +71,10 @@ export function AgregarCanasta(props: {
           ✓ En tu canasta · Ver y pagar →
         </a>
       )}
-      <p className="shop__safe">Junta varios productos y paga todo junto. Envío gratis en compras desde {mxn(ENVIO_GRATIS_DESDE)}.</p>
+      <p className="shop__safe">
+        Junta varios productos y paga todo junto. Envío gratis en compras desde {mxn(minimo ?? ENVIO_GRATIS_DESDE)}
+        {minimo ? ' si llevas un libro' : ''}.
+      </p>
 
       <dialog ref={dlg} className="agregado" aria-labelledby="agregado-t" onClose={() => setAbierto(false)}>
         <button type="button" className="agregado__x" onClick={() => setAbierto(false)} aria-label="Cerrar">
