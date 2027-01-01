@@ -5,6 +5,7 @@ export type LibraryFile = { label: string; href: string; download: string; size:
 
 export const LIBRARY_CATEGORIES = [
   'Paqui-Toys',
+  'San Valentín',
   'Macetas',
   'Lámparas',
   'Organizadores',
@@ -32,7 +33,8 @@ export type LibraryModel = {
     usd: number;
     /** Licencia comercial obligatoria que se cobra aparte en el mismo pago (solo paquetes). */
     licenciaUsd?: number;
-    archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string }[];
+    /** marca: nombre (o inicio del nombre) de la pieza donde se graba el folio; por omisión «Base». */
+    archivos: { id: string; label: string; ruta: string; download: string; size: string; hint: string; marca?: string }[];
   };
   /** Si es un paquete: los modelos (id) que incluye. */
   paquete?: string[];
@@ -49,6 +51,8 @@ export type LibraryModel = {
   image: string;
   /** Aviso sobre la imagen principal (ej. «Render 3D», cuando todavía no hay foto impresa). */
   imageNote?: string;
+  /** Modelo 3D simplificado (public/modelos/*.glb) para girarlo en pantalla; la imagen principal sirve de portada. */
+  modelo3d?: { src: string; poster: string; width: number; height: number; pieza?: string };
   /** Imágenes extra debajo de la principal (ej. las placas del archivo). */
   gallery?: { src: string; width: number; height: number; alt: string }[];
   thumb: string;
@@ -171,6 +175,90 @@ const ORGANIZADOR_MATERIAL =
 
 export const LIBRARY: LibraryModel[] = [
   {
+    id: 'libro-san-valentin',
+    title: 'Libro de San Valentín',
+    summary:
+      'Libro clicker de Paquito life 3D que se abre con bisagra: de un lado la página «Capítulo 1, Tú y yo» con sus nombres, y del otro 5 recuerdos que suenan al presionarlos (la carta, el beso, la flor, el sí y el corazón), un sello NFC que abre su canción o video al acercar el celular y un hueco secreto para una carta. Los botones llevan interruptores tipo MX y todo encaja sin tornillos. Exclusivo de esta página.',
+    price: 'US$15',
+    venta: {
+      usd: 15,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'libro-san-valentin/libro-san-valentin-paquitolife3d.3mf',
+          download: 'libro-san-valentin-paquitolife3d.3mf',
+          size: '4 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas en 6 placas y sus colores (Bambu Lab X2D). Los nombres vienen como «Ana & Luis»: cámbialos en tu programa antes de imprimir.',
+          marca: 'Contraportada',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'libro-san-valentin/guia-armado-libro-san-valentin.pdf',
+          download: 'guia-armado-libro-san-valentin.pdf',
+          size: '8 MB',
+          hint: '16 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+        },
+      ],
+    },
+    category: 'San Valentín',
+    added: '2027-01-01',
+    keywords:
+      'libro clicker san valentin 14 febrero amor novios pareja aniversario regalo nfc carta secreta botones interruptor mx bisagra nuestra historia',
+    tagline: 'Archivo digital para imprimir tú (no es el libro físico). 28 piezas.',
+    image: '/biblioteca/libro-san-valentin/libro-san-valentin.webp',
+    imageNote: 'Render 3D del modelo armado',
+    modelo3d: { src: '/modelos/libro-san-valentin.glb', poster: '/biblioteca/libro-san-valentin/libro-san-valentin.webp', width: 720, height: 540 },
+    thumb: '/biblioteca/libro-san-valentin/libro-san-valentin-mini.webp',
+    imageWidth: 720,
+    imageHeight: 540,
+    gallery: [
+      {
+        src: '/biblioteca/libro-san-valentin/piezas.webp',
+        width: 825,
+        height: 1275,
+        alt: 'Página de piezas de la guía: botón carta, anillo, páginas, dorados, contraportada con teclado, estuche, portada, hojas, sello NFC, perno, remate, esquineros, 10 filetes del lomo y botón beso',
+      },
+    ],
+    specs: [
+      '28 piezas · 6 placas',
+      'Cerrado mide unos 15 × 12 cm',
+      '5 botones con interruptor tipo MX',
+      'Sello para chip NFC de 26 mm',
+      'Bisagra con perno impreso',
+    ],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '8 MB',
+      cover: '/biblioteca/libro-san-valentin/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '16 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Pon sus nombres e imprime',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer, cambia «Ana & Luis» por sus nombres e imprime las 6 placas.',
+      },
+      {
+        title: 'Consigue lo que no se imprime',
+        text: '5 interruptores tipo MX, 1 chip NFC redondo de 26 mm y una hoja carta con tu mensaje. Graba el enlace en el chip antes de armar.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Son 16 pasos. Pega solo donde lo indica la guía; la bisagra va sin pegamento. Al final guarda la carta bajo la página «ábreme».',
+      },
+    ],
+    stepsNote: 'Archivo solo para uso personal: no lo compartas ni vendas las impresiones. Si lo quieres ya impreso y armado, pídelo en la tienda.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'paquitoy-novios',
     title: 'Paqui-Toy Novios',
     summary:
@@ -198,6 +286,7 @@ export const LIBRARY: LibraryModel[] = [
       ],
     },
     category: 'Paqui-Toys',
+    alsoIn: ['San Valentín'],
     added: '2026-12-31',
     keywords:
       'figura muñeco chibi novios pareja amor san valentin 14 febrero aniversario regalo te amo ramo rosas chocolates coleccion paquitoys paqui toys',

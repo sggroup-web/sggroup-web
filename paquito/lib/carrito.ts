@@ -29,6 +29,9 @@ export type LineaCanasta = {
   configurados?: boolean;
   armado?: boolean;
   items?: { diseno?: string; dato?: string; base?: string; ondas?: string }[];
+  /** Producto personalizado: nombres impresos y enlace opcional para el sello NFC. */
+  nombres?: string;
+  enlace?: string;
 };
 
 export type LineaValida = {
@@ -52,6 +55,31 @@ export function validarLinea(l: LineaCanasta): LineaValida | { error: string } {
     const p = paqueteFigura(String(l.paquete ?? ''));
     const f = p ? figura(p.id.replace(/-\d+$/, '')) : undefined;
     if (!p || !f) return { error: 'Elige cuántas figuras quieres.' };
+    if (f.personalizado) {
+      const nombres = String(l.nombres ?? '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 40);
+      if (nombres.length < 2) return { error: `${f.nombre}: escribe los nombres que van impresos.` };
+      let enlace = String(l.enlace ?? '')
+        .trim()
+        .slice(0, 300);
+      if (enlace) {
+        if (!/^https?:\/\//i.test(enlace)) enlace = `https://${enlace}`;
+        if (!/^https?:\/\/[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(enlace)) return { error: `${f.nombre}: revisa el enlace para el sello NFC.` };
+      }
+      return {
+        producto: f.nombre,
+        paquete: p,
+        items: Array.from({ length: p.piezas }, () => ({ figura: f.id, armado: true, nombres, ...(enlace ? { enlace } : {}) })),
+        configurados: false,
+        prepDias: PREPARACION.paquitoy ?? 3,
+        figuras: p.piezas * (f.cajas ?? 1),
+        llaveros: 0,
+        titulo: p.nombre,
+        detalle: `Nombres: ${nombres}${enlace ? ' · sello NFC con tu enlace' : ''}`,
+      };
+    }
     if (typeof l.armado !== 'boolean') return { error: `${f.nombre}: elige si la quieres armada o para armar.` };
     return {
       producto: f.nombre,

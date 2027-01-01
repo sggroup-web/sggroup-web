@@ -84,3 +84,15 @@
   font-size: 0.8rem;
   color: #777;
 }
+
+/* Dentro de la ficha de la biblioteca (ya tiene su marco) */
+.lib__hero .visor3d__caja {
+  border-radius: 0;
+}
+.lib__hero .visor3d__controles,
+.lib__hero .visor3d__nota {
+  padding: 0 14px;
+}
+.lib__hero .visor3d__nota {
+  margin-bottom: 12px;
+}

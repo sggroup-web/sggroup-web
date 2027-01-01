@@ -83,11 +83,11 @@ export default async function CompraPage({ searchParams }: { searchParams: Promi
         <p className="compra__nota">
           {compra.licencia_usd > 0 ? (
             <>
-              Son archivos digitales para imprimir tú (no incluyen figuras físicas). Con tu <a href="/biblioteca/licencia">licencia comercial</a>{' '}
-              puedes vender las figuras impresas; no puedes compartir, revender ni subir los archivos a otras páginas.
+              Son archivos digitales para imprimir tú (no incluyen nada impreso). Con tu <a href="/biblioteca/licencia">licencia comercial</a> puedes
+              vender las figuras impresas; no puedes compartir, revender ni subir los archivos a otras páginas.
             </>
           ) : (
-            'Es el archivo digital para imprimirlo tú (no incluye figura física). Uso personal: no compartas ni vendas el archivo ni las impresiones.'
+            'Es el archivo digital para imprimirlo tú (no incluye nada impreso). Uso personal: no compartas ni vendas el archivo ni las impresiones.'
           )}
         </p>
         <a href={`/#${m.id}`}>Ver cómo imprimirlo</a>

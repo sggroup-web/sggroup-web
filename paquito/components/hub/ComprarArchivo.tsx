@@ -9,6 +9,7 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   const lic = v.licenciaUsd ?? 0;
   const total = v.usd + lic;
   const paquete = !!model.paquete;
+  const libro = model.id.startsWith('libro-');
   const [email, setEmail] = useState('');
   const [nombre, setNombre] = useState('');
   const [web, setWeb] = useState('');
@@ -20,7 +21,7 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
     e.preventDefault();
     setError('');
     if (!acepto) {
-      setError('Marca la casilla: este pago es solo por el archivo digital, no por la figura impresa.');
+      setError(`Marca la casilla: este pago es solo por el archivo digital, no por ${libro ? 'el libro impreso' : 'la figura impresa'}.`);
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
@@ -49,10 +50,15 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
   return (
     <form className="lib-buy" onSubmit={pagar} noValidate>
       <div className="lib-buy__aviso" role="note">
-        <strong>⚠️ {paquete ? 'Son ARCHIVOS DIGITALES, no figuras físicas.' : 'Solo es el ARCHIVO DIGITAL, no una figura física.'}</strong>
+        <strong>
+          ⚠️{' '}
+          {paquete
+            ? 'Son ARCHIVOS DIGITALES, no figuras físicas.'
+            : `Solo es el ARCHIVO DIGITAL, no ${libro ? 'el libro físico' : 'una figura física'}.`}
+        </strong>
         <span>
-          {paquete ? 'Compras los archivos' : 'Compras el archivo'} para imprimir en tu impresora 3D. <b>No te llega ningún muñeco a tu casa.</b> Por
-          ser descarga digital, no hay devoluciones.
+          {paquete ? 'Compras los archivos' : 'Compras el archivo'} para imprimir en tu impresora 3D.{' '}
+          <b>No te llega {libro ? 'ningún libro' : 'ningún muñeco'} a tu casa.</b> Por ser descarga digital, no hay devoluciones.
         </span>
         <a href={paquete ? '/tienda' : `/tienda/${model.id}`}>
           ¿{paquete ? 'Las' : 'Lo'} quieres ya impres{paquete ? 'as' : 'o'}? Pídel{paquete ? 'as' : 'o'} en la tienda →
@@ -87,7 +93,10 @@ export function ComprarArchivo({ model }: { model: LibraryModel }) {
         <input type="checkbox" checked={acepto} onChange={(e) => setAcepto(e.target.checked)} />
         <span>
           Entiendo que compro <b>solo {paquete ? 'archivos digitales' : 'el archivo digital'}</b> (3MF y guía en PDF), que{' '}
-          <b>no incluye{paquete ? 'n' : ''} ninguna figura física</b> y que no hay devoluciones.
+          <b>
+            no incluye{paquete ? 'n' : ''} {libro ? 'el libro impreso' : 'ninguna figura física'}
+          </b>{' '}
+          y que no hay devoluciones.
           {lic > 0 && (
             <>
               {' '}

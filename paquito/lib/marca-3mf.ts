@@ -131,17 +131,19 @@ function lugarLibre(v: number[], t: number[], z0: number, [x0, y0, x1, y1]: numb
 
 /**
  * Devuelve una copia del 3MF con el texto grabado bajo la base.
- * Busca la pieza llamada «Base…» en Metadata/model_settings.config.
+ * Busca la pieza cuyo nombre empieza con `pieza` (por omisión «Base…») en Metadata/model_settings.config
+ * y graba en su cara de abajo (la que va sobre la cama).
  */
-export async function grabarMarca(archivo: Uint8Array, texto: string): Promise<Uint8Array> {
+export async function grabarMarca(archivo: Uint8Array, texto: string, pieza = 'Base'): Promise<Uint8Array> {
   const zip = unzipSync(archivo);
   const ajustes = strFromU8(zip['Metadata/model_settings.config']);
   const modelo = strFromU8(zip['3D/3dmodel.model']);
 
   // 1) ¿Qué objeto es la base y en qué archivo está su malla?
   const objs = [...ajustes.matchAll(/<object id="(\d+)">([\s\S]*?)<\/object>/g)];
-  const base = objs.find((o) => /<metadata key="name" value="base/i.test(o[2]));
-  if (!base) throw new Error('No encontré la pieza «Base» en el archivo');
+  const prefijo = pieza.toLowerCase();
+  const base = objs.find((o) => (/<metadata key="name" value="([^"]*)"/.exec(o[2])?.[1] ?? '').toLowerCase().startsWith(prefijo));
+  if (!base) throw new Error(`No encontré la pieza «${pieza}» en el archivo`);
   const comp = new RegExp(`<object id="${base[1]}"[^>]*>\\s*<components>\\s*<component p:path="([^"]+)" objectid="(\\d+)"`).exec(modelo);
   if (!comp) throw new Error('No encontré la malla de la base');
   const ruta = comp[1].replace(/^\//, '');

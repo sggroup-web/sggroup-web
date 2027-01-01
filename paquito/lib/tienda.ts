@@ -178,7 +178,17 @@ export function normalizarDato(id: DisenoId, raw: string): string | null {
 }
 
 /** Un llavero del pedido. NFC: diseno (+ dato/enlace si va configurado). Spotify: enlace de la canción y colores. */
-export type ItemPedido = { diseno?: DisenoId; dato?: string; enlace?: string; base?: ColorId; ondas?: ColorId; figura?: string; armado?: boolean };
+export type ItemPedido = {
+  diseno?: DisenoId;
+  dato?: string;
+  enlace?: string;
+  base?: ColorId;
+  ondas?: ColorId;
+  figura?: string;
+  armado?: boolean;
+  /** Productos personalizados (libro de San Valentín): los nombres que van impresos. */
+  nombres?: string;
+};
 
 // ───────── Llaveros Spotify (código escaneable de canción, sin NFC) ─────────
 export const PRECIO_SUELTO_SPOTIFY = 100;
@@ -227,6 +237,7 @@ export function normalizarCancion(raw: string): string | null {
 
 /** Cómo se ve un llavero del pedido en correos y en el panel. */
 export function nombreItem(it: ItemPedido) {
+  if (it.figura && figura(it.figura)?.personalizado) return `${figura(it.figura)!.nombre} · nombres: «${it.nombres ?? ''}»`;
   if (it.figura) return `${figura(it.figura)?.nombre ?? it.figura} · ${it.armado ? 'armado' : 'para armar'}`;
   if (it.diseno) return DISENOS.find((d) => d.id === it.diseno)?.nombre ?? it.diseno;
   return `Spotify · base ${color(it.base ?? '')?.nombre ?? '?'}, ondas ${color(it.ondas ?? '')?.nombre ?? '?'}`;
@@ -248,14 +259,33 @@ export function prepDe(producto: string) {
 
 /** Cómo se llaman las piezas de un pedido: "llaveros" o "figuras". */
 export const unidades = (producto: string, n: number) =>
-  producto.includes('+') ? 'piezas' : producto.startsWith('Paqui-Toy') ? (n === 1 ? 'figura' : 'figuras') : 'llaveros';
+  producto.includes('+')
+    ? 'piezas'
+    : producto.startsWith('Paqui-Toy')
+      ? n === 1
+        ? 'figura'
+        : 'figuras'
+      : producto.startsWith('Libro')
+        ? n === 1
+          ? 'libro'
+          : 'libros'
+        : 'llaveros';
 
 // ───────── Paqui-Toys: figuras de colección impresas (armadas o para armar) ─────────
 /**
  * slug = página en /tienda/<slug>; guia = PDF de armado (se manda a quien la pide para armar).
  * cajas = a cuántas figuras sencillas equivale para la caja y el peso del envío (pareja = 2).
  */
-export type Figura = { id: string; nombre: string; precio: number; slug: string; guia: string; cajas?: number };
+export type Figura = {
+  id: string;
+  nombre: string;
+  precio: number;
+  slug: string;
+  guia: string;
+  cajas?: number;
+  /** Se vende solo armado, con los nombres del cliente impresos (y enlace opcional para su sello NFC). */
+  personalizado?: boolean;
+};
 export const FIGURAS: Figura[] = [
   {
     id: 'gamer',
@@ -286,6 +316,15 @@ export const FIGURAS: Figura[] = [
     // La guía sola no sirve sin el 3MF (que sí es de paga): se deja pública para quien compra la figura para armar.
     guia: '/biblioteca/paquitoy-novios/guia-armado-paquitoy-novios.pdf',
     cajas: 2,
+  },
+  {
+    id: 'libro-sv',
+    nombre: 'Libro de San Valentín',
+    precio: 799,
+    slug: 'libro-san-valentin',
+    guia: '',
+    cajas: 2,
+    personalizado: true,
   },
 ];
 export const MAX_FIGURAS = 10;

@@ -1075,3 +1075,23 @@
 .licencia p {
   line-height: 1.6;
 }
+
+/* Campos de texto de productos personalizados (nombres, enlace del sello NFC) */
+.datos__campo {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+.datos__campo input {
+  font: inherit;
+  font-weight: 400;
+  padding: 12px 14px;
+  border: 2px solid #1c1c1c;
+  border-radius: 12px;
+  background: #fff;
+  width: 100%;
+}
+.datos__campo input[aria-invalid='true'] {
+  border-color: #c0392b;
+}

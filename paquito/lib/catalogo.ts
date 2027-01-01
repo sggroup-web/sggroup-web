@@ -69,4 +69,13 @@ export const PRODUCTOS: Producto[] = [
     alt: 'Render 3D del Paqui-Toy Novios: pareja tomada de la mano con ramo de rosas, chocolates y corazón «Te amo»',
     etiqueta: 'Nuevo · Para regalar',
   },
+  {
+    slug: 'libro-san-valentin',
+    nombre: 'Libro de San Valentín',
+    resumen: 'Libro que se abre con sus nombres, 5 botones que suenan, un sello NFC con su canción o video y una carta secreta. Te llega armado.',
+    precio: `$${FIGURAS.find((f) => f.id === 'libro-sv')!.precio} · con sus nombres`,
+    foto: 'libro-san-valentin',
+    alt: 'Render 3D del Libro de San Valentín cerrado: portada roja con corazón, adornos dorados y los textos «Nuestra historia» y «Ana & Luis»',
+    etiqueta: 'Nuevo · Personalizado',
+  },
 ];

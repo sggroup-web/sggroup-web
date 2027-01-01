@@ -5,6 +5,7 @@ import { LIBRARY, LIBRARY_CATEGORIES, LIBRARY_SORTED, formats, isNew, type Libra
 import { SITE, SOCIALS, waLink } from '@/lib/site';
 import { Icon } from '@/components/Icon';
 import { ComprarArchivo } from './ComprarArchivo';
+import { Visor3D } from '@/components/Visor3D';
 import './hub.css';
 
 const STORE = 'biblioteca';
@@ -229,8 +230,21 @@ function Detail({ model }: { model: LibraryModel }) {
       <div className="lib__media">
         <div className="lib__hero">
           <span className="lib__price">{model.price}</span>
-          <img src={model.image} alt={`Modelo 3D: ${model.title}`} width={model.imageWidth} height={model.imageHeight} />
-          {model.imageNote && <span className="lib__note-img">{model.imageNote}</span>}
+          {model.modelo3d ? (
+            <Visor3D
+              key={model.id}
+              src={model.modelo3d.src}
+              poster={model.modelo3d.poster}
+              alt={`Modelo 3D: ${model.title}`}
+              width={model.modelo3d.width}
+              height={model.modelo3d.height}
+              pieza={model.modelo3d.pieza}
+              nota={model.imageNote}
+            />
+          ) : (
+            <img src={model.image} alt={`Modelo 3D: ${model.title}`} width={model.imageWidth} height={model.imageHeight} />
+          )}
+          {model.imageNote && !model.modelo3d && <span className="lib__note-img">{model.imageNote}</span>}
         </div>
         {model.gallery?.map((g) => (
           <img key={g.src} className="lib__gallery" src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />

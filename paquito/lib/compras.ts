@@ -78,7 +78,7 @@ export async function crearCompra(input: { modelo: string; email: string; nombre
         unit_amount: Math.round(m.venta.usd * 100),
         product_data: {
           name: m.paquete ? `ARCHIVOS DIGITALES: ${m.title} (${n3mf} modelos 3MF + guías PDF)` : `ARCHIVO DIGITAL: ${m.title} (3MF + guía PDF)`,
-          description: 'Solo los archivos para imprimir en tu impresora 3D. NO incluye figuras físicas. Sin devoluciones.',
+          description: 'Solo los archivos para imprimir en tu impresora 3D. NO incluye nada impreso ni físico. Sin devoluciones.',
         },
       },
     },
@@ -108,7 +108,7 @@ export async function crearCompra(input: { modelo: string; email: string; nombre
     cancel_url: `${SITE.url}/#${m.id}`,
     line_items,
     custom_text: {
-      submit: { message: 'Estás comprando SOLO archivos digitales (no figuras físicas). Por ser descarga digital no hay devoluciones.' },
+      submit: { message: 'Estás comprando SOLO archivos digitales (nada impreso ni físico). Por ser descarga digital no hay devoluciones.' },
     },
     metadata,
     payment_intent_data: { metadata, description: `Archivo digital ${m.title} · ${compra.folio}` },
@@ -175,7 +175,7 @@ export async function enlaceDescarga(c: Compra, archivo: string): Promise<{ url:
       try {
         const orig = await store.download(a.ruta);
         if (orig.error || !orig.data) throw orig.error ?? new Error('original');
-        const grabado = await grabarMarca(new Uint8Array(await orig.data.arrayBuffer()), textoMarca(c.folio));
+        const grabado = await grabarMarca(new Uint8Array(await orig.data.arrayBuffer()), textoMarca(c.folio), a.marca);
         const up = await store.upload(ruta, grabado, { contentType: 'model/3mf', upsert: true });
         if (up.error) throw up.error;
       } catch (e) {
@@ -218,7 +218,7 @@ async function correoCompra(c: Compra) {
 <p><a href="${link}" style="display:inline-block;background:#1769e0;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:700">Descargar mis archivos</a></p>
 <p>Guarda este correo: el enlace es tuyo y sirve para volver a bajarlos. Tu folio de compra es <strong>${escHtml(c.folio ?? '')}</strong> y va grabado bajo la base de tus archivos.</p>
 ${uso}
-<p><strong>Recuerda:</strong> compraste archivos digitales para imprimirlos tú; no incluyen figuras físicas y no tienen devoluciones. Si la quieres ya impresa, pídela en ${SITE.url}/tienda.</p>
+<p><strong>Recuerda:</strong> compraste archivos digitales para imprimirlos tú; no incluyen nada impreso y no tienen devoluciones. Si lo quieres ya impreso, pídelo en ${SITE.url}/tienda.</p>
 <p>¿Dudas? Escríbenos por WhatsApp al ${SITE.whatsappDisplay}.</p>`,
     text: `Gracias por tu compra en ${SITE.name}. Descarga tus archivos de ${m.title} aquí: ${link}\nFolio: ${c.folio ?? ''}. Guarda este correo: el enlace sirve para volver a bajarlos.`,
   });

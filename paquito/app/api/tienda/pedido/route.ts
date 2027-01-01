@@ -33,7 +33,11 @@ export async function POST(request: Request) {
   const items: ItemPedido[] = lineas.flatMap((l) => l.items);
   const configurados = lineas.some((l) => l.configurados && l.producto === 'Llaveros NFC clicker');
   const PRODUCTO = [...new Set(lineas.map((l) => l.producto))].join(' + ');
-  const PAQUETE = lineas.map((l) => (l.figuras ? `${l.titulo} (${l.items[0]?.armado ? 'armada' : 'para armar'})` : l.titulo)).join(' + ');
+  const PAQUETE = lineas
+    .map((l) =>
+      l.items[0]?.nombres ? `${l.titulo} (${l.detalle})` : l.figuras ? `${l.titulo} (${l.items[0]?.armado ? 'armada' : 'para armar'})` : l.titulo,
+    )
+    .join(' + ');
 
   const nombre = String(body.nombre ?? '')
     .trim()
