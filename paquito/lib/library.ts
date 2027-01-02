@@ -599,7 +599,7 @@ export const LIBRARY: LibraryModel[] = [
     id: 'paquitoy-fotografo',
     title: 'Paqui-Toy Fotógrafo',
     summary:
-      'Tercera figura de la colección Paqui-Toys de Paquito life 3D: un fotógrafo de chamarra azul con su cámara en las manos y una lámpara de estudio en su tripié, sobre una base con la placa FOTÓGRAFO. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+      'Tercera figura de la colección Paqui-Toys de Paquito life 3D: un fotógrafo de chamarra celeste con su cámara en las manos y una lámpara de estudio en su tripié, sobre una base con la placa FOTÓGRAFO. Se imprime a color, sin pintar, y se arma con pernos impresos.',
     price: 'Gratis',
     category: 'Paqui-Toys',
     added: '2026-12-31',
@@ -615,23 +615,23 @@ export const LIBRARY: LibraryModel[] = [
         src: '/biblioteca/paquitoy-fotografo/placas.webp',
         width: 1688,
         height: 840,
-        alt: 'Las 10 placas del archivo: base, pernos y tripié de luz, pelo, pantalón, zapatos, mangas, suelas, cabeza y manos, torso, luz, placa y ojos, cámara',
+        alt: 'Las 7 placas del archivo: base, pernos y tripié de luz; pelo y pantalón; zapatos; cabeza y manos; torso y mangas; luz, placa y ojos; cámara y suelas',
       },
     ],
-    specs: ['28 piezas · 10 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 11 colores', 'Soportes de árbol ya activados'],
+    specs: ['28 piezas · 7 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 6 colores', 'Soportes ya puestos donde hacen falta'],
     files: [
       {
         label: 'Descargar 3MF',
         href: '/biblioteca/paquitoy-fotografo/paquitoy-fotografo-paquitolife3d.3mf',
         download: 'paquitoy-fotografo-paquitolife3d.3mf',
-        size: '7.4 MB',
-        hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas acomodadas en 10 placas y sus colores (perfil Bambu Lab X2D, boquilla 0.4, capa 0.16 mm, soportes de árbol activados).',
+        size: '7.3 MB',
+        hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas acomodadas en 7 placas y sus 6 colores (perfil Bambu Lab X2D, boquilla 0.2, capa 0.16 mm, soportes de árbol en las piezas que los llevan).',
       },
     ],
     guide: {
       href: '/biblioteca/paquitoy-fotografo/guia-armado-paquitoy-fotografo.pdf',
       download: 'guia-armado-paquitoy-fotografo.pdf',
-      size: '1.8 MB',
+      size: '1.5 MB',
       cover: '/biblioteca/paquitoy-fotografo/guia-portada.webp',
       title: 'Guía de armado (PDF)',
       text: '14 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
@@ -639,11 +639,11 @@ export const LIBRARY: LibraryModel[] = [
     steps: [
       {
         title: 'Ábrelo',
-        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 10 placas: cada una ya tiene sus piezas y su color.',
+        text: 'Descarga el 3MF y ábrelo en Bambu Studio u Orca Slicer (los dos son gratis). Trae 7 placas: cada una ya tiene sus piezas y sus colores.',
       },
       {
         title: 'Imprime placa por placa',
-        text: 'Viene listo para boquilla 0.4 y capa de 0.16 mm, con soportes de árbol ya activados donde hacen falta.',
+        text: 'Viene con boquilla 0.2 y capa de 0.16 mm, y los soportes solo en las piezas que los necesitan. Si tu impresora tiene otra boquilla, cámbiala en tu programa antes de laminar.',
       },
       {
         title: 'Limpia y prueba en seco',
