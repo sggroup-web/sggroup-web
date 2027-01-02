@@ -102,6 +102,26 @@ export const PRODUCTOS: Producto[] = [
     etiqueta: 'Nuevo · Render 3D',
   },
   {
+    slug: 'paquitoy-dentista-hombre',
+    nombre: 'Paqui-Toy Dentista hombre',
+    resumen:
+      'Figura de dentista (hombre) con cepillo, espejo dental y su muela sonriente, de unos 15 cm e impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',
+    precio: `$${FIGURAS.find((f) => f.id === 'dentista-hombre')!.precio} · armada o para armar`,
+    foto: 'paquitoy-dentista-hombre',
+    alt: 'Render 3D del Paqui-Toy Dentista hombre con gorro y uniforme turquesa, cepillo, espejo dental y una muela sonriente',
+    etiqueta: 'Nuevo · Render 3D',
+  },
+  {
+    slug: 'paquitoy-dentista-mujer',
+    nombre: 'Paqui-Toy Dentista mujer',
+    resumen:
+      'Figura de dentista (mujer) con cepillo, espejo dental y su muela sonriente, de unos 15 cm e impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',
+    precio: `$${FIGURAS.find((f) => f.id === 'dentista-mujer')!.precio} · armada o para armar`,
+    foto: 'paquitoy-dentista-mujer',
+    alt: 'Render 3D del Paqui-Toy Dentista mujer con gorro y uniforme turquesa, cepillo, espejo dental y una muela sonriente',
+    etiqueta: 'Nuevo · Render 3D',
+  },
+  {
     slug: 'paquitoy-gamer',
     nombre: 'Paqui-Toy Gamer',
     resumen: 'Figura de colección de unos 15 cm, impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',

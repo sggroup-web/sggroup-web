@@ -750,6 +750,160 @@ export const LIBRARY: LibraryModel[] = [
     credit: PL3D_CREDIT,
   },
   {
+    id: 'paquitoy-dentista-hombre',
+    title: 'Paqui-Toy Dentista hombre',
+    summary:
+      'Dentista (hombre) de la colección Paqui-Toys de Paquito life 3D: gorro y uniforme turquesa, un cepillo de dientes en una mano y un espejo dental en la otra, junto a una muela sonriente, sobre una base con la placa DENTISTA. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+    price: 'US$10',
+    venta: {
+      usd: 10,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'paquitoy-dentista-hombre/paquitoy-dentista-hombre-paquitolife3d.3mf',
+          download: 'paquitoy-dentista-hombre-paquitolife3d.3mf',
+          size: '7 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 25 piezas en 6 placas y sus 9 colores (Bambu Lab X2D, boquilla 0.4, capa 0.2 mm, soportes de árbol activados).',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'paquitoy-dentista-hombre/guia-armado-paquitoy-dentista-hombre.pdf',
+          download: 'guia-armado-paquitoy-dentista-hombre.pdf',
+          size: '1.4 MB',
+          hint: '13 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+        },
+      ],
+    },
+    category: 'Paqui-Toys',
+    added: '2027-01-02',
+    keywords:
+      'figura muñeco chibi dentista hombre odontologo odontologa odontologia muela diente cepillo consultorio graduacion coleccion paquitoys paqui toys regalo',
+    tagline: 'Archivo digital para imprimir tú (no es figura física). 25 piezas.',
+    image: '/biblioteca/paquitoy-dentista-hombre/paquitoy-dentista-hombre.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-dentista-hombre/paquitoy-dentista-hombre-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-dentista-hombre/placas.webp',
+        width: 1688,
+        height: 840,
+        alt: 'Las 6 placas del archivo: base y pernos; pelo; cabeza y brazos; pantalón, gorro y torso; muela, ojos y zapatos; cepillo, espejo, placa y suelas',
+      },
+    ],
+    specs: ['25 piezas · 6 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 9 colores', 'Soportes de árbol ya activados'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '1.4 MB',
+      cover: '/biblioteca/paquitoy-dentista-hombre/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '13 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer. Viene listo para boquilla 0.4 y capa de 0.2 mm, con sus 9 colores y soportes de árbol activados.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue los 13 pasos y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote:
+      'Izquierda y derecha en la guía son las del muñeco, no las tuyas. Archivo solo para uso personal: no lo compartas ni vendas las impresiones.',
+    credit: PL3D_CREDIT,
+  },
+  {
+    id: 'paquitoy-dentista-mujer',
+    title: 'Paqui-Toy Dentista mujer',
+    summary:
+      'Dentista (mujer) de la colección Paqui-Toys de Paquito life 3D: gorro y uniforme turquesa, un cepillo de dientes en una mano y un espejo dental en la otra, junto a una muela sonriente, sobre una base con la placa DENTISTA. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+    price: 'US$10',
+    venta: {
+      usd: 10,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'paquitoy-dentista-mujer/paquitoy-dentista-mujer-paquitolife3d.3mf',
+          download: 'paquitoy-dentista-mujer-paquitolife3d.3mf',
+          size: '7 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 25 piezas en 6 placas y sus 9 colores (Bambu Lab X2D, boquilla 0.4, capa 0.2 mm, soportes de árbol activados).',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'paquitoy-dentista-mujer/guia-armado-paquitoy-dentista-mujer.pdf',
+          download: 'guia-armado-paquitoy-dentista-mujer.pdf',
+          size: '1.4 MB',
+          hint: '13 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+        },
+      ],
+    },
+    category: 'Paqui-Toys',
+    added: '2027-01-02',
+    keywords:
+      'figura muñeco chibi dentista mujer odontologo odontologa odontologia muela diente cepillo consultorio graduacion coleccion paquitoys paqui toys regalo',
+    tagline: 'Archivo digital para imprimir tú (no es figura física). 25 piezas.',
+    image: '/biblioteca/paquitoy-dentista-mujer/paquitoy-dentista-mujer.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-dentista-mujer/paquitoy-dentista-mujer-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-dentista-mujer/placas.webp',
+        width: 1688,
+        height: 840,
+        alt: 'Las 6 placas del archivo: base y pernos; pelo; pantalón, gorro y torso; cabeza y brazos; muela y ojos; zapatos, suelas, cepillo, espejo y placa',
+      },
+    ],
+    specs: ['25 piezas · 6 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 9 colores', 'Soportes de árbol ya activados'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '1.4 MB',
+      cover: '/biblioteca/paquitoy-dentista-mujer/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '13 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer. Viene listo para boquilla 0.4 y capa de 0.2 mm, con sus 9 colores y soportes de árbol activados.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue los 13 pasos y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote:
+      'Izquierda y derecha en la guía son las del muñeco, no las tuyas. Archivo solo para uso personal: no lo compartas ni vendas las impresiones.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'paquitoy-fotografo',
     title: 'Paqui-Toy Fotógrafo',
     summary:
@@ -1358,14 +1512,14 @@ const PAQUETES: PaqueteSpec[] = [
   {
     // Para completarlo: agrega aquí los id que falten y sube su imagen a public/biblioteca/pack-oficios/.
     id: 'pack-oficios',
-    modelos: ['paquitoy-mecatronico', 'paquitoy-mecatronica'],
+    modelos: ['paquitoy-mecatronico', 'paquitoy-mecatronica', 'paquitoy-dentista-hombre', 'paquitoy-dentista-mujer'],
     usd: 29,
     title: 'Pack de Oficios',
     summary:
       'Cinco Paqui-Toys de oficios en una sola compra, cada uno con su archivo 3MF y su guía de armado. Incluye la licencia comercial: puedes vender las figuras que imprimas.',
     category: 'Paqui-Toys',
     added: '2027-01-02',
-    keywords: 'pack paquete oficios profesiones ingeniero ingeniera mecatronica licencia comercial vender figuras paquitoys',
+    keywords: 'pack paquete oficios profesiones ingeniero ingeniera mecatronica dentista licencia comercial vender figuras paquitoys',
     tagline: 'Archivos digitales para imprimir tú (nada físico): 5 figuras con licencia comercial.',
     image: '/biblioteca/pack-oficios/pack-oficios.webp',
     imageNote: 'Renders 3D de los modelos armados',

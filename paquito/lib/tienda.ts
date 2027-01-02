@@ -327,6 +327,20 @@ export const FIGURAS: Figura[] = [
     guia: '/biblioteca/paquitoy-mecatronica/guia-armado-paquitoy-mecatronica.pdf',
   },
   {
+    id: 'dentista-hombre',
+    nombre: 'Paqui-Toy Dentista hombre',
+    precio: 600,
+    slug: 'paquitoy-dentista-hombre',
+    guia: '/biblioteca/paquitoy-dentista-hombre/guia-armado-paquitoy-dentista-hombre.pdf',
+  },
+  {
+    id: 'dentista-mujer',
+    nombre: 'Paqui-Toy Dentista mujer',
+    precio: 600,
+    slug: 'paquitoy-dentista-mujer',
+    guia: '/biblioteca/paquitoy-dentista-mujer/guia-armado-paquitoy-dentista-mujer.pdf',
+  },
+  {
     id: 'gamer',
     nombre: 'Paqui-Toy Gamer',
     precio: 600,
