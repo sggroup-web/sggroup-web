@@ -596,6 +596,83 @@ export const LIBRARY: LibraryModel[] = [
     credit: PL3D_CREDIT,
   },
   {
+    id: 'paquitoy-mecatronico',
+    title: 'Paqui-Toy Mecatrónico',
+    summary:
+      'Ingeniero mecatrónico de la colección Paqui-Toys de Paquito life 3D: casco amarillo con engrane, lentes, una llave en una mano y una tableta en la otra, junto a su brazo robótico, sobre una base con la placa MECATRÓNICO. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+    price: 'US$10',
+    venta: {
+      usd: 10,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'paquitoy-mecatronico/paquitoy-mecatronico-paquitolife3d.3mf',
+          download: 'paquitoy-mecatronico-paquitolife3d.3mf',
+          size: '8 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 32 piezas en 8 placas y sus 11 colores (Bambu Lab X2D, boquilla 0.4, capa 0.2 mm, soportes de árbol activados).',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'paquitoy-mecatronico/guia-armado-paquitoy-mecatronico.pdf',
+          download: 'guia-armado-paquitoy-mecatronico.pdf',
+          size: '2 MB',
+          hint: '15 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+        },
+      ],
+    },
+    category: 'Paqui-Toys',
+    added: '2027-01-02',
+    keywords:
+      'figura muñeco chibi ingeniero mecatronico mecatronica ingenieria robot robotica casco llave tableta graduacion egresado coleccion paquitoys paqui toys regalo',
+    tagline: 'Archivo digital para imprimir tú (no es figura física). 32 piezas.',
+    image: '/biblioteca/paquitoy-mecatronico/paquitoy-mecatronico.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-mecatronico/paquitoy-mecatronico-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-mecatronico/placas.webp',
+        width: 1688,
+        height: 840,
+        alt: 'Las 8 placas del archivo: base, pernos, lentes y más; pantalón; pelo y suelas; cabeza y manos; casco; torso, mangas, robot y llave; tableta, ojos y zapatos; placa',
+      },
+    ],
+    specs: ['32 piezas · 8 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 11 colores', 'Soportes de árbol ya activados'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '2 MB',
+      cover: '/biblioteca/paquitoy-mecatronico/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '15 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer. Viene listo para boquilla 0.4 y capa de 0.2 mm, con sus 11 colores y soportes de árbol activados.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue los 15 pasos y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote:
+      'Izquierda y derecha en la guía son las del muñeco, no las tuyas. Archivo solo para uso personal: no lo compartas ni vendas las impresiones.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'paquitoy-fotografo',
     title: 'Paqui-Toy Fotógrafo',
     summary:

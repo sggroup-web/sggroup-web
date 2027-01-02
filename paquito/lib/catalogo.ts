@@ -82,6 +82,16 @@ export const PRODUCTOS: Producto[] = [
     etiqueta: 'Ideal para regalo',
   },
   {
+    slug: 'paquitoy-mecatronico',
+    nombre: 'Paqui-Toy Mecatrónico',
+    resumen:
+      'Figura de ingeniero con casco, llave, tableta y su brazo robótico, de unos 15 cm e impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',
+    precio: `$${FIGURAS.find((f) => f.id === 'mecatronico')!.precio} · armada o para armar`,
+    foto: 'paquitoy-mecatronico',
+    alt: 'Render 3D del Paqui-Toy Mecatrónico con casco amarillo, lentes, llave, tableta y un brazo robótico naranja',
+    etiqueta: 'Nuevo · Render 3D',
+  },
+  {
     slug: 'paquitoy-gamer',
     nombre: 'Paqui-Toy Gamer',
     resumen: 'Figura de colección de unos 15 cm, impresa en 3D a color. Te llega armada o en piezas para que tú la armes.',

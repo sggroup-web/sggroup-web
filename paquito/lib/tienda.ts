@@ -313,6 +313,13 @@ export type Figura = {
 };
 export const FIGURAS: Figura[] = [
   {
+    id: 'mecatronico',
+    nombre: 'Paqui-Toy Mecatrónico',
+    precio: 600,
+    slug: 'paquitoy-mecatronico',
+    guia: '/biblioteca/paquitoy-mecatronico/guia-armado-paquitoy-mecatronico.pdf',
+  },
+  {
     id: 'gamer',
     nombre: 'Paqui-Toy Gamer',
     precio: 600,
