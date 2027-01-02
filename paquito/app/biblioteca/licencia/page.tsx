@@ -32,8 +32,8 @@ export default function Licencia() {
           <li>❌ Compartir, revender o subir el archivo a otras páginas, grupos o redes.</li>
         </ul>
 
-        <h2>Paquete: licencia comercial incluida (US${LICENCIA_USD})</h2>
-        <p>Todos los paquetes incluyen la licencia comercial; se cobra en el mismo pago.</p>
+        <h2>Paquete con licencia comercial (US${LICENCIA_USD})</h2>
+        <p>Solo los paquetes que dicen «licencia comercial» en su ficha; se cobra en el mismo pago. El Pack de San Valentín es para uso personal.</p>
         <ul>
           <li>✅ Vender las figuras impresas de los diseños del paquete, sin límite de piezas, en tu tienda, bazar o redes.</li>
           <li>✅ Venderlas armadas, para armar o pintadas.</li>

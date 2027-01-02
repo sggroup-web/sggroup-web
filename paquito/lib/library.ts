@@ -673,6 +673,83 @@ export const LIBRARY: LibraryModel[] = [
     credit: PL3D_CREDIT,
   },
   {
+    id: 'paquitoy-mecatronica',
+    title: 'Paqui-Toy Mecatrónica',
+    summary:
+      'Ingeniera mecatrónica de la colección Paqui-Toys de Paquito life 3D: casco amarillo con engrane, lentes, una llave en una mano y una tableta en la otra, junto a su brazo robótico, sobre una base con la placa MECATRÓNICA. Se imprime a color, sin pintar, y se arma con pernos impresos.',
+    price: 'US$10',
+    venta: {
+      usd: 10,
+      archivos: [
+        {
+          id: '3mf',
+          label: 'Archivo 3MF',
+          ruta: 'paquitoy-mecatronica/paquitoy-mecatronica-paquitolife3d.3mf',
+          download: 'paquitoy-mecatronica-paquitolife3d.3mf',
+          size: '8 MB',
+          hint: 'Proyecto de Bambu Studio / Orca con las 32 piezas en 8 placas y sus 11 colores (Bambu Lab X2D, boquilla 0.4, capa 0.2 mm, soportes de árbol activados).',
+        },
+        {
+          id: 'guia',
+          label: 'Guía de armado (PDF)',
+          ruta: 'paquitoy-mecatronica/guia-armado-paquitoy-mecatronica.pdf',
+          download: 'guia-armado-paquitoy-mecatronica.pdf',
+          size: '2 MB',
+          hint: '15 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+        },
+      ],
+    },
+    category: 'Paqui-Toys',
+    added: '2027-01-02',
+    keywords:
+      'figura muñeco chibi ingeniera mujer mecatronica mecatronica ingenieria robot robotica casco llave tableta graduacion egresada coleccion paquitoys paqui toys regalo',
+    tagline: 'Archivo digital para imprimir tú (no es figura física). 32 piezas.',
+    image: '/biblioteca/paquitoy-mecatronica/paquitoy-mecatronica.webp',
+    imageNote: 'Render 3D del modelo armado',
+    thumb: '/biblioteca/paquitoy-mecatronica/paquitoy-mecatronica-mini.webp',
+    imageWidth: 720,
+    imageHeight: 620,
+    gallery: [
+      {
+        src: '/biblioteca/paquitoy-mecatronica/placas.webp',
+        width: 1688,
+        height: 840,
+        alt: 'Las 8 placas del archivo: base, pernos, lentes, suelas y más; pelo y zapatos; pantalón; cabeza y manos; casco; torso, mangas, robot y llave; placa; tableta y ojos',
+      },
+    ],
+    specs: ['32 piezas · 8 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 11 colores', 'Soportes de árbol ya activados'],
+    files: [],
+    guide: {
+      href: '#',
+      download: '',
+      size: '2 MB',
+      cover: '/biblioteca/paquitoy-mecatronica/guia-portada.webp',
+      title: 'Guía de armado (PDF)',
+      text: '15 pasos con dibujos: qué pieza va en cada paso, por dónde entra y dónde lleva pegamento.',
+    },
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas el 3MF y la guía. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime placa por placa',
+        text: 'Ábrelo en Bambu Studio u Orca Slicer. Viene listo para boquilla 0.4 y capa de 0.2 mm, con sus 11 colores y soportes de árbol activados.',
+      },
+      {
+        title: 'Limpia y prueba en seco',
+        text: 'Quita soportes y rebabas y arma todo sin pegar. Si un perno entra muy apretado, líjalo un poco; no lo metas a golpes.',
+      },
+      {
+        title: 'Arma con la guía',
+        text: 'Sigue los 15 pasos y pega con una gota de cianoacrilato donde lo indica.',
+      },
+    ],
+    stepsNote:
+      'Izquierda y derecha en la guía son las del muñeco, no las tuyas. Archivo solo para uso personal: no lo compartas ni vendas las impresiones.',
+    credit: PL3D_CREDIT,
+  },
+  {
     id: 'paquitoy-fotografo',
     title: 'Paqui-Toy Fotógrafo',
     summary:
@@ -1275,10 +1352,47 @@ export const LIBRARY: LibraryModel[] = [
  */
 export const LICENCIA_USD = 5;
 type PaqueteSpec = Omit<LibraryModel, 'price' | 'venta' | 'paquete'> & { modelos: string[]; usd: number };
-const PAQUETES: PaqueteSpec[] = [];
+/** Un paquete no sale a la venta hasta juntar sus 5 modelos (con menos, sueltos salen más baratos). */
+const MIN_PAQUETE = 5;
+const PAQUETES: PaqueteSpec[] = [
+  {
+    // Para completarlo: agrega aquí los id que falten y sube su imagen a public/biblioteca/pack-oficios/.
+    id: 'pack-oficios',
+    modelos: ['paquitoy-mecatronico', 'paquitoy-mecatronica'],
+    usd: 29,
+    title: 'Pack de Oficios',
+    summary:
+      'Cinco Paqui-Toys de oficios en una sola compra, cada uno con su archivo 3MF y su guía de armado. Incluye la licencia comercial: puedes vender las figuras que imprimas.',
+    category: 'Paqui-Toys',
+    added: '2027-01-02',
+    keywords: 'pack paquete oficios profesiones ingeniero ingeniera mecatronica licencia comercial vender figuras paquitoys',
+    tagline: 'Archivos digitales para imprimir tú (nada físico): 5 figuras con licencia comercial.',
+    image: '/biblioteca/pack-oficios/pack-oficios.webp',
+    imageNote: 'Renders 3D de los modelos armados',
+    thumb: '/biblioteca/pack-oficios/pack-oficios-mini.webp',
+    imageWidth: 720,
+    imageHeight: 540,
+    specs: ['5 figuras de unos 15 cm', '5 archivos 3MF y 5 guías en PDF', 'Licencia comercial incluida'],
+    files: [],
+    steps: [
+      {
+        title: 'Cómpralo y descárgalo',
+        text: 'Pagas con tarjeta y en ese momento descargas todos los archivos. También te llega el enlace a tu correo.',
+      },
+      {
+        title: 'Imprime figura por figura',
+        text: 'Cada figura es un archivo 3MF aparte. Ábrelo en Bambu Studio u Orca Slicer.',
+      },
+      { title: 'Arma con la guía', text: 'Cada figura trae su guía en PDF con dibujos de cada paso.' },
+    ],
+    stepsNote: 'Puedes vender las figuras impresas, pero no compartir ni revender los archivos.',
+    credit: 'Diseños de Paquito life 3D. Con licencia comercial para vender las figuras impresas; los archivos no se comparten ni se revenden.',
+  },
+];
 
 for (const p of PAQUETES) {
   const { modelos, usd, ...resto } = p;
+  if (modelos.length < MIN_PAQUETE) continue;
   const archivos = modelos.flatMap((id) => {
     const m = LIBRARY.find((x) => x.id === id);
     if (!m?.venta) throw new Error(`Paquete ${p.id}: ${id} no es un modelo de paga`);

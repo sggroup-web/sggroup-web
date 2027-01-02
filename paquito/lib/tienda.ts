@@ -320,6 +320,13 @@ export const FIGURAS: Figura[] = [
     guia: '/biblioteca/paquitoy-mecatronico/guia-armado-paquitoy-mecatronico.pdf',
   },
   {
+    id: 'mecatronica',
+    nombre: 'Paqui-Toy Mecatrónica',
+    precio: 600,
+    slug: 'paquitoy-mecatronica',
+    guia: '/biblioteca/paquitoy-mecatronica/guia-armado-paquitoy-mecatronica.pdf',
+  },
+  {
     id: 'gamer',
     nombre: 'Paqui-Toy Gamer',
     precio: 600,
