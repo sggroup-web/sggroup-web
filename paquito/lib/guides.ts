@@ -34,6 +34,34 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    id: 'costura',
+    title: 'Adiós, costura: 4 trucos',
+    summary: 'Esconde la línea de la costura en tus piezas: alineado, trasera, pintada o tipo bufanda, y dónde está cada ajuste en Bambu Studio.',
+    pages: [{ src: '/guias/costura/guia-costura.webp', width: 1080, height: 1920 }],
+    thumb: { src: '/guias/costura/mini.webp', width: 360, height: 640 },
+    download: { href: '/guias/costura/guia-costura.png', filename: 'paquito-adios-costura.png', label: 'Descargar imagen' },
+    related: { href: '#biblioteca', label: 'Descargar archivos gratis para practicar' },
+    sections: [
+      {
+        title: '1. Alineado: piezas con esquinas',
+        items: ['La línea se va a una esquina y casi no se nota.', 'Calidad → Costura → Posición: Alineado.'],
+      },
+      {
+        title: '2. Trasera: si un lado no se ve',
+        items: ['Gira tu pieza: la línea queda en el lado de atrás de la cama.', 'Posición: Trasera.'],
+      },
+      {
+        title: '3. Píntala: tú decides por dónde pasa',
+        items: ['Selecciona tu pieza y usa «Pintar costura» en la barra de arriba.', 'Pinta una ranura o esquina.'],
+      },
+      {
+        title: '4. Bufanda: piezas redondas',
+        items: ['Activa «Anular el ajuste de costura de filamento para bufanda».', 'Pon «Tipo de costura de cicatriz» en Contorno.'],
+      },
+    ],
+    note: 'Nombres de Bambu Studio con ajustes avanzados activos (cambian según la versión). Revisa la vista previa al rebanar.',
+  },
+  {
     id: 'piezas-lisas',
     title: '3 pruebas para piezas bien lisas',
     summary:
