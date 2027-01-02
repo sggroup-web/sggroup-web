@@ -618,14 +618,14 @@ export const LIBRARY: LibraryModel[] = [
         alt: 'Las 7 placas del archivo: base, pernos y tripié de luz; pelo y pantalón; zapatos; cabeza y manos; torso y mangas; luz, placa y ojos; cámara y suelas',
       },
     ],
-    specs: ['28 piezas · 7 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 6 colores', 'Soportes ya puestos donde hacen falta'],
+    specs: ['28 piezas · 7 placas', 'Unos 15 cm de alto', 'Base de 11 × 5 cm', 'PLA · 6 colores', 'Soportes de árbol ya activados'],
     files: [
       {
         label: 'Descargar 3MF',
         href: '/biblioteca/paquitoy-fotografo/paquitoy-fotografo-paquitolife3d.3mf',
         download: 'paquitoy-fotografo-paquitolife3d.3mf',
         size: '7.3 MB',
-        hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas acomodadas en 7 placas y sus 6 colores (perfil Bambu Lab X2D, boquilla 0.2, capa 0.16 mm, soportes de árbol en las piezas que los llevan).',
+        hint: 'Proyecto de Bambu Studio / Orca con las 28 piezas acomodadas en 7 placas y sus 6 colores (perfil Bambu Lab X2D, boquilla 0.4, capa 0.2 mm, soportes de árbol activados).',
       },
     ],
     guide: {
@@ -643,7 +643,7 @@ export const LIBRARY: LibraryModel[] = [
       },
       {
         title: 'Imprime placa por placa',
-        text: 'Viene con boquilla 0.2 y capa de 0.16 mm, y los soportes solo en las piezas que los necesitan. Si tu impresora tiene otra boquilla, cámbiala en tu programa antes de laminar.',
+        text: 'Viene listo para boquilla 0.4 y capa de 0.2 mm, con soportes de árbol ya activados donde hacen falta.',
       },
       {
         title: 'Limpia y prueba en seco',
